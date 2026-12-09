@@ -4,6 +4,9 @@ import { get, type Service } from '@/lib/api'
 
 export const loader = ({ params, request }: LoaderFunctionArgs) => get<Service>(`/services/${params.slug}`, request.signal)
 
+/** Services with a fixed-price package on /pricing. */
+const packageLabel: Record<string, string> = { 'web-development': 'See website packages', ecommerce: 'See online store packages' }
+
 export default function ServiceDetail() {
   const s = useLoaderData<typeof loader>()
   return (
@@ -14,6 +17,21 @@ export default function ServiceDetail() {
         <p className="eyebrow">SERVICE / {s.number}</p>
         <h1>{s.hero_title}</h1>
         <p className="intro">{s.summary}</p>
+        <div className="hero-actions">
+          {/* Pre-selects this service in the contact form; the names match the form's options. */}
+          <Link className="pill" to={`/contact?${new URLSearchParams({ service: s.name })}`}>
+            Start a project <span aria-hidden="true">↗</span>
+          </Link>
+          {packageLabel[s.slug] ? (
+            <Link className="outline-button" to="/pricing">
+              {packageLabel[s.slug]}
+            </Link>
+          ) : (
+            <Link className="under-link" to="/services">
+              All services
+            </Link>
+          )}
+        </div>
       </section>
       <section className="section detail-intro">
         <div>

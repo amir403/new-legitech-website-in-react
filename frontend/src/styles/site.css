@@ -73,7 +73,7 @@ summary,.faqs [data-slot=accordion-trigger]{font-size:1.1rem;padding-block:20px}
 .article-art{font-size:1.25rem;min-height:160px}
 .round-cta{width:clamp(96px,10vw,148px);font-size:clamp(2rem,4vw,3.5rem)}
 .site-logo{width:min(180px,40vw)}
-.section{padding:clamp(48px,6vw,88px) 0}
+.section{padding:clamp(40px,4.5vw,64px) 0}
 /* The CTA band is also a .section but full-bleed: keep the original side padding the line above would remove. */
 .contact.section{padding-inline:var(--pad)}
 .section-heading{margin-bottom:28px}
@@ -255,8 +255,7 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 @media (max-width:1180px){.reading-path{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:900px){.featured-insight{grid-template-columns:1fr}.featured-insight .article-art{min-height:220px}}
 @media (max-width:680px){.reading-path{grid-template-columns:1fr}.article-aside-art{display:none}}
-/* Home: tighter rhythm between sections (.hero only exists on the home page), icons and side illustrations. */
-.hero ~ .section{padding-block:clamp(40px,4.5vw,64px)}
+/* Home: icons and side illustrations. */
 .process-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 .process-grid article:nth-child(5){grid-column:auto}
 .process-grid h3{margin-top:auto;padding-top:28px}
@@ -273,6 +272,87 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 @media (max-width:1180px){.stack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){.process-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.process-grid article:nth-child(5){grid-column:span 2}.service-art.home-side-art{display:none}}
 @media (max-width:680px){.process-grid,.stack-grid{grid-template-columns:1fr}.process-grid article:nth-child(5){grid-column:auto}}
+/* Work mockups on phones: keep them compact and recognisable as app screens instead of stacking every part. */
+@media (max-width:680px){
+.project-visual{min-height:0;padding:16px}
+.mini-app,.learning-app,.commerce-app{min-height:0}
+.mini-app aside{flex-direction:row;align-items:center;gap:16px;padding:12px 16px;white-space:nowrap;overflow:hidden}
+.mini-main{padding:16px}
+.mini-main h4{font-size:1.6rem}
+.mini-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0}
+.mini-stats div{padding:10px 8px;font-size:1.05rem}
+.mini-stats small{font-size:.58rem;line-height:1.25}
+.mini-row{gap:10px;padding:10px 0;font-size:.86rem}
+.learning-app,.commerce-app{padding:18px}
+.mini-nav{margin-bottom:18px;font-size:.74rem}
+.learning-app h4,.commerce-app h4{font-size:1.6rem}
+.lesson{gap:10px;padding:10px;font-size:.88rem}
+.catalogue{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}
+.catalogue small{font-size:.6rem}
+.shop-line{gap:10px;padding:10px;font-size:.86rem}
+}
+/* Touch screens: small text links on the pricing page get a finger-sized hit area (44px). */
+@media (pointer:coarse),(max-width:900px){
+.package-quote,.addon-add,.addon-buy a{min-height:44px;display:inline-flex;align-items:center}
+.addon-add,.addon-buy a{padding-inline:8px;margin-inline:-8px}
+}
+/* Phones: shorter cards so long grids (8 services, 21 industries, 9 articles) do not turn into endless scrolling. */
+@media (max-width:680px){
+.service-card{min-height:0}
+.service-card .service-art{margin:12px 0 14px}
+.service-card .service-art svg{max-height:84px}
+.industry-grid .industry-art svg{max-height:64px}
+.industry-top{margin-bottom:12px}
+.article-art{min-height:130px}
+.article-art .article-svg svg{max-height:104px}
+}
+/* Home on phones: long card lists become swipeable rows (the next card peeks in), so the page is not endless. */
+@media (max-width:680px){
+.hero ~ .section :is(.expanded-services,.project-grid,.industry-grid,.article-grid,.principles){display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);margin-inline:calc(var(--pad) * -1);padding:6px var(--pad) 18px;scrollbar-width:none}
+.hero ~ .section :is(.expanded-services,.project-grid,.industry-grid,.article-grid,.principles)::-webkit-scrollbar{display:none}
+.hero ~ .section :is(.expanded-services,.project-grid,.industry-grid,.article-grid,.principles)>*{flex:0 0 84%;scroll-snap-align:start}
+.hero ~ .section .principles{margin-top:28px}
+.hero ~ .section .process-grid{gap:10px}
+.hero ~ .section .process-grid article{min-height:0}
+.hero ~ .section .process-grid h3{padding-top:18px}
+.hero ~ .section .stack-grid{gap:10px}
+.hero ~ .section .stack-grid article{padding:18px}
+}
+/* Services page: problem-to-service guide and ways of working. */
+.service-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.service-guide a{height:100%;display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:1fr auto;column-gap:20px;row-gap:10px;align-items:center;padding:18px 22px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);transition:border-color .18s ease,transform .18s ease}
+.service-guide a:hover{border-color:rgba(212,250,69,.65);transform:translateY(-3px)}
+.service-guide .guide-art{grid-row:span 2;margin:0}
+.guide-problem{color:var(--ink);font-size:1.08rem;font-weight:700;line-height:1.35}
+.guide-answer{color:var(--lime-text);font-size:.9rem;font-weight:800}
+.ways-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ways-grid article{display:flex;flex-direction:column;align-items:flex-start;padding:24px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045)}
+.ways-grid .tile-icon{margin-bottom:28px}
+.ways-meta{margin:0 0 6px;color:var(--lime-text);font-size:.82rem;font-weight:800;text-transform:uppercase}
+.ways-grid p:not(.ways-meta){color:var(--muted)}
+.ways-grid .under-link{margin-top:auto;min-height:44px;justify-content:flex-start}
+:root:not(.dark) & .service-guide a,:root:not(.dark) & .ways-grid article{background:rgba(255,255,255,.66)}
+.page-hero .hero-actions{margin-top:28px}
+@media (max-width:900px){.service-guide,.ways-grid{grid-template-columns:1fr}}
+@media (max-width:680px){
+.service-guide a{grid-template-columns:64px minmax(0,1fr);column-gap:14px;padding:14px 16px}
+.guide-problem{font-size:.98rem}
+.feature-grid article,.deliverables article{min-height:0}
+.feature-grid h3,.deliverables h3{padding-top:20px}
+.service-art-large{max-width:240px;margin-top:20px}
+.ways-grid .tile-icon{margin-bottom:18px}
+}
+/* Phones, list pages (not the home carousel): service cards as compact rows, drawing on the left. */
+@media (max-width:680px){
+.page-hero ~ .section .service-card{display:grid;grid-template-columns:76px minmax(0,1fr);column-gap:16px;align-items:start;padding:18px}
+.page-hero ~ .section .service-card>*{grid-column:2}
+.page-hero ~ .section .service-card .service-art{grid-column:1;grid-row:1 / span 4;margin:4px 0 0}
+.page-hero ~ .section .service-card .service-top{margin-bottom:8px}
+.page-hero ~ .section .service-card p{margin-bottom:10px}
+.process-grid article{min-height:0}
+.process-grid h3{padding-top:18px}
+.related-card .service-art{max-width:170px}
+}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}
