@@ -53,7 +53,10 @@ class ContentController extends Controller
 
     public function industries(): JsonResponse
     {
-        return $this->data(Industry::published()->get(['slug', 'name', 'summary', 'service_slug']));
+        $services = Service::published()->pluck('name', 'slug');
+
+        return $this->data(Industry::published()->get(['slug', 'name', 'summary', 'service_slug'])
+            ->map(fn (Industry $i) => [...$i->toArray(), 'service_name' => $services[$i->service_slug] ?? null]));
     }
 
     /** "01".."08" labels shown on cards come from sort_order, so reordering in the admin renumbers them. */

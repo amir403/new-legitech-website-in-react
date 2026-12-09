@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M96 22 64 82h30l-8 48 40-64H94z" class="a"/>
+<rect x="150" y="48" width="60" height="70" rx="8"/>
+<path d="M166 48V34M194 48V34"/>
+<path d="M164 72h32" opacity=".6"/>
+<rect x="164" y="84" width="32" height="18" rx="3" class="s"/>
+<path d="M170 96l6-6 6 4 8-8" class="a"/>
+</svg>

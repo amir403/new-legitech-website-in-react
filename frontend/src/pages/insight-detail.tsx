@@ -1,11 +1,17 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from 'react-router'
-import { lines } from '@/components/blocks'
+import { ArticleCards, lines, ServiceArt } from '@/components/blocks'
 import { get, type Insight } from '@/lib/api'
 
-export const loader = ({ params, request }: LoaderFunctionArgs) => get<Insight>(`/insights/${params.slug}`, request.signal)
+export async function loader({ params, request }: LoaderFunctionArgs) {
+  const [article, all] = await Promise.all([get<Insight>(`/insights/${params.slug}`, request.signal), get<Insight[]>('/insights', request.signal)])
+  // Same topic first, then the newest of the rest.
+  const others = all.filter((i) => i.slug !== article.slug)
+  const more = [...others.filter((i) => i.category === article.category), ...others.filter((i) => i.category !== article.category)].slice(0, 3)
+  return { article, more }
+}
 
 export default function InsightDetail() {
-  const a = useLoaderData<typeof loader>()
+  const { article: a, more } = useLoaderData<typeof loader>()
   return (
     <>
       <title>{`${a.title} | LegiTech.io`}</title>
@@ -19,6 +25,7 @@ export default function InsightDetail() {
       </section>
       <div className="article-layout section">
         <aside>
+          <ServiceArt slug={a.slug} set="insights" className="service-art article-aside-art" />
           <p className="eyebrow">IN THIS ARTICLE</p>
           {a.sections.map((s, i) => (
             <a key={i} href={`#section-${i}`}>
@@ -38,6 +45,17 @@ export default function InsightDetail() {
           </Link>
         </article>
       </div>
+      {more.length > 0 && (
+        <section className="section insights-section">
+          <div className="section-heading">
+            <p className="eyebrow">KEEP READING</p>
+            <div>
+              <h2>More practical thinking.</h2>
+            </div>
+          </div>
+          <ArticleCards insights={more} />
+        </section>
+      )}
     </>
   )
 }

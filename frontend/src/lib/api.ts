@@ -1,5 +1,8 @@
 import { data } from 'react-router'
 
+/** A tile on the service page. `icon` is a name from lib/tile-icons.ts. */
+export type Tile = { heading: string; body: string; icon?: string | null }
+
 export type Service = {
   slug: string
   number: string
@@ -9,9 +12,8 @@ export type Service = {
   hero_title: string
   heading: string
   body: string
-  /** Tiles on the service page. */
-  features: { heading: string; body: string }[]
-  deliverables: { heading: string; body: string }[]
+    features: Tile[]
+  deliverables: Tile[]
   related: { slug: string; name: string; summary: string; number: string }[]
 }
 
@@ -41,6 +43,8 @@ export type Industry = {
   name: string
   summary: string
   service_slug: string | null
+  /** Name of the linked service, for the card's link text. */
+  service_name: string | null
 }
 
 /** GET /api/pricing (Api\PricingController + Http\Resources\*). Raw prices are GBP numbers; *_display is formatted server-side. */

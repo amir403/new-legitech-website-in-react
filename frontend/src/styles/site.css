@@ -205,6 +205,8 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .checkout-total dt{font-weight:800}
 .checkout-total dd{margin:0;font-size:2rem}
 /* Service page tiles: number on top, heading and description at the bottom, like the service cards. */
+.tile-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tile-icon{display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:rgba(212,250,69,.08);color:var(--lime-text)}
 .feature-grid h3,.deliverables h3{margin-top:auto;padding-top:28px}
 .feature-grid h3+p,.deliverables h3+p{margin:0}
 /* "Keep exploring": text on the left, the service illustration on the right; stacked on narrow screens. */
@@ -216,6 +218,43 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .related-card p{margin:0 0 22px}
 .related-card .service-art{margin:0}
 @media (max-width:680px){.related-links a.related-card{grid-template-columns:1fr}.related-card .service-art{order:-1;max-width:260px}}
+/* Industry cards: number and illustration on top, summary, then the service we usually start with. */
+.industry-grid a{min-height:0}
+.industry-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.industry-grid .industry-art{width:min(150px,55%);margin:0;color:var(--soft)}
+.industry-grid .industry-art svg{max-height:94px}
+.industry-grid h3{margin-bottom:8px}
+.industry-grid p{margin-bottom:18px}
+.industry-grid b.industry-link{position:static;margin-top:auto;padding-top:14px;border-top:1px solid var(--line);font-size:.88rem;font-weight:800}
+.industry-grid a:hover .industry-art{color:var(--ink)}
+.section.industries-list{padding-top:0}
+.section-more{margin-top:24px}
+/* Insights: SVG art in article cards, a featured article, topic filter and a suggested reading order. */
+.article-art .article-svg{width:min(78%,260px);margin:0;color:var(--soft)}
+.article-art .article-svg svg{max-height:150px}
+.featured-insight-section{padding-top:0}
+.featured-insight{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:clamp(24px,5vw,64px);padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);transition:border-color .18s ease,transform .18s ease}
+.featured-insight:hover{border-color:rgba(212,250,69,.65);transform:translateY(-3px)}
+.featured-insight .article-art{min-height:300px;margin:0}
+.featured-insight .article-svg{width:min(80%,380px)}
+.featured-insight .article-svg svg{max-height:240px}
+.featured-insight h2{margin-bottom:16px;font-size:clamp(2.2rem,4.4vw,4.4rem)}
+.featured-insight .large-copy{margin-bottom:24px}
+.topic-filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.topic-filter button{min-height:40px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04);color:var(--soft);font:inherit;font-size:.9rem;font-weight:700;text-transform:capitalize;cursor:pointer}
+.topic-filter button:hover{border-color:var(--lime-text);color:var(--ink)}
+.topic-filter button[aria-pressed=true]{border-color:var(--lime);background:var(--lime);color:#11130f}
+.reading-path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.reading-path a{height:100%;display:flex;flex-direction:column;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);transition:border-color .18s ease,transform .18s ease}
+.reading-path a:hover{border-color:rgba(212,250,69,.65);transform:translateY(-3px)}
+.reading-step{margin-bottom:28px;color:var(--lime-text);font-size:.82rem;font-weight:800;text-transform:uppercase}
+.reading-path p{color:var(--muted)}
+.reading-path small{margin-top:auto;color:var(--lime-text);font-weight:800}
+.article-aside-art{max-width:260px;margin:0 0 12px}
+:root:not(.dark) & .featured-insight,:root:not(.dark) & .reading-path a{background:rgba(255,255,255,.66)}
+@media (max-width:1180px){.reading-path{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){.featured-insight{grid-template-columns:1fr}.featured-insight .article-art{min-height:220px}}
+@media (max-width:680px){.reading-path{grid-template-columns:1fr}.article-aside-art{display:none}}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}

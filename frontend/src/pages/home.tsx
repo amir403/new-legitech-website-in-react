@@ -202,7 +202,12 @@ export default function Home() {
             <p>Solutions shaped around the way your organisation actually works.</p>
           </div>
         </div>
-        <IndustryGrid industries={industries} />
+        <IndustryGrid industries={industries.slice(0, 6)} />
+        {industries.length > 6 && (
+          <Link className="under-link section-more" to="/industries">
+            See all {industries.length} industries ↗
+          </Link>
+        )}
       </section>
 
       <section className="section stack-section">

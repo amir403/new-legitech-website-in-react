@@ -10,36 +10,44 @@
       "body": "When spreadsheets, disconnected tools or off-the-shelf software start getting in the way, a tailored system can give your team a clearer way to work.",
       "features": [
         {
+          "icon": "panels-top-left",
           "heading": "Business portals & internal tools",
           "body": "A single place for your team to log in, find what they need and get routine work done, instead of juggling spreadsheets and inboxes."
         },
         {
+          "icon": "database",
           "heading": "CRM & ERP systems",
           "body": "Customer, sales, stock or operations records shaped around how your business actually runs, not around a generic product’s idea of it."
         },
         {
+          "icon": "layout-dashboard",
           "heading": "Role-based dashboards",
           "body": "Each person sees the numbers and tasks that matter to their role, with permissions that keep sensitive information where it belongs."
         },
         {
+          "icon": "chart-column",
           "heading": "Reporting & workflow management",
           "body": "Automatic reports, approvals and status tracking, so work moves forward without chasing and managers can see where things stand."
         }
       ],
       "deliverables": [
         {
+          "icon": "map",
           "heading": "Discovery and process mapping",
           "body": "We map how work flows today, where it gets stuck and what the system must do first, so the build starts from real needs."
         },
         {
+          "icon": "network",
           "heading": "Data model and architecture",
           "body": "A clear structure for your data and how the parts of the system connect, designed so it can grow without a rebuild."
         },
         {
+          "icon": "plug",
           "heading": "Responsive interface and integrations",
           "body": "Screens that work on desktop and mobile, connected to the tools you already rely on, such as accounting, email or your CRM."
         },
         {
+          "icon": "clipboard-check",
           "heading": "Testing, documentation and handover",
           "body": "Tested releases, written guides for your team and a proper handover of code, access and documentation."
         }
@@ -60,36 +68,44 @@
       "body": "Your website should explain your business clearly. Your web application should make it easier to do business. We connect considered design with reliable engineering.",
       "features": [
         {
+          "icon": "globe",
           "heading": "Corporate & marketing websites",
           "body": "Fast, well-structured websites that explain what you do, build trust and turn visitors into enquiries."
         },
         {
+          "icon": "users",
           "heading": "Customer & partner portals",
           "body": "Secure areas where customers or partners can log in to see orders, documents, bookings or account details."
         },
         {
+          "icon": "smartphone",
           "heading": "Progressive web applications",
           "body": "Web apps that load quickly, work well on phones and can be added to the home screen, without an app store."
         },
         {
+          "icon": "file-pen-line",
           "heading": "Content management systems",
           "body": "An easy way for your team to update pages, news and products themselves, without needing a developer for every change."
         }
       ],
       "deliverables": [
         {
+          "icon": "route",
           "heading": "Content and user journey planning",
           "body": "We plan the pages, the content each one needs and the routes people take to the action you want them to take."
         },
         {
+          "icon": "monitor-smartphone",
           "heading": "Responsive interface design",
           "body": "Layouts designed for phones, tablets and desktops, reviewed with you before development starts."
         },
         {
+          "icon": "code",
           "heading": "Frontend and backend development",
           "body": "Clean, maintainable code for the parts visitors see and the systems behind them, from forms to databases."
         },
         {
+          "icon": "gauge",
           "heading": "Performance and accessibility checks",
           "body": "Speed, search basics and accessibility are checked before launch, so the site works well for everyone."
         }
@@ -110,36 +126,44 @@
       "body": "A successful app earns its place on someone’s phone. We focus on the essential tasks, intuitive interactions and the operational needs behind the experience.",
       "features": [
         {
+          "icon": "smartphone",
           "heading": "iOS & Android applications",
           "body": "Native apps for iPhone and Android that feel at home on each platform and are ready for the app stores."
         },
         {
+          "icon": "layers",
           "heading": "Cross-platform development",
           "body": "One shared codebase for both platforms where it suits the project, which keeps costs and maintenance down."
         },
         {
+          "icon": "plug",
           "heading": "API & device integrations",
           "body": "Apps that talk to your systems and use the phone’s features, such as the camera, location, payments or sign-in."
         },
         {
+          "icon": "bell-ring",
           "heading": "Notifications & offline workflows",
           "body": "Timely notifications and apps that keep working with a weak or missing connection, then sync when back online."
         }
       ],
       "deliverables": [
         {
+          "icon": "list-checks",
           "heading": "Platform and feature planning",
           "body": "We decide which platforms and features matter most for launch, and what can wait for a later version."
         },
         {
+          "icon": "mouse-pointer-click",
           "heading": "Interactive mobile prototypes",
           "body": "Clickable prototypes you can try on your own phone before any build work starts."
         },
         {
+          "icon": "code",
           "heading": "Application and API development",
           "body": "The app itself and the server and APIs behind it, built and connected step by step."
         },
         {
+          "icon": "rocket",
           "heading": "Device testing and release preparation",
           "body": "Testing on real devices and screen sizes, plus store listings and the submission process."
         }
@@ -160,36 +184,44 @@
       "body": "Move from a promising idea to a product people can use. Start with a focused first release and an architecture that supports the next stage of growth.",
       "features": [
         {
+          "icon": "rocket",
           "heading": "MVP & product development",
           "body": "A focused first version that proves the idea with real users, built so it can grow into the full product."
         },
         {
+          "icon": "building-2",
           "heading": "Multi-tenant platforms",
           "body": "One platform serving many customers, with each company’s data kept separate, secure and easy to manage."
         },
         {
+          "icon": "credit-card",
           "heading": "Subscription & billing integration",
           "body": "Plans, trials, invoices and recurring payments handled through trusted providers such as Stripe."
         },
         {
+          "icon": "user-cog",
           "heading": "User onboarding & admin tools",
           "body": "Sign-up and onboarding that get new users to value quickly, plus admin tools to support your customers."
         }
       ],
       "deliverables": [
         {
+          "icon": "map",
           "heading": "Product roadmap and MVP scope",
           "body": "We agree what the first release must include, what can come later, and how success will be measured."
         },
         {
+          "icon": "shield-check",
           "heading": "Account and permissions design",
           "body": "How accounts, teams, roles and permissions work, designed before code so the product stays secure as it grows."
         },
         {
+          "icon": "receipt",
           "heading": "Platform and billing implementation",
           "body": "The core platform, subscriptions and billing built and tested together, ready for your first customers."
         },
         {
+          "icon": "refresh-cw",
           "heading": "Launch planning and iteration",
           "body": "A launch plan, feedback from early users and regular improvements based on how the product is actually used."
         }
@@ -210,36 +242,44 @@
       "body": "Design connects what your business needs with what people need to do. We make that connection visible, testable and consistent across the product.",
       "features": [
         {
+          "icon": "search",
           "heading": "UX research & journey mapping",
           "body": "Talking to users and reviewing how people use your product today, to find what helps them and what gets in the way."
         },
         {
+          "icon": "pen-tool",
           "heading": "Wireframes & interactive prototypes",
           "body": "Simple layouts and clickable prototypes to test ideas quickly and cheaply, before anything is built."
         },
         {
+          "icon": "palette",
           "heading": "Interface & interaction design",
           "body": "Clear, polished screens with thoughtful details, so the product is easy to understand and pleasant to use."
         },
         {
+          "icon": "component",
           "heading": "Reusable design systems",
           "body": "A shared library of components and styles that keeps every screen consistent and speeds up future work."
         }
       ],
       "deliverables": [
         {
+          "icon": "clipboard-list",
           "heading": "Research and experience audit",
           "body": "A review of the current experience and what users need, with clear priorities for what to fix first."
         },
         {
+          "icon": "workflow",
           "heading": "User flows and wireframes",
           "body": "Step-by-step flows and wireframes that show how each task will work, agreed with you early."
         },
         {
+          "icon": "monitor",
           "heading": "High-fidelity screens and prototypes",
           "body": "Final screen designs and a working prototype you can click through and share with your team."
         },
         {
+          "icon": "package",
           "heading": "Design system and developer handover",
           "body": "An organised design system and annotated files, so developers can build exactly what was designed."
         }
@@ -260,36 +300,44 @@
       "body": "The right automation starts with a real bottleneck. We identify repeatable tasks, evaluate where AI helps and design sensible review points for people.",
       "features": [
         {
+          "icon": "bot",
           "heading": "AI assistants & knowledge tools",
           "body": "Assistants that answer questions from your own documents, policies and data, with sources your team can check."
         },
         {
+          "icon": "file-text",
           "heading": "Document processing",
           "body": "Reading invoices, forms and emails automatically, pulling out the details and putting them where they belong."
         },
         {
+          "icon": "workflow",
           "heading": "Workflow & approval automation",
           "body": "Routine steps and approvals that run on their own, with people involved only where judgement is needed."
         },
         {
+          "icon": "plug",
           "heading": "Tool-to-tool integrations",
           "body": "Connecting the tools you already use, so information moves between them without copying and pasting."
         }
       ],
       "deliverables": [
         {
+          "icon": "search",
           "heading": "Workflow and data review",
           "body": "We look at your current workflows and data to find where automation will save the most time, safely."
         },
         {
+          "icon": "flask-conical",
           "heading": "Feasibility and prototype",
           "body": "A small working prototype that shows what is possible and what the results look like, before wider rollout."
         },
         {
+          "icon": "user-check",
           "heading": "Integration and human review controls",
           "body": "The automation connected to your systems, with checkpoints where a person reviews or approves the output."
         },
         {
+          "icon": "activity",
           "heading": "Evaluation, monitoring and refinement",
           "body": "Testing against real examples, monitoring once live and adjustments as your needs change."
         }
@@ -310,36 +358,44 @@
       "body": "A good store makes buying feel straightforward. We connect the customer experience with the systems your team needs to manage products, payments and orders.",
       "features": [
         {
+          "icon": "store",
           "heading": "Online stores & custom storefronts",
           "body": "Shops built on a proven platform or fully custom, designed around your products, brand and customers."
         },
         {
+          "icon": "search",
           "heading": "Product catalogues & search",
           "body": "Well-organised categories, filters and search that help customers find the right product quickly."
         },
         {
+          "icon": "credit-card",
           "heading": "Payment & checkout integrations",
           "body": "Secure checkout with cards, wallets and pay-later options, set up with trusted payment providers."
         },
         {
+          "icon": "package",
           "heading": "Inventory & order management",
           "body": "Stock, orders and fulfilment kept in step across your shop and the systems your team uses behind the scenes."
         }
       ],
       "deliverables": [
         {
+          "icon": "layout-grid",
           "heading": "Store and catalogue planning",
           "body": "We plan your product structure, categories and the path from first visit to completed order."
         },
         {
+          "icon": "shopping-bag",
           "heading": "Responsive shopping experience",
           "body": "A shop that works well on phones first, with product pages designed to answer questions and build confidence."
         },
         {
+          "icon": "plug",
           "heading": "Payments and operations integrations",
           "body": "Payments, shipping, stock and accounting connected, so orders flow through without manual re-entry."
         },
         {
+          "icon": "badge-check",
           "heading": "Checkout testing and launch preparation",
           "body": "Every step of checkout tested, including payments, emails and edge cases, before the shop goes live."
         }
@@ -360,36 +416,44 @@
       "body": "Launching a product is a beginning. Keep your systems connected, understand how they are performing and make improvements through an agreed support plan.",
       "features": [
         {
+          "icon": "plug",
           "heading": "Third-party APIs & integrations",
           "body": "Connecting your software to the services you rely on, from payments and maps to CRMs and accounting tools."
         },
         {
+          "icon": "cloud",
           "heading": "Cloud deployment & configuration",
           "body": "Hosting set up to be secure, reliable and sensible on cost, whether on a cloud platform or a managed server."
         },
         {
+          "icon": "wrench",
           "heading": "Maintenance & improvements",
           "body": "Updates, fixes and small improvements after launch, so your software stays secure and keeps up with your business."
         },
         {
+          "icon": "activity",
           "heading": "Monitoring & release workflows",
           "body": "Alerts when something goes wrong and a safe, repeatable way to release changes without downtime."
         }
       ],
       "deliverables": [
         {
+          "icon": "server",
           "heading": "Infrastructure and integration review",
           "body": "A review of your current hosting, integrations and risks, with clear recommendations and priorities."
         },
         {
+          "icon": "git-branch",
           "heading": "Deployment and release setup",
           "body": "Environments, backups and an automated release process set up so changes reach users safely."
         },
         {
+          "icon": "calendar-check",
           "heading": "Monitoring and maintenance planning",
           "body": "Uptime monitoring, error alerts and a maintenance schedule agreed with you."
         },
         {
+          "icon": "book-open",
           "heading": "Documentation and agreed support scope",
           "body": "Written documentation of how everything is set up, and a clear agreement on what support covers."
         }
@@ -494,6 +558,192 @@
         }
       ],
       "published_at": "2026-10-11 09:00:00"
+    },
+    {
+      "slug": "website-that-does-its-job",
+      "category": "WEBSITES",
+      "read_minutes": 5,
+      "title": "A website that does its job.",
+      "intro": "Five questions to answer before you redesign, so the new site brings in the enquiries the old one missed.",
+      "teaser_art": "visit → enquiry",
+      "sections": [
+        {
+          "heading": "Decide what the site is for.",
+          "body": "Most business websites have one main job: start a conversation, take a booking or sell a product. Name that job before anything else. Every page, headline and button should make it easier for the right visitor to take that step."
+        },
+        {
+          "heading": "Write for the visitor’s question.",
+          "body": "People arrive with a question: can you help with my problem, have you done it before, what does it cost, and what happens next? Answer those plainly, near the top, in the words your customers use rather than internal terms."
+        },
+        {
+          "heading": "Show proof, not adjectives.",
+          "body": "“Innovative” and “trusted” are easy to claim. Specific examples, clear process steps, credentials and honest timelines do more to build confidence than any amount of descriptive language."
+        },
+        {
+          "heading": "Make the next step obvious.",
+          "body": "Use one clear primary action on each page, repeat it where people finish reading, and keep forms short. Ask only for what you need to reply well; everything else can come later in the conversation."
+        },
+        {
+          "heading": "Measure and keep improving.",
+          "body": "Launch is the start, not the finish. Track enquiries, see which pages people read before getting in touch and where they leave, and make small improvements every month rather than waiting for the next redesign."
+        }
+      ],
+      "published_at": "2026-10-10 09:00:00"
+    },
+    {
+      "slug": "app-web-app-or-both",
+      "category": "MOBILE & WEB",
+      "read_minutes": 6,
+      "title": "App, web app or both?",
+      "intro": "How to choose between a native app, a web app and a progressive web app without guessing.",
+      "teaser_art": "iOS · Android · Web",
+      "sections": [
+        {
+          "heading": "Start with where people use it.",
+          "body": "If your users are mostly at a desk, a web app is usually the fastest and most affordable route. If they are on the move, on site or need the product many times a day, a mobile app can earn its place on their home screen."
+        },
+        {
+          "heading": "Check which device features you need.",
+          "body": "Camera scanning, offline work, background location, Bluetooth hardware and rich push notifications are easier and more reliable in a native or cross-platform app. Many other features work well in the browser today."
+        },
+        {
+          "heading": "Consider the cost of reaching people.",
+          "body": "A web app is one link away and updates instantly. An app needs store approval, downloads and updates on each device. That friction is worth it when people use the product often, and a barrier when they use it rarely."
+        },
+        {
+          "heading": "Know what a progressive web app offers.",
+          "body": "A PWA is a web app that can be installed, works offline for key screens and sends notifications on most devices. It is a sensible middle step for many products before committing to separate apps."
+        },
+        {
+          "heading": "Plan for both from the start.",
+          "body": "Whatever you launch first, keep the business logic in a shared API. That way a web app, an iPhone app and an Android app can all use the same data and rules, and adding a platform later is an extension, not a rebuild."
+        }
+      ],
+      "published_at": "2026-10-09 09:00:00"
+    },
+    {
+      "slug": "what-shapes-software-cost",
+      "category": "PLANNING",
+      "read_minutes": 5,
+      "title": "What shapes the cost of software.",
+      "intro": "The factors that move a project’s budget up or down, and how to keep the first version affordable.",
+      "teaser_art": "£ = scope × detail",
+      "sections": [
+        {
+          "heading": "Scope is the biggest lever.",
+          "body": "The number of user types, screens and workflows drives most of the effort. A focused first release that does one journey well costs far less than one that tries to cover every case from day one."
+        },
+        {
+          "heading": "Integrations take real time.",
+          "body": "Connecting to payment providers, accounting tools, CRMs or older internal systems often takes longer than building new screens. Each integration needs mapping, error handling and testing against the other system’s quirks."
+        },
+        {
+          "heading": "Rules and permissions add up.",
+          "body": "Different roles, approval steps, audit trails and data protection requirements are important, but each adds design, build and testing work. List them early so they are priced in, not discovered late."
+        },
+        {
+          "heading": "Content and design are part of the budget.",
+          "body": "Copywriting, photography, illustrations and a design system are easy to forget. Decide early who provides them, because missing content is one of the most common reasons launches slip."
+        },
+        {
+          "heading": "Keep the first version affordable.",
+          "body": "Fix the budget and flex the scope. Agree on what is essential, build that properly, launch, then use real feedback to decide what is worth paying for next. It is cheaper than building features nobody uses."
+        }
+      ],
+      "published_at": "2026-10-08 09:00:00"
+    },
+    {
+      "slug": "before-you-press-launch",
+      "category": "DELIVERY",
+      "read_minutes": 4,
+      "title": "Before you press launch.",
+      "intro": "A practical pre-launch checklist for websites and applications, from redirects to backups.",
+      "teaser_art": "✓ ready",
+      "sections": [
+        {
+          "heading": "Test the journeys that matter.",
+          "body": "Walk through every key task on real phones and desktop browsers: sign-up, enquiry, checkout, password reset. Use real-looking data and try the awkward cases, such as long names, slow connections and failed payments."
+        },
+        {
+          "heading": "Check speed and accessibility.",
+          "body": "Run performance and accessibility checks on your main pages. Fix large images, missing labels, low-contrast text and anything that cannot be used with a keyboard. These help every visitor, not only a few."
+        },
+        {
+          "heading": "Protect your search traffic.",
+          "body": "If you are replacing an existing site, map every old URL to its new home with permanent redirects. Submit the new sitemap, check page titles and descriptions, and keep an eye on search reports in the weeks after launch."
+        },
+        {
+          "heading": "Make sure you can recover.",
+          "body": "Confirm that automatic backups run and that you have actually restored one. Check error monitoring, uptime alerts and who receives them. A launch plan should include how to roll back if something goes wrong."
+        },
+        {
+          "heading": "Tell people and listen.",
+          "body": "Prepare a short announcement for customers and staff, and a simple way for them to report problems. Most issues after launch are small and quick to fix when someone tells you about them early."
+        }
+      ],
+      "published_at": "2026-10-07 09:00:00"
+    },
+    {
+      "slug": "fewer-steps-to-checkout",
+      "category": "E-COMMERCE",
+      "read_minutes": 5,
+      "title": "Fewer steps to checkout.",
+      "intro": "Small changes to product pages and checkout that help more visitors finish their order.",
+      "teaser_art": "basket → paid",
+      "sections": [
+        {
+          "heading": "Answer questions on the product page.",
+          "body": "Size, delivery time, returns and total cost should be clear before someone adds to basket. Uncertainty is a common reason people leave; good photos and honest details reduce it."
+        },
+        {
+          "heading": "Show the full price early.",
+          "body": "Unexpected delivery charges and fees at the last step are one of the main reasons for abandoned baskets. Show delivery options and costs as early as you can, ideally on the product or basket page."
+        },
+        {
+          "heading": "Allow guest checkout.",
+          "body": "Requiring an account before payment adds friction. Let people buy as a guest and offer to save their details after the order, when an account feels like a benefit rather than a hurdle."
+        },
+        {
+          "heading": "Offer the payment methods people expect.",
+          "body": "Cards, Apple Pay and Google Pay, and pay-later options such as Klarna suit different customers. A trusted, hosted checkout also keeps card details off your servers and reduces your security burden."
+        },
+        {
+          "heading": "Follow up after the order.",
+          "body": "Clear confirmation emails, delivery updates and an easy returns process build trust and repeat orders. Ask for feedback once the order has arrived, while the experience is still fresh."
+        }
+      ],
+      "published_at": "2026-10-06 09:00:00"
+    },
+    {
+      "slug": "software-needs-looking-after",
+      "category": "SUPPORT",
+      "read_minutes": 4,
+      "title": "Software needs looking after.",
+      "intro": "Why maintenance is part of owning software, and what a sensible support plan includes.",
+      "teaser_art": "update · monitor · improve",
+      "sections": [
+        {
+          "heading": "Nothing stays still.",
+          "body": "Browsers, phones, frameworks and the services you connect to change every month. Without regular updates, software that worked perfectly at launch slowly becomes slower, less secure and harder to change."
+        },
+        {
+          "heading": "Security updates are not optional.",
+          "body": "Most security problems come from known weaknesses in outdated software. Keeping the framework, packages and server up to date is the simplest and most effective protection you can have."
+        },
+        {
+          "heading": "Watch before users complain.",
+          "body": "Uptime monitoring, error tracking and simple performance reports show problems early, often before customers notice. They also make it much faster to find the cause when something does go wrong."
+        },
+        {
+          "heading": "Budget for small improvements.",
+          "body": "Real use always reveals small changes worth making: a clearer label, a missing report, a faster route through a form. A little time each month keeps the product useful and avoids a costly rebuild later."
+        },
+        {
+          "heading": "Agree what support covers.",
+          "body": "A good support agreement states response times, what counts as a fix versus new work, and how requests are made. Clear expectations on both sides make the relationship calmer and the software better."
+        }
+      ],
+      "published_at": "2026-10-05 09:00:00"
     }
   ],
   "work_concepts": [
@@ -582,6 +832,111 @@
       "summary": "Property portals, service requests, asset information and operational dashboards.",
       "service_slug": "web-development",
       "sort_order": 6
+    },
+    {
+      "slug": "healthcare-and-wellbeing",
+      "name": "Healthcare & wellbeing",
+      "summary": "Patient booking, secure records access, clinic dashboards and appointment reminders.",
+      "service_slug": "custom-software",
+      "sort_order": 7
+    },
+    {
+      "slug": "finance-and-insurance",
+      "name": "Finance & insurance",
+      "summary": "Client portals, quote and application journeys, document checks and compliance reporting.",
+      "service_slug": "custom-software",
+      "sort_order": 8
+    },
+    {
+      "slug": "hospitality-and-travel",
+      "name": "Hospitality & travel",
+      "summary": "Booking engines, guest portals, availability calendars and multi-location management.",
+      "service_slug": "web-development",
+      "sort_order": 9
+    },
+    {
+      "slug": "logistics-and-transport",
+      "name": "Logistics & transport",
+      "summary": "Driver apps, delivery tracking, route planning and live fleet dashboards.",
+      "service_slug": "mobile-apps",
+      "sort_order": 10
+    },
+    {
+      "slug": "manufacturing-and-engineering",
+      "name": "Manufacturing & engineering",
+      "summary": "Production tracking, stock control, quality checks and automated reporting.",
+      "service_slug": "ai-automation",
+      "sort_order": 11
+    },
+    {
+      "slug": "construction-and-trades",
+      "name": "Construction & trades",
+      "summary": "Job scheduling, site reports, quotes and invoices, and mobile apps for teams on site.",
+      "service_slug": "mobile-apps",
+      "sort_order": 12
+    },
+    {
+      "slug": "charities-and-non-profits",
+      "name": "Charities & non-profits",
+      "summary": "Donation journeys, volunteer and supporter portals, and impact reporting.",
+      "service_slug": "web-development",
+      "sort_order": 13
+    },
+    {
+      "slug": "media-and-publishing",
+      "name": "Media & publishing",
+      "summary": "Content platforms, memberships and paywalls, newsletters and audience insight.",
+      "service_slug": "web-development",
+      "sort_order": 14
+    },
+    {
+      "slug": "recruitment-and-hr",
+      "name": "Recruitment & HR",
+      "summary": "Job boards, applicant tracking, onboarding portals and staff self-service.",
+      "service_slug": "saas-products",
+      "sort_order": 15
+    },
+    {
+      "slug": "sport-and-fitness",
+      "name": "Sport & fitness",
+      "summary": "Class booking, memberships, coaching apps and progress tracking.",
+      "service_slug": "mobile-apps",
+      "sort_order": 16
+    },
+    {
+      "slug": "food-and-restaurants",
+      "name": "Food & restaurants",
+      "summary": "Online ordering, table bookings, menus and kitchen and delivery workflows.",
+      "service_slug": "ecommerce",
+      "sort_order": 17
+    },
+    {
+      "slug": "automotive-and-dealerships",
+      "name": "Automotive & dealerships",
+      "summary": "Vehicle listings, finance enquiries, service bookings and workshop management.",
+      "service_slug": "web-development",
+      "sort_order": 18
+    },
+    {
+      "slug": "energy-and-utilities",
+      "name": "Energy & utilities",
+      "summary": "Customer accounts, meter and usage data, field service apps and system integrations.",
+      "service_slug": "cloud-support",
+      "sort_order": 19
+    },
+    {
+      "slug": "public-sector-and-community",
+      "name": "Public sector & community",
+      "summary": "Accessible service websites, online forms, case handling and resident portals.",
+      "service_slug": "web-development",
+      "sort_order": 20
+    },
+    {
+      "slug": "events-and-venues",
+      "name": "Events & venues",
+      "summary": "Ticketing, registrations, check-in apps and attendee communication.",
+      "service_slug": "ecommerce",
+      "sort_order": 21
     }
   ]
 }

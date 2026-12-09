@@ -41,12 +41,22 @@ class ApiTest extends TestCase
             ->assertJsonMissingPath('data.0.body');
     }
 
+    public function test_industries_include_the_linked_service_name(): void
+    {
+        $this->getJson('/api/industries')
+            ->assertOk()
+            ->assertJsonCount(21, 'data')
+            ->assertJsonPath('data.0.slug', 'legal-and-professional-services')
+            ->assertJsonPath('data.0.service_name', 'Custom software development');
+    }
+
     public function test_service_detail_includes_related_names(): void
     {
         $this->getJson('/api/services/custom-software')
             ->assertOk()
             ->assertJsonPath('data.related.0.name', 'Website & web app development')
             ->assertJsonPath('data.related.0.number', '02')
+            ->assertJsonPath('data.features.0.icon', 'panels-top-left')
             ->assertJsonStructure(['data' => ['related' => [['slug', 'name', 'summary', 'number']]]])
             ->assertJsonMissingPath('data.related_slugs');
     }
@@ -67,7 +77,7 @@ class ApiTest extends TestCase
         Insight::where('slug', 'planning-your-mvp')->update(['published_at' => null]);
         Insight::where('slug', 'practical-automation')->update(['published_at' => now()->addDay()]);
 
-        $this->getJson('/api/insights')->assertJsonCount(1, 'data');
+        $this->getJson('/api/insights')->assertJsonCount(Insight::count() - 2, 'data')->assertJsonMissing(['slug' => 'planning-your-mvp'])->assertJsonMissing(['slug' => 'practical-automation']);
         $this->getJson('/api/insights/planning-your-mvp')->assertNotFound();
         $this->getJson('/api/insights/design-before-development')->assertOk()->assertJsonCount(5, 'data.sections');
     }

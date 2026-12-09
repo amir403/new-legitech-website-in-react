@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { tileIcons } from '@/lib/tile-icons'
 import { AdminValidationError, adminFetch } from './api'
 import { get, type Pricing } from '@/lib/api'
 import { apiPath, findType, type Field } from './content-types'
@@ -211,8 +212,8 @@ export function ContentForm() {
           />
         )
       case 'sections': {
-        const sections = (v as { heading: string; body: string }[]) ?? []
-        const update = (i: number, patch: Partial<{ heading: string; body: string }>) => set(f.name, sections.map((s, j) => (j === i ? { ...s, ...patch } : s)))
+        const sections = (v as { heading: string; body: string; icon?: string | null }[]) ?? []
+        const update = (i: number, patch: Partial<{ heading: string; body: string; icon: string | null }>) => set(f.name, sections.map((s, j) => (j === i ? { ...s, ...patch } : s)))
         const noun = f.item ?? 'Section'
         return (
           <div className="grid gap-3">
@@ -229,6 +230,21 @@ export function ContentForm() {
                   </div>
                   <Input id={`${id}-${i}`} placeholder="Heading" value={s.heading} onChange={(e) => update(i, { heading: e.target.value })} />
                   <Textarea placeholder="Text" rows={4} value={s.body} onChange={(e) => update(i, { body: e.target.value })} />
+                  {f.icons && (
+                    <Select value={s.icon ?? NONE} onValueChange={(icon) => update(i, { icon: icon === NONE ? null : icon })}>
+                      <SelectTrigger aria-label={`${noun} ${i + 1} icon`} className="w-full sm:w-64">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE}>No icon</SelectItem>
+                        {Object.entries(tileIcons).map(([name, Icon]) => (
+                          <SelectItem key={name} value={name}>
+                            <Icon aria-hidden="true" /> {name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </CardContent>
               </Card>
             ))}

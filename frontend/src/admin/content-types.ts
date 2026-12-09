@@ -5,7 +5,7 @@
 export type Field =
   | { name: string; label: string; kind: 'text' | 'textarea' | 'number' | 'switch' | 'datetime' | 'money'; help?: string; optional?: boolean }
   | { name: string; label: string; kind: 'list'; help?: string } // string[] edited one item per line
-  | { name: string; label: string; kind: 'sections'; item?: string; help?: string } // {heading, body}[]
+  | { name: string; label: string; kind: 'sections'; item?: string; icons?: true; help?: string } // {heading, body, icon?}[]
   | { name: 'features'; label: string; kind: 'features'; help?: string } // {label, value}[]
   | { name: string; label: string; kind: 'service' | 'services'; help?: string } // one / many service slugs
   | { name: string; label: string; kind: 'select'; options: { value: string; label: string }[]; help?: string }
@@ -62,8 +62,8 @@ export const contentTypes: ContentType[] = [
       { name: 'hero_title', label: 'Page title', kind: 'text' },
       { name: 'heading', label: 'Intro heading', kind: 'textarea', help: 'Line breaks are kept.' },
       { name: 'body', label: 'Intro text', kind: 'textarea' },
-      { name: 'features', label: 'What we can build', kind: 'sections', item: 'Tile', help: 'A short title and a sentence or two each.' },
-      { name: 'deliverables', label: 'What to expect', kind: 'sections', item: 'Tile', help: 'A short title and a sentence or two each.' },
+      { name: 'features', label: 'What we can build', kind: 'sections', item: 'Tile', icons: true, help: 'A short title, a sentence or two and an icon for each.' },
+      { name: 'deliverables', label: 'What to expect', kind: 'sections', item: 'Tile', icons: true, help: 'A short title, a sentence or two and an icon for each.' },
       { name: 'related_slugs', label: 'Keep exploring', kind: 'services', help: 'Up to 4 related services.' },
       ...publish,
     ],

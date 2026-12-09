@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { Link } from 'react-router'
-import type { Industry, Insight, Service, WorkConcept } from '@/lib/api'
+import type { Industry, Insight, Service, Tile, WorkConcept } from '@/lib/api'
+import { tileIcons } from '@/lib/tile-icons'
 
 /** Renders "\n" in API text as <br>, the way the original headings break. */
 export const lines = (text: string) =>
@@ -14,11 +15,14 @@ export const lines = (text: string) =>
 type ServiceCard = Pick<Service, 'slug' | 'icon' | 'number' | 'name' | 'summary'>
 
 // Our own SVG files, inlined so their strokes follow the theme colours (currentColor and --lime-text).
-const serviceArt = import.meta.glob<string>('../assets/services/*.svg', { query: '?raw', import: 'default', eager: true })
+const artFiles = import.meta.glob<string>('../assets/*/*.svg', { query: '?raw', import: 'default', eager: true })
 
-/** The illustration for a service slug, or null for services added later without one. */
-export function ServiceArt({ slug, className = 'service-art' }: { slug: string; className?: string }) {
-  const svg = serviceArt[`../assets/services/${slug}.svg`]
+type ArtSet = 'services' | 'industries' | 'insights'
+export const hasArt = (set: ArtSet, slug: string) => `../assets/${set}/${slug}.svg` in artFiles
+
+/** The illustration for a service, industry or article slug, or null for rows added later without one. */
+export function ServiceArt({ slug, set = 'services', className = 'service-art' }: { slug: string; set?: ArtSet; className?: string }) {
+  const svg = artFiles[`../assets/${set}/${slug}.svg`]
   return svg ? <span className={className} dangerouslySetInnerHTML={{ __html: svg }} /> : null
 }
 
@@ -128,10 +132,15 @@ export function IndustryGrid({ industries }: { industries: Industry[] }) {
     <div className="industry-grid">
       {industries.map((ind, i) => (
         <Link key={ind.slug} to={ind.service_slug ? `/services/${ind.service_slug}` : '/contact'}>
-          <span>{pad(i + 1)}</span>
+          <div className="industry-top">
+            <span>{pad(i + 1)}</span>
+            <ServiceArt slug={ind.slug} set="industries" className="service-art industry-art" />
+          </div>
           <h3>{ind.name}</h3>
           <p>{ind.summary}</p>
-          <b aria-hidden="true">↗</b>
+          <b className="industry-link">
+            {ind.service_name ?? 'Start a conversation'} <span aria-hidden="true">↗</span>
+          </b>
         </Link>
       ))}
     </div>
@@ -144,7 +153,7 @@ export function ArticleCards({ insights }: { insights: Omit<Insight, 'sections'>
       {insights.map((a, i) => (
         <Link key={a.slug} className="article-card" to={`/insights/${a.slug}`}>
           <div className={`article-art art-${i % 3}`} aria-hidden="true">
-            <span>{a.teaser_art}</span>
+            {hasArt('insights', a.slug) ? <ServiceArt slug={a.slug} set="insights" className="service-art article-svg" /> : <span>{a.teaser_art}</span>}
           </div>
           <small>
             {a.category} · {a.read_minutes} min read
@@ -181,16 +190,26 @@ export function ProcessGrid() {
 }
 
 /** Numbered tiles without body text: service features and deliverables. */
-export function NumberedTiles({ className, items }: { className: string; items: { heading: string; body: string }[] }) {
+export function NumberedTiles({ className, items }: { className: string; items: Tile[] }) {
   return (
     <div className={className}>
-      {items.map((item, i) => (
-        <article key={item.heading}>
-          <span>{pad(i + 1)}</span>
-          <h3>{item.heading}</h3>
-          {item.body && <p>{item.body}</p>}
-        </article>
-      ))}
+      {items.map((item, i) => {
+        const Icon = item.icon ? tileIcons[item.icon] : undefined
+        return (
+          <article key={item.heading}>
+            <div className="tile-top">
+              <span>{pad(i + 1)}</span>
+              {Icon && (
+                <span className="tile-icon" aria-hidden="true">
+                  <Icon size={22} strokeWidth={1.75} />
+                </span>
+              )}
+            </div>
+            <h3>{item.heading}</h3>
+            {item.body && <p>{item.body}</p>}
+          </article>
+        )
+      })}
     </div>
   )
 }

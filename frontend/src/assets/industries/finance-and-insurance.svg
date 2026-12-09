@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<ellipse cx="78" cy="104" rx="30" ry="9"/><path d="M48 104v-12M108 104v-12"/>
+<ellipse cx="78" cy="88" rx="30" ry="9"/><path d="M48 88V76M108 88V76"/>
+<ellipse cx="78" cy="72" rx="30" ry="9" class="a"/>
+<path d="M166 30l34 12v26c0 24-16 40-34 48-18-8-34-24-34-48V42z"/>
+<path d="M152 72l10 10 20-22" class="a"/>
+</svg>
