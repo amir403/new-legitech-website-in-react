@@ -181,13 +181,14 @@ export function ProcessGrid() {
 }
 
 /** Numbered tiles without body text: service features and deliverables. */
-export function NumberedTiles({ className, items }: { className: string; items: string[] }) {
+export function NumberedTiles({ className, items }: { className: string; items: { heading: string; body: string }[] }) {
   return (
     <div className={className}>
-      {items.map((title, i) => (
-        <article key={title}>
+      {items.map((item, i) => (
+        <article key={item.heading}>
           <span>{pad(i + 1)}</span>
-          <h3>{title}</h3>
+          <h3>{item.heading}</h3>
+          {item.body && <p>{item.body}</p>}
         </article>
       ))}
     </div>

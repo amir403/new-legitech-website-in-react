@@ -33,8 +33,9 @@ class ContentController extends Controller
             'services' => [Service::class, [
                 'icon' => ['required', 'string', 'max:8'],
                 'name' => $text, 'summary' => $long, 'hero_title' => $text, 'heading' => $text, 'body' => $long,
-                'features' => $list, 'features.*' => $item,
-                'deliverables' => $list, 'deliverables.*' => $item,
+                // Tiles on the service page: a short title and a sentence or two about it.
+                'features' => $list, 'features.*.heading' => $text, 'features.*.body' => ['required', 'string', 'max:600'],
+                'deliverables' => $list, 'deliverables.*.heading' => $text, 'deliverables.*.body' => ['required', 'string', 'max:600'],
                 'related_slugs' => ['present', 'array', 'max:4'], 'related_slugs.*' => ['string', 'distinct', Rule::exists('services', 'slug')],
                 ...self::PUBLISH,
             ], 'sort_order'],

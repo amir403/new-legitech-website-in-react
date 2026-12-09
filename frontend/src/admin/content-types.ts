@@ -5,7 +5,7 @@
 export type Field =
   | { name: string; label: string; kind: 'text' | 'textarea' | 'number' | 'switch' | 'datetime' | 'money'; help?: string; optional?: boolean }
   | { name: string; label: string; kind: 'list'; help?: string } // string[] edited one item per line
-  | { name: 'sections'; label: string; kind: 'sections' } // {heading, body}[]
+  | { name: string; label: string; kind: 'sections'; item?: string; help?: string } // {heading, body}[]
   | { name: 'features'; label: string; kind: 'features'; help?: string } // {label, value}[]
   | { name: string; label: string; kind: 'service' | 'services'; help?: string } // one / many service slugs
   | { name: string; label: string; kind: 'select'; options: { value: string; label: string }[]; help?: string }
@@ -62,12 +62,12 @@ export const contentTypes: ContentType[] = [
       { name: 'hero_title', label: 'Page title', kind: 'text' },
       { name: 'heading', label: 'Intro heading', kind: 'textarea', help: 'Line breaks are kept.' },
       { name: 'body', label: 'Intro text', kind: 'textarea' },
-      { name: 'features', label: 'What we can build', kind: 'list', help: 'One per line.' },
-      { name: 'deliverables', label: 'What to expect', kind: 'list', help: 'One per line.' },
+      { name: 'features', label: 'What we can build', kind: 'sections', item: 'Tile', help: 'A short title and a sentence or two each.' },
+      { name: 'deliverables', label: 'What to expect', kind: 'sections', item: 'Tile', help: 'A short title and a sentence or two each.' },
       { name: 'related_slugs', label: 'Keep exploring', kind: 'services', help: 'Up to 4 related services.' },
       ...publish,
     ],
-    empty: { icon: '', name: '', summary: '', hero_title: '', heading: '', body: '', features: [], deliverables: [], related_slugs: [], sort_order: 0, is_published: false },
+    empty: { icon: '', name: '', summary: '', hero_title: '', heading: '', body: '', features: [{ heading: '', body: '' }], deliverables: [{ heading: '', body: '' }], related_slugs: [], sort_order: 0, is_published: false },
   },
   {
     key: 'insights',

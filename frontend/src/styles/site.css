@@ -204,6 +204,9 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .checkout-total{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:20px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
 .checkout-total dt{font-weight:800}
 .checkout-total dd{margin:0;font-size:2rem}
+/* Service page tiles: number on top, heading and description at the bottom, like the service cards. */
+.feature-grid h3,.deliverables h3{margin-top:auto;padding-top:28px}
+.feature-grid h3+p,.deliverables h3+p{margin:0}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}

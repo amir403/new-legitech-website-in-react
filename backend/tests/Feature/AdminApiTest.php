@@ -26,7 +26,7 @@ class AdminApiTest extends TestCase
         return [
             'slug' => 'data-engineering', 'icon' => '◎', 'name' => 'Data engineering', 'summary' => 'Pipelines and reporting.',
             'hero_title' => 'Data you can trust.', 'heading' => "Built around\nyour data.", 'body' => 'We design data platforms.',
-            'features' => ['Pipelines'], 'deliverables' => ['Architecture'], 'related_slugs' => ['web-development'],
+            'features' => [['heading' => 'Pipelines', 'body' => 'Data pipelines.']], 'deliverables' => [['heading' => 'Architecture', 'body' => 'A clear plan.']], 'related_slugs' => ['web-development'],
             'sort_order' => 9, 'is_published' => false,
             ...$overrides,
         ];

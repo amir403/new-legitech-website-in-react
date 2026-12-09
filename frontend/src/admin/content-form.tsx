@@ -212,15 +212,18 @@ export function ContentForm() {
         )
       case 'sections': {
         const sections = (v as { heading: string; body: string }[]) ?? []
-        const update = (i: number, patch: Partial<{ heading: string; body: string }>) => set('sections', sections.map((s, j) => (j === i ? { ...s, ...patch } : s)))
+        const update = (i: number, patch: Partial<{ heading: string; body: string }>) => set(f.name, sections.map((s, j) => (j === i ? { ...s, ...patch } : s)))
+        const noun = f.item ?? 'Section'
         return (
           <div className="grid gap-3">
             {sections.map((s, i) => (
               <Card key={i} className="py-4">
                 <CardContent className="grid gap-2 px-4">
                   <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor={`${id}-${i}`}>Section {i + 1}</Label>
-                    <Button type="button" variant="ghost" size="sm" disabled={sections.length === 1} onClick={() => set('sections', sections.filter((_, j) => j !== i))}>
+                    <Label htmlFor={`${id}-${i}`}>
+                      {noun} {i + 1}
+                    </Label>
+                    <Button type="button" variant="ghost" size="sm" disabled={sections.length === 1} onClick={() => set(f.name, sections.filter((_, j) => j !== i))}>
                       Remove
                     </Button>
                   </div>
@@ -229,8 +232,8 @@ export function ContentForm() {
                 </CardContent>
               </Card>
             ))}
-            <Button type="button" variant="outline" className="justify-self-start" onClick={() => set('sections', [...sections, { heading: '', body: '' }])}>
-              Add section
+            <Button type="button" variant="outline" className="justify-self-start" onClick={() => set(f.name, [...sections, { heading: '', body: '' }])}>
+              Add {noun.toLowerCase()}
             </Button>
           </div>
         )

@@ -9,8 +9,9 @@ export type Service = {
   hero_title: string
   heading: string
   body: string
-  features: string[]
-  deliverables: string[]
+  /** Tiles on the service page. */
+  features: { heading: string; body: string }[]
+  deliverables: { heading: string; body: string }[]
   related: { slug: string; name: string }[]
 }
 
