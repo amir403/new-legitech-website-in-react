@@ -10,8 +10,8 @@ import { adminFetch } from './api'
 type Order = {
   id: number
   reference: string
-  item_type: string
   item_name: string
+  items: { id: number; item_type: string; name: string; amount: string }[]
   amount: string
   customer_name: string
   customer_email: string
@@ -115,8 +115,16 @@ export function Orders() {
                       <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
                         <dt className="text-muted-foreground">Reference</dt>
                         <dd className="font-mono">{o.reference}</dd>
-                        <dt className="text-muted-foreground">Item</dt>
-                        <dd>{o.item_name}</dd>
+                        <dt className="text-muted-foreground">Items</dt>
+                        <dd>
+                          <ul>
+                            {o.items.map((i) => (
+                              <li key={i.id}>
+                                {i.name} <span className="text-muted-foreground tabular-nums">· {gbp(Number(i.amount))}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </dd>
                         <dt className="text-muted-foreground">Company</dt>
                         <dd>{o.company || 'Not provided'}</dd>
                         <dt className="text-muted-foreground">Paid at</dt>

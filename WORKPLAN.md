@@ -30,7 +30,7 @@ legitech-new/
 | industries | slug, name, summary, sort_order |
 | enquiries | name, email, company, service, budget, timeline, idea, status (new/contacted/closed), timestamps |
 | users | admin logins (`php artisan admin:create`) |
-| pricing_categories, packages, package_features, addons, bundles, orders | see `PRICING-CHECKOUT-PLAN.md` |
+| pricing_categories, packages, package_features, addons, bundles, orders, order_items | see `PRICING-CHECKOUT-PLAN.md` |
 
 ## API
 

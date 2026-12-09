@@ -17,7 +17,7 @@ The LegiTech.io marketing website is being rebuilt from a static site into a Rea
   - The admin API is in `routes/admin.php`, under `/api/admin` with `web` middleware (session cookie + CSRF via the `XSRF-TOKEN` cookie). There are no tokens and no Sanctum; it relies on the SPA and API sharing an origin.
   - Create an admin login with `php artisan admin:create <email> <name>`.
   - Pricing (`/api/pricing*`, `/api/admin/pricing/*`) uses API Resources and Form Requests, unlike the content endpoints. `GET /api/pricing` is cached; pricing models flush it on save/delete via `FlushesPricingCache`. Only `is_active` rows are public. See `PRICING-CHECKOUT-PLAN.md`.
-  - Checkout (`POST /api/checkout`, `POST /api/stripe/webhook`) charges the item's `min_price` from the DB, never an amount from the browser. Orders become paid only through the signature-verified webhook. All Stripe calls go through `App\Services\StripeCheckout`, so tests mock it.
+  - Checkout (`POST /api/checkout`, `POST /api/stripe/webhook`) charges each cart item's `min_price` from the DB, never an amount from the browser. The cart itself is only item references in localStorage (`legitech-cart`, `frontend/src/lib/cart.ts`). Orders become paid only through the signature-verified webhook. All Stripe calls go through `App\Services\StripeCheckout`, so tests mock it.
   - Only published content is returned. Each model has a `published` scope; always use it in public endpoints.
   - Seed content lives in `database/seeders/content.json`. It was extracted from `legacy-static/`. The seeder never overwrites admin edits.
 - `legacy-static/`: the original static site. It is a read-only reference for design and copy; do not edit it.

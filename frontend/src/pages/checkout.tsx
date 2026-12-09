@@ -6,11 +6,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { gbp, get, startCheckout, ValidationError, type ItemType, type OrderStatus, type Pricing } from '@/lib/api'
+import { cart, useCart } from '@/lib/cart'
 
 type Item = { type: ItemType; id: number; name: string; description: string | null; amount: number; range: string; includes: string[] }
 
 /** Finds the item in the public pricing data, so the page shows exactly what the API will charge (its min_price). */
-function findItem(pricing: Pricing, type: string, id: number): Item | undefined {
+export function findItem(pricing: Pricing, type: string, id: number): Item | undefined {
   const base = (p: { id: number; name: string; description: string | null; min_price: number; price_display: string }) => ({
     id: p.id,
     description: p.description,
@@ -31,10 +32,16 @@ function findItem(pricing: Pricing, type: string, id: number): Item | undefined 
   }
 }
 
-export async function loader({ params, request }: LoaderFunctionArgs) {
+export async function loader({ request }: LoaderFunctionArgs) {
+  return get<Pricing>('/pricing', request.signal)
+}
+
+/** Old "Buy now" links (/checkout/package/2): put the item in the cart and show the cart. */
+export async function addLoader({ params, request }: LoaderFunctionArgs) {
   const item = findItem(await get<Pricing>('/pricing', request.signal), params.type ?? '', Number(params.id))
   if (!item) throw data(null, { status: 404 })
-  return item
+  cart.add(item)
+  return redirect('/checkout')
 }
 
 const FieldMessage = ({ id, error }: { id: string; error?: string }) =>
@@ -45,7 +52,11 @@ const FieldMessage = ({ id, error }: { id: string; error?: string }) =>
   ) : null
 
 export default function Checkout() {
-  const item = useLoaderData<typeof loader>()
+  const pricing = useLoaderData<typeof loader>()
+  const refs = useCart()
+  // Items that were switched off since they were added simply drop out; the API rejects them anyway.
+  const items = refs.map((r) => findItem(pricing, r.type, r.id)).filter((i) => i !== undefined)
+  const total = items.reduce((sum, i) => sum + i.amount, 0)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [status, setStatus] = useState('')
   const [sending, setSending] = useState(false)
@@ -60,13 +71,13 @@ export default function Checkout() {
     setErrors({})
     setStatus('')
     try {
-      const url = await startCheckout({ item_type: item.type, item_id: item.id, name: v('name'), email: v('email'), company: v('company'), notes: v('notes'), accept_terms: accepted, website: v('website') })
+      const url = await startCheckout({ items: items.map(({ type, id }) => ({ type, id })), name: v('name'), email: v('email'), company: v('company'), notes: v('notes'), accept_terms: accepted, website: v('website') })
       setStatus('Taking you to secure payment…')
       window.location.assign(url)
     } catch (err) {
       if (err instanceof ValidationError) {
         setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, m]) => [k, m[0]])))
-        setStatus(err.errors.item_id ? err.errors.item_id[0] : 'Please check the highlighted fields.')
+        setStatus(err.errors.items ? err.errors.items[0] : 'Please check the highlighted fields.')
       } else {
         setStatus(err instanceof Error ? err.message : 'We could not start the payment. Please try again.')
       }
@@ -74,41 +85,77 @@ export default function Checkout() {
     }
   }
 
+  const head = (
+    <>
+      <title>Your cart | LegiTech.io</title>
+      <meta name="robots" content="noindex" />
+    </>
+  )
+
+  if (items.length === 0) {
+    return (
+      <>
+        {head}
+        <section className="page-hero section">
+          <h1>
+            Your cart
+            <br />
+            <span>is empty.</span>
+          </h1>
+          <p className="intro">Pick a package, bundle or add-on on the pricing page and it will wait for you here.</p>
+          <div className="hero-actions">
+            <Link className="pill" to="/pricing">
+              See pricing <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
+        </section>
+      </>
+    )
+  }
+
   return (
     <>
-      <title>{`Checkout: ${item.name} | LegiTech.io`}</title>
-      <meta name="description" content={`Pay for the ${item.name} securely online.`} />
-      <meta name="robots" content="noindex" />
+      {head}
       <section className="page-hero section checkout-hero">
         <h1>
           Checkout
           <br />
-          <span>{item.name}</span>
+          <span>
+            {items.length} {items.length === 1 ? 'item' : 'items'}
+          </span>
         </h1>
       </section>
       <section className="section contact-layout checkout-layout">
         <aside>
           <div className="checkout-summary">
-            <h2>Order summary</h2>
-            <p className="checkout-item">{item.name}</p>
-            {item.description && <p className="small-copy">{item.description}</p>}
-            {item.includes.length > 0 && (
-              <ul>
-                {item.includes.map((i) => (
-                  <li key={i}>{i}</li>
-                ))}
-              </ul>
-            )}
+            <h2>Your cart</h2>
+            <ul className="cart-list">
+              {items.map((item) => (
+                <li key={`${item.type}-${item.id}`}>
+                  <div className="cart-line">
+                    <p className="checkout-item">{item.name}</p>
+                    <span className="cart-price">{gbp(item.amount)}</span>
+                  </div>
+                  {item.includes.length > 0 && <p className="small-copy">{item.includes.join(' · ')}</p>}
+                  <button type="button" className="cart-remove" onClick={() => cart.remove(item)} aria-label={`Remove ${item.name} from cart`}>
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
             <dl className="checkout-total">
               <dt>You pay today</dt>
-              <dd className="price-range">{gbp(item.amount)}</dd>
+              <dd className="price-range">{gbp(total)}</dd>
             </dl>
             <p className="small-copy">
-              This is the starting price of the {item.range} range. If your project needs more than this covers, we agree the extra scope and cost with you before
+              Each item is charged at the starting price of its range. If your project needs more than this covers, we agree the extra scope and cost with you before
               anything else is charged.
             </p>
           </div>
           <p className="small-copy">Payment is handled by Stripe. Card, Apple Pay, Google Pay or Klarna, depending on what is available to you.</p>
+          <Link className="under-link" to="/pricing">
+            + Add more from pricing
+          </Link>
         </aside>
         <form onSubmit={onSubmit}>
           <div className="form-grid">
@@ -141,7 +188,7 @@ export default function Checkout() {
           <FieldMessage id="accept_terms" error={errors.accept_terms} />
           <div className="form-actions">
             <Button className="pill" type="submit" disabled={sending}>
-              {sending ? 'Starting payment…' : `Pay ${gbp(item.amount)} securely`} <span aria-hidden="true">↗</span>
+              {sending ? 'Starting payment…' : `Pay ${gbp(total)} securely`} <span aria-hidden="true">↗</span>
             </Button>
             <Link className="under-link" to="/pricing">
               Back to pricing
@@ -183,6 +230,10 @@ export function CheckoutSuccess() {
     }, 3000)
     return () => clearTimeout(timer)
   }, [order.status, checks, revalidate])
+  // The order exists now; keep the cart only if the payment failed, so it can be retried.
+  useEffect(() => {
+    if (order.status === 'paid' || order.status === 'pending') cart.clear()
+  }, [order.status])
   const [line1, line2, body] = copy[order.status]
   return (
     <>
@@ -201,7 +252,7 @@ export function CheckoutSuccess() {
             <dd>{order.reference}</dd>
           </div>
           <div>
-            <dt>Item</dt>
+            <dt>Items</dt>
             <dd>{order.item_name}</dd>
           </div>
           <div>

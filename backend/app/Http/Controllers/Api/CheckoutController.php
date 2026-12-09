@@ -9,7 +9,9 @@ use App\Services\StripeCheckout;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Stripe\Exception\ApiErrorException;
@@ -28,8 +30,11 @@ class CheckoutController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'item_type' => ['required', Rule::in(array_keys(Order::ITEMS))],
-            'item_id' => ['required', 'integer'],
+            // The cart: each item once (no quantities; these are projects, not stock).
+            'items' => ['required', 'array', 'min:1', 'max:20'],
+            'items.*' => ['required', 'array:type,id'],
+            'items.*.type' => ['required', Rule::in(array_keys(Order::ITEMS))],
+            'items.*.id' => ['required', 'integer'],
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:254'],
             'company' => ['nullable', 'string', 'max:160'],
@@ -43,21 +48,28 @@ class CheckoutController extends Controller
             return response()->json(['message' => 'Online payment is not available yet. Please get in touch and we will send you a payment link.'], 503);
         }
 
-        $item = Order::ITEMS[$data['item_type']]::active()->find($data['item_id']);
-        if (! $item) {
-            throw ValidationException::withMessages(['item_id' => 'This item is no longer available.']);
-        }
+        $lines = collect($data['items'])->unique(fn ($i) => $i['type'].'-'.$i['id'])->map(function ($i) {
+            $item = Order::ITEMS[$i['type']]::active()->find($i['id']);
+            if (! $item) {
+                throw ValidationException::withMessages(['items' => 'Something in your cart is no longer available. Please remove it and try again.']);
+            }
 
-        $order = Order::create([
-            'item_type' => $data['item_type'],
-            'item_id' => $item->id,
-            'item_name' => $data['item_type'] === 'package' ? "{$item->name} package" : $item->name,
-            'amount' => $item->min_price,
-            'customer_name' => $data['name'],
-            'customer_email' => $data['email'],
-            'company' => $data['company'] ?? null,
-            'notes' => $data['notes'] ?? null,
-        ]);
+            return ['item_type' => $i['type'], 'item_id' => $item->id, 'name' => $i['type'] === 'package' ? "{$item->name} package" : $item->name, 'amount' => $item->min_price];
+        })->values();
+
+        $order = DB::transaction(function () use ($data, $lines) {
+            $order = Order::create([
+                'item_name' => Str::limit($lines->pluck('name')->join(', '), 250),
+                'amount' => $lines->sum('amount'),
+                'customer_name' => $data['name'],
+                'customer_email' => $data['email'],
+                'company' => $data['company'] ?? null,
+                'notes' => $data['notes'] ?? null,
+            ]);
+            $order->items()->createMany($lines);
+
+            return $order;
+        });
 
         try {
             $session = $this->stripe->createSession($order);

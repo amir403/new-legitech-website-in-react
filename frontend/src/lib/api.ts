@@ -102,10 +102,10 @@ export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   return (await res.json()).data
 }
 
-/** Api\CheckoutController. The server charges the item's min_price; the browser never sends an amount. */
+/** Api\CheckoutController. The server charges each item's min_price; the browser never sends an amount. */
 export type ItemType = 'package' | 'bundle' | 'addon'
 
-export type CheckoutRequest = { item_type: ItemType; item_id: number; name: string; email: string; company: string; notes: string; accept_terms: boolean; website: string }
+export type CheckoutRequest = { items: { type: ItemType; id: number }[]; name: string; email: string; company: string; notes: string; accept_terms: boolean; website: string }
 
 export type OrderStatus = { reference: string; item_name: string; amount: number; status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded' }
 

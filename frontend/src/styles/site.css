@@ -204,6 +204,25 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .checkout-total{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:20px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
 .checkout-total dt{font-weight:800}
 .checkout-total dd{margin:0;font-size:2rem}
+/* Cart: header link (only rendered when the cart has items), add buttons and the checkout list. */
+.nav:has(.cart-link){grid-template-columns:auto 1fr repeat(3,auto)}
+@media (max-width:900px){.nav:has(.cart-link){grid-template-columns:auto 1fr auto auto}.cart-link{justify-self:end}}
+@media (max-width:1280px){.cart-link{gap:6px;padding:10px 12px}.cart-label{display:none}}
+.cart-link{min-height:42px;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.06);color:var(--ink);font-weight:800}
+.cart-link:hover{border-color:var(--lime-text)}
+.cart-count{min-width:22px;padding:1px 7px;border-radius:999px;background:var(--lime);color:#11130f;font-size:.8rem;text-align:center}
+button.package-cta{font:inherit;font-weight:800}
+.addon-add{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:.88rem;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.addon-add:hover{color:var(--lime-text)}
+.checkout-summary .cart-list{margin:0;padding:0;list-style:none}
+.cart-list li{padding:14px 0;border-top:1px solid var(--line)}
+.cart-list li:first-child{padding-top:0;border-top:0}
+.cart-line{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.cart-line .checkout-item{font-size:1.1rem}
+.cart-price{font-weight:800;white-space:nowrap}
+.cart-list .small-copy{margin:4px 0 0}
+.cart-remove{margin-top:6px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:.85rem;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.cart-remove:hover{color:var(--ink)}
 .checkout-terms{display:flex;align-items:flex-start;gap:12px;margin-top:22px}
 .checkout-terms label{margin:0;font-weight:600}
 .checkout-terms a{color:var(--lime-text);text-decoration:underline;text-underline-offset:3px}

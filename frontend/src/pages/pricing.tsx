@@ -1,12 +1,32 @@
 import { Check, Minus } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useLoaderData } from 'react-router'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { gbp, get, type Bundle, type Package, type PricedItem, type Pricing as PricingData } from '@/lib/api'
+import { cart, useCart, type CartItem } from '@/lib/cart'
 
 /** One request for every tab, so switching categories never refetches. */
 export const loader = ({ request }: { request: Request }) => get<PricingData>('/pricing', request.signal)
 
-const pricingNote = 'Prices in GBP, no VAT. Buy now charges the starting price; if your project needs more, we agree the extra scope and cost with you first.'
+const pricingNote = 'Prices in GBP, no VAT. Checkout charges the starting price; if your project needs more, we agree the extra scope and cost with you first.'
+
+/** Adds the item to the cart; once it is in, the same spot links to the cart instead. */
+function AddToCart({ item, name, price, className, compact }: { item: CartItem; name: string; price: number; className?: string; compact?: boolean }) {
+  const inCart = useCart().some((i) => i.type === item.type && i.id === item.id)
+  // The button is replaced by the link, so move keyboard focus onto it instead of losing it.
+  const [added, setAdded] = useState(false)
+  if (inCart)
+    return (
+      <Link autoFocus={added} className={compact ? undefined : className} to="/checkout" aria-label={`${name} is in your cart. View cart`}>
+        {compact ? 'In cart ✓' : <>In cart ✓ · View cart</>}
+      </Link>
+    )
+  return (
+    <button type="button" className={compact ? 'addon-add' : className} onClick={() => (setAdded(true), cart.add(item))} aria-label={`Add ${name} to cart, ${gbp(price)}`}>
+      {compact ? 'Add' : <>Add to cart · {gbp(price)}</>}
+    </button>
+  )
+}
 
 /** Contact form service to pre-select for each category. The form ignores a value that isn't one of its options. */
 const contactService: Record<string, string> = { website: 'Website & web app development', 'e-commerce': 'E-commerce development' }
@@ -76,9 +96,7 @@ function PackageCard({ pkg, index, comparison, category }: { pkg: Package; index
         </div>
       </dl>
       {pkg.monthly_maintenance_display && <p className="package-maint">Maintenance: {pkg.monthly_maintenance_display} / month</p>}
-      <Link className={recommended ? 'pill package-cta' : 'outline-button package-cta'} to={`/checkout/package/${pkg.id}`} aria-label={`Buy the ${pkg.name} package for ${gbp(pkg.min_price)}`}>
-        Buy now · {gbp(pkg.min_price)} <span aria-hidden="true">↗</span>
-      </Link>
+      <AddToCart className={recommended ? 'pill package-cta' : 'outline-button package-cta'} item={{ type: 'package', id: pkg.id }} name={`the ${pkg.name} package`} price={pkg.min_price} />
       <Link className="package-quote" to={contactLink(`${pkg.name} package`, pkg.price_display, category)}>
         or ask for a custom quote
       </Link>
@@ -151,9 +169,7 @@ function AddonsSection({ addons }: { addons: PricedItem[] }) {
             </div>
             <span className="addon-buy">
               <PriceRange display={a.price_display} />
-              <Link to={`/checkout/addon/${a.id}`} aria-label={`Buy ${a.name} for ${gbp(a.min_price)}`}>
-                Buy
-              </Link>
+              <AddToCart compact item={{ type: 'addon', id: a.id }} name={a.name} price={a.min_price} />
             </span>
           </li>
         ))}
@@ -182,9 +198,7 @@ function BundleCard({ bundle }: { bundle: Bundle }) {
       </div>
       <div className="bundle-buy">
         <PriceRange display={bundle.price_display} />
-        <Link className="pill package-cta" to={`/checkout/bundle/${bundle.id}`} aria-label={`Buy the ${bundle.name} for ${gbp(bundle.min_price)}`}>
-          Buy now · {gbp(bundle.min_price)} <span aria-hidden="true">↗</span>
-        </Link>
+        <AddToCart className="pill package-cta" item={{ type: 'bundle', id: bundle.id }} name={`the ${bundle.name}`} price={bundle.min_price} />
         <Link className="package-quote" to={contactLink(bundle.name, bundle.price_display, bundle.category ?? undefined)}>
           or ask a question first
         </Link>

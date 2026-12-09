@@ -25,7 +25,7 @@ class OrderPaid extends Notification
             return (new MailMessage)
                 ->subject("Payment received: {$o->item_name} ({$o->reference})")
                 ->greeting("Thank you, {$o->customer_name}.")
-                ->line("We have received your payment of {$amount} for the {$o->item_name}.")
+                ->line("We have received your payment of {$amount} for: {$o->item_name}.")
                 ->line("Your order reference is **{$o->reference}**.")
                 ->line('We will be in touch by email to plan the next steps.');
         }
@@ -34,7 +34,7 @@ class OrderPaid extends Notification
             ->subject("New order paid: {$o->item_name} ({$amount})")
             ->replyTo($o->customer_email, $o->customer_name)
             ->line("**Reference:** {$o->reference}")
-            ->line("**Item:** {$o->item_name}")
+            ->line("**Items:** {$o->item_name}")
             ->line("**Amount:** {$amount}")
             ->line("**Name:** {$o->customer_name}")
             ->line("**Email:** {$o->customer_email}")

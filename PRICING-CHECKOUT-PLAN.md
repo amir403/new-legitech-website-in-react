@@ -38,13 +38,14 @@ Validation: `max_price >= min_price`; `sort_order` unique within the same catego
 
 ## Checkout
 
-- **What is charged:** the item's "from" price (`min_price`), in full, in GBP, no VAT. Packages, bundles and add-ons can all be bought, one item per checkout.
-- **Flow:** `/pricing` → "Buy now" → `/checkout/{package|bundle|addon}/{id}` (name, email, company, notes, terms) → `POST /api/checkout` creates a pending order and a Stripe Checkout Session → Stripe's hosted page → `/checkout/success?session_id=…` or `/checkout/cancelled`.
+- **What is charged:** the item's "from" price (`min_price`), in full, in GBP, no VAT. Packages, bundles and add-ons can all be bought, several at once through the cart (each item once, no quantities); the total is the sum of their "from" prices.
+- **Cart:** "Add to cart" on `/pricing` stores `{type, id}` references in localStorage (`legitech-cart`); names and prices always come from `GET /api/pricing`. The header shows a cart link once something is in it. Old `/checkout/{type}/{id}` links add that item and redirect to `/checkout`. The cart is cleared on the success page once the order is pending or paid.
+- **Flow:** `/pricing` → "Add to cart" → `/checkout` (cart list, name, email, company, notes, terms) → `POST /api/checkout` with `items: [{type, id}]` creates a pending order (one `order_items` row per item; `orders.item_name` is a readable summary, `orders.amount` the total) and a Stripe Checkout Session with one line item each → Stripe's hosted page → `/checkout/success?session_id=…` or `/checkout/cancelled`.
 - **Paid only via webhook:** `POST /api/stripe/webhook` (signature-verified) marks the order paid on `checkout.session.completed` (when `payment_status = paid`) or `async_payment_succeeded`; also handles `async_payment_failed`, `expired` and full `charge.refunded`. It is idempotent: a pending order is paid and emailed once.
 - **Emails:** `OrderPaid` to the team (`MAIL_ENQUIRIES_TO`) and a confirmation to the customer.
 - **Payment methods** are not hard-coded: Checkout shows what is switched on in the Stripe Dashboard (cards, Apple Pay, Google Pay, Klarna) and suits the amount.
 - **Off switch:** with `STRIPE_SECRET` or `STRIPE_WEBHOOK_SECRET` empty, `POST /api/checkout` answers 503 and the page shows a "get in touch" message.
-- Code: `App\Services\StripeCheckout` (the only Stripe caller), `Api\CheckoutController`, `App\Models\Order`, `tests/Feature/CheckoutTest.php`.
+- Code: `App\Services\StripeCheckout` (the only Stripe caller), `Api\CheckoutController`, `App\Models\Order` + `OrderItem`, `frontend/src/lib/cart.ts`, `tests/Feature/CheckoutTest.php`.
 
 ### To switch on test mode
 

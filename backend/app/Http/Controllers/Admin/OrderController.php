@@ -16,7 +16,7 @@ class OrderController extends Controller
         $request->validate(['status' => ['nullable', Rule::in(array_keys(Order::STATUSES))]]);
 
         return response()->json(
-            Order::when($request->status, fn ($q, $status) => $q->where('status', $status))->latest()->paginate(25),
+            Order::with('items')->when($request->status, fn ($q, $status) => $q->where('status', $status))->latest()->paginate(25),
         );
     }
 }

@@ -40,8 +40,7 @@ class CheckoutTest extends TestCase
     private function checkout(array $overrides = []): \Illuminate\Testing\TestResponse
     {
         return $this->postJson('/api/checkout', [
-            'item_type' => 'package',
-            'item_id' => Package::where('name', 'Standard')->value('id'),
+            'items' => [['type' => 'package', 'id' => Package::where('name', 'Standard')->value('id')]],
             'name' => 'Ada Lovelace',
             'email' => 'ada@example.com',
             'company' => 'Analytical Ltd',
@@ -89,10 +88,28 @@ class CheckoutTest extends TestCase
     {
         $this->fakeStripeSession();
 
-        $this->checkout(['item_type' => 'bundle', 'item_id' => Bundle::where('name', 'Brand Starter Bundle')->value('id')])->assertCreated();
-        $this->checkout(['item_type' => 'addon', 'item_id' => Addon::where('name', 'Logo design')->value('id')])->assertCreated();
+        $this->checkout(['items' => [['type' => 'bundle', 'id' => Bundle::where('name', 'Brand Starter Bundle')->value('id')]]])->assertCreated();
+        $this->checkout(['items' => [['type' => 'addon', 'id' => Addon::where('name', 'Logo design')->value('id')]]])->assertCreated();
 
         $this->assertEquals([250, 120], Order::orderBy('id')->pluck('amount')->map(fn ($a) => (float) $a)->all());
+    }
+
+    public function test_a_cart_becomes_one_order_with_db_prices_and_no_duplicates(): void
+    {
+        $this->fakeStripeSession();
+        $standard = Package::where('name', 'Standard')->value('id');
+        $logo = Addon::where('name', 'Logo design')->value('id');
+
+        $this->checkout(['items' => [
+            ['type' => 'package', 'id' => $standard],
+            ['type' => 'addon', 'id' => $logo],
+            ['type' => 'addon', 'id' => $logo],
+        ]])->assertCreated();
+
+        $order = Order::sole();
+        $this->assertEquals(1320, $order->amount);
+        $this->assertSame('Standard package, Logo design', $order->item_name);
+        $this->assertEquals([['Standard package', 1200], ['Logo design', 120]], $order->items->map(fn ($i) => [$i->name, (float) $i->amount])->all());
     }
 
     public function test_checkout_is_off_without_stripe_keys(): void
@@ -109,9 +126,10 @@ class CheckoutTest extends TestCase
         $package = Package::where('name', 'Premium')->first();
         $package->update(['is_active' => false]);
 
-        $this->checkout(['item_id' => $package->id])->assertUnprocessable()->assertJsonValidationErrors('item_id');
+        $this->checkout(['items' => [['type' => 'package', 'id' => $package->id]]])->assertUnprocessable()->assertJsonValidationErrors('items');
+        $this->checkout(['items' => []])->assertUnprocessable()->assertJsonValidationErrors('items');
         $this->checkout(['accept_terms' => false])->assertUnprocessable()->assertJsonValidationErrors('accept_terms');
-        $this->checkout(['item_type' => 'service'])->assertUnprocessable()->assertJsonValidationErrors('item_type');
+        $this->checkout(['items' => [['type' => 'service', 'id' => 1]]])->assertUnprocessable()->assertJsonValidationErrors('items.0.type');
         $this->checkout(['website' => 'spam.example'])->assertUnprocessable()->assertJsonValidationErrors('website');
         $this->assertDatabaseCount('orders', 0);
     }

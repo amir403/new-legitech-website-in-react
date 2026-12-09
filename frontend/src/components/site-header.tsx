@@ -1,6 +1,21 @@
 import { useEffect, useState } from 'react'
+import { ShoppingBag } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { useCart } from '@/lib/cart'
+
+/** Shown only once something is in the cart, so the header stays as designed for everyone else. */
+function CartLink() {
+  const count = useCart().length
+  if (!count) return null
+  return (
+    <Link className="cart-link" to="/checkout" aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}>
+      <ShoppingBag aria-hidden="true" size={18} />
+      <span className="cart-label">Cart</span>
+      <span className="cart-count">{count}</span>
+    </Link>
+  )
+}
 
 export const navLinks = [
   { to: '/services', label: 'Services' },
@@ -70,6 +85,7 @@ export function SiteHeader() {
           Let’s talk <span>↗</span>
         </Link>
       </Button>
+      <CartLink />
       <ThemeToggle />
       <Button
         type="button"
