@@ -460,6 +460,19 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 :root:not(.dark) & .team-initials{color:#3d4a12}
 @media (max-width:1180px){.team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:680px){.team-grid{gap:10px}.team-photo{aspect-ratio:1}.team-initials{font-size:2.4rem}.team-badge{left:10px;bottom:10px;padding:4px 9px;font-size:.7rem}.team-body{padding:14px}.team-body h3{font-size:1.05rem}.team-role{font-size:.8rem}.team-bio{font-size:.84rem}}
+/* Contact: what happens next, and a shortcut to fixed-price packages. */
+@media (min-width:901px){.contact-layout:has(.contact-extras){grid-template-rows:auto 1fr;row-gap:0}.contact-layout:has(.contact-extras)>aside{position:static;grid-column:1;grid-row:1}.contact-layout>form{grid-column:2;grid-row:1 / span 2;align-self:start}.contact-extras{grid-column:1;grid-row:2}}
+.contact-next{margin-top:28px;padding:22px;border:1px solid var(--line);border-radius:var(--radius)}
+.contact-next h3{margin:0 0 16px;font-size:1.05rem}
+.contact-next ol{display:grid;gap:16px;margin:0;padding:0;list-style:none}
+.contact-next li{display:flex;gap:14px;align-items:flex-start}
+.contact-next li>span{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(212,250,69,.14);color:var(--lime-text);font-size:.82rem;font-weight:800}
+.contact-next b{display:block;margin-bottom:2px}
+.contact-next p{margin:0;color:var(--muted);font-size:.92rem}
+.contact-pricing{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;padding:18px 22px;border:1px solid rgba(212,250,69,.35);border-radius:var(--radius);background:rgba(212,250,69,.07);color:var(--soft);font-size:.94rem;transition:border-color .18s ease}
+.contact-pricing b{color:var(--ink)}
+.contact-pricing>span:last-child{color:var(--lime-text);font-weight:800}
+.contact-pricing:hover{border-color:var(--lime-text)}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}

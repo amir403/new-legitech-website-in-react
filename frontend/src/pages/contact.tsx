@@ -218,6 +218,41 @@ export default function Contact() {
             {status}
           </p>
         </form>
+        {/* After the form on phones; beside it (under the intro) on wide screens. */}
+        <div className="contact-extras">
+            <div className="contact-next">
+              <h3>What happens next</h3>
+              <ol>
+                <li>
+                  <span aria-hidden="true">1</span>
+                  <div>
+                    <b>We read your brief</b>
+                    <p>Someone from the team looks at what you need and where you want to get to.</p>
+                  </div>
+                </li>
+                <li>
+                  <span aria-hidden="true">2</span>
+                  <div>
+                    <b>We reply by email</b>
+                    <p>With any questions, and a few times for a short call if it helps.</p>
+                  </div>
+                </li>
+                <li>
+                  <span aria-hidden="true">3</span>
+                  <div>
+                    <b>You get a clear proposal</b>
+                    <p>Scope, timeline and price, agreed with you before any work starts.</p>
+                  </div>
+                </li>
+              </ol>
+            </div>
+            <Link className="contact-pricing" to="/pricing">
+              <span>
+                <b>Know what you need?</b> Website and online store packages have fixed prices you can buy online.
+              </span>
+              <span aria-hidden="true">↗</span>
+            </Link>
+        </div>
       </section>
     </>
   )
