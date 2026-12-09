@@ -13,6 +13,7 @@ Route::controller(ContentController::class)->group(function () {
     Route::get('insights/{slug}', 'insight');
     Route::get('work-concepts', 'workConcepts');
     Route::get('industries', 'industries');
+    Route::get('team', 'team');
 });
 
 Route::controller(PricingController::class)->prefix('pricing')->group(function () {

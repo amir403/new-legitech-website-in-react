@@ -32,7 +32,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('bundles/{bundle}/price', [BundleController::class, 'price']);
     });
 
-    Route::controller(ContentController::class)->where(['type' => 'services|insights|work-concepts|industries', 'id' => '[0-9]+'])->group(function () {
+    Route::controller(ContentController::class)->where(['type' => 'services|insights|work-concepts|industries|team', 'id' => '[0-9]+'])->group(function () {
         Route::get('{type}', 'index');
         Route::post('{type}', 'store');
         Route::get('{type}/{id}', 'show');

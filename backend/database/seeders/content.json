@@ -980,5 +980,67 @@
       "service_slug": "ecommerce",
       "sort_order": 21
     }
+  ],
+  "team": [
+    {
+      "slug": "team-ceo",
+      "name": "Team member",
+      "role": "Chief Executive Officer (CEO)",
+      "bio": "Placeholder profile: add the real name, photo and a short bio in Admin, Team.",
+      "photo_url": null,
+      "linkedin_url": null,
+      "sort_order": 1,
+      "is_published": true
+    },
+    {
+      "slug": "team-md",
+      "name": "Team member",
+      "role": "Managing Director (MD)",
+      "bio": "Placeholder profile: add the real name, photo and a short bio in Admin, Team.",
+      "photo_url": null,
+      "linkedin_url": null,
+      "sort_order": 2,
+      "is_published": true
+    },
+    {
+      "slug": "team-cfo",
+      "name": "Team member",
+      "role": "Chief Financial Officer (CFO)",
+      "bio": "Placeholder profile: add the real name, photo and a short bio in Admin, Team.",
+      "photo_url": null,
+      "linkedin_url": null,
+      "sort_order": 3,
+      "is_published": true
+    },
+    {
+      "slug": "team-cto",
+      "name": "Team member",
+      "role": "Chief Technology Officer (CTO)",
+      "bio": "Placeholder profile: add the real name, photo and a short bio in Admin, Team.",
+      "photo_url": null,
+      "linkedin_url": null,
+      "sort_order": 4,
+      "is_published": true
+    },
+    {
+      "slug": "team-design",
+      "name": "Team member",
+      "role": "Head of Design",
+      "bio": "Placeholder profile: add the real name, photo and a short bio in Admin, Team.",
+      "photo_url": null,
+      "linkedin_url": null,
+      "sort_order": 5,
+      "is_published": true
+    },
+    {
+      "slug": "team-client-success",
+      "name": "Team member",
+      "role": "Head of Client Success",
+      "bio": "Placeholder profile: add the real name, photo and a short bio in Admin, Team.",
+      "photo_url": null,
+      "linkedin_url": null,
+      "sort_order": 6,
+      "is_published": true
+    }
   ]
 }

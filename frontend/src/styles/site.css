@@ -422,6 +422,44 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .chat-a{background:rgba(212,250,69,.12);color:var(--soft);border:1px solid rgba(212,250,69,.25);border-bottom-left-radius:4px}
 :root:not(.dark) & .chat-q{background:rgba(16,18,14,.06)}
 @media (max-width:680px){.slot-days span,.slot-grid span{padding:8px 4px;font-size:.78rem}.chat-q,.chat-a{font-size:.85rem}}
+/* About: service list with drawings, promises checklist, sector chips. */
+.values-grid h3{margin-top:auto;padding-top:28px}
+.about-services{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.about-services a{height:100%;display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);font-weight:800;transition:border-color .18s ease,transform .18s ease}
+.about-services a:hover{border-color:rgba(212,250,69,.65);transform:translateY(-3px)}
+.about-services .about-service-art{margin:0}
+.about-services .about-service-art svg{max-height:80px}
+.about-services b{margin-top:auto;color:var(--lime-text)}
+.about-promises ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.about-promises li{display:flex;gap:12px;align-items:flex-start;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);color:var(--soft);font-weight:600}
+.about-promises svg{flex:none;margin-top:2px;color:var(--lime-text)}
+.about-sectors{display:flex;flex-wrap:wrap;gap:10px}
+.about-sectors a{min-height:44px;display:inline-flex;align-items:center;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04);color:var(--soft);font-size:.92rem;font-weight:700}
+.about-sectors a:hover{border-color:var(--lime-text);color:var(--ink)}
+.about-statement>div>p:not(.eyebrow){margin-bottom:18px}
+.about-statement p.eyebrow{color:var(--muted);font-size:.82rem;line-height:1.35}
+:root:not(.dark) & .about-services a,:root:not(.dark) & .about-promises li{background:rgba(255,255,255,.66)}
+@media (max-width:1180px){.about-services{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:680px){.about-services{grid-template-columns:1fr}.about-services a{flex-direction:row;align-items:center}.about-services span{min-width:0}.about-services .about-service-art{width:64px;flex:none}.about-services b{margin:0 0 0 auto}.about-promises ul{grid-template-columns:1fr}.values-grid article{min-height:0}.values-grid h3{padding-top:18px}}
+/* About: team cards. Tall photo (a link from the admin, or initials on a soft gradient) with a role badge. */
+.team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.team-grid article{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);transition:border-color .18s ease,transform .18s ease}
+.team-grid article:hover{border-color:rgba(212,250,69,.65);transform:translateY(-3px)}
+.team-photo{position:relative;aspect-ratio:10/11;overflow:hidden;background:radial-gradient(circle at 30% 20%,rgba(212,250,69,.32),transparent 55%),linear-gradient(160deg,#1c2116,#0c0e0a)}
+.team-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.team-initials{position:absolute;inset:0;display:grid;place-items:center;color:var(--lime);font-family:'Manrope Variable','DM Sans Variable',Arial,sans-serif;font-size:clamp(3rem,6vw,5.5rem);font-weight:800;letter-spacing:-.02em}
+.team-badge{position:absolute;left:14px;bottom:14px;padding:6px 12px;border-radius:999px;background:var(--lime);color:#11130f;font-size:.8rem;font-weight:800;letter-spacing:.04em}
+.team-body{display:flex;flex:1;flex-direction:column;align-items:flex-start;padding:20px 22px 22px}
+.team-body h3{margin:0 0 4px;font-size:1.3rem}
+.team-role{margin:0 0 12px;color:var(--lime-text);font-size:.9rem;font-weight:800}
+.team-bio{margin:0 0 16px;color:var(--muted)}
+.team-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:auto;padding:0 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:.88rem;font-weight:800}
+.team-link:hover{border-color:var(--lime-text);color:var(--lime-text)}
+:root:not(.dark) & .team-grid article{background:rgba(255,255,255,.66)}
+:root:not(.dark) & .team-photo{background:radial-gradient(circle at 30% 20%,rgba(212,250,69,.55),transparent 55%),linear-gradient(160deg,#eef2e6,#dfe5d2)}
+:root:not(.dark) & .team-initials{color:#3d4a12}
+@media (max-width:1180px){.team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:680px){.team-grid{gap:10px}.team-photo{aspect-ratio:1}.team-initials{font-size:2.4rem}.team-badge{left:10px;bottom:10px;padding:4px 9px;font-size:.7rem}.team-body{padding:14px}.team-body h3{font-size:1.05rem}.team-role{font-size:.8rem}.team-bio{font-size:.84rem}}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}

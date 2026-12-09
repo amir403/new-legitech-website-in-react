@@ -38,6 +38,9 @@ export type WorkConcept = {
   includes: string[]
 }
 
+/** Api\ContentController@team. photo_url is a link; without one the site shows initials. */
+export type TeamMember = { slug: string; name: string; role: string; bio: string | null; photo_url: string | null; linkedin_url: string | null }
+
 export type Industry = {
   slug: string
   name: string

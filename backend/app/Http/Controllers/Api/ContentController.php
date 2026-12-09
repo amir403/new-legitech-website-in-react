@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Industry;
 use App\Models\Insight;
 use App\Models\Service;
+use App\Models\TeamMember;
 use App\Models\WorkConcept;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -60,6 +61,11 @@ class ContentController extends Controller
     }
 
     /** "01".."08" labels shown on cards come from sort_order, so reordering in the admin renumbers them. */
+    public function team(): JsonResponse
+    {
+        return $this->data(TeamMember::published()->get(['slug', 'name', 'role', 'bio', 'photo_url', 'linkedin_url']));
+    }
+
     private function numbered(Service $service): array
     {
         return [...$service->makeHidden('sort_order')->toArray(), 'number' => str_pad((string) $service->sort_order, 2, '0', STR_PAD_LEFT)];

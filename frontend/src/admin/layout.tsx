@@ -1,4 +1,4 @@
-import { BoxesIcon, BriefcaseIcon, ExternalLinkIcon, FactoryIcon, InboxIcon, LayersIcon, LogOutIcon, NewspaperIcon, PuzzleIcon, ReceiptIcon, TagIcon, type LucideIcon } from 'lucide-react'
+import { BoxesIcon, BriefcaseIcon, ExternalLinkIcon, FactoryIcon, InboxIcon, LayersIcon, LogOutIcon, NewspaperIcon, PuzzleIcon, ReceiptIcon, TagIcon, UsersIcon, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Outlet, redirect, useLoaderData, useLocation, useNavigate, useNavigation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -31,7 +31,7 @@ export async function loader() {
   return me
 }
 
-const icons: Record<string, LucideIcon> = { services: LayersIcon, insights: NewspaperIcon, 'work-concepts': BriefcaseIcon, industries: FactoryIcon, 'pricing-packages': TagIcon, 'pricing-addons': PuzzleIcon, 'pricing-bundles': BoxesIcon }
+const icons: Record<string, LucideIcon> = { services: LayersIcon, insights: NewspaperIcon, 'work-concepts': BriefcaseIcon, industries: FactoryIcon, team: UsersIcon, 'pricing-packages': TagIcon, 'pricing-addons': PuzzleIcon, 'pricing-bundles': BoxesIcon }
 const nav = (types: typeof contentTypes) => types.map((t) => ({ to: `/admin/${t.key}`, label: t.label, icon: icons[t.key] }))
 const contentNav = nav(contentTypes.filter((t) => !t.group))
 const pricingNav = nav(contentTypes.filter((t) => t.group === 'pricing'))

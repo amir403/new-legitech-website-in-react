@@ -27,7 +27,8 @@ legitech-new/
 | services | slug, number, name, hero_title, intro, heading, body, features (json), deliverables (json), related_slugs (json), sort_order, is_published |
 | insights | slug, category, read_minutes, title, intro, sections (json: heading, body), published_at |
 | work_concepts | slug, tags, title, summary, opportunity, includes (json), sort_order |
-| industries | slug, name, summary, sort_order |
+| industries | slug, name, summary, service_slug, sort_order |
+| team_members | slug, name, role, bio, photo_url, linkedin_url, sort_order, is_published (managed in Admin → Team) |
 | enquiries | name, email, company, service, budget, timeline, idea, status (new/contacted/closed), timestamps |
 | users | admin logins (`php artisan admin:create`) |
 | pricing_categories, packages, package_features, addons, bundles, orders, order_items | see `PRICING-CHECKOUT-PLAN.md` |
@@ -39,11 +40,12 @@ GET  /api/services            GET /api/services/{slug}
 GET  /api/insights            GET /api/insights/{slug}
 GET  /api/work-concepts
 GET  /api/industries
+GET  /api/team
 POST /api/enquiries           throttle 5/min per IP, returns 201
 
 # admin (session + CSRF; auth required except me/login)
 GET  /api/admin/me            POST /api/admin/login (throttle 5/min)   POST /api/admin/logout
-GET|POST /api/admin/{type}    GET|PUT|DELETE /api/admin/{type}/{id}   type = services|insights|work-concepts|industries
+GET|POST /api/admin/{type}    GET|PUT|DELETE /api/admin/{type}/{id}   type = services|insights|work-concepts|industries|team
 GET  /api/admin/enquiries     PATCH|DELETE /api/admin/enquiries/{id}  (status only)
 ```
 

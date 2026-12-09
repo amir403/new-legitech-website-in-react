@@ -32,6 +32,25 @@ class AdminApiTest extends TestCase
         ];
     }
 
+    public function test_team_members_are_managed_and_only_published_ones_are_public(): void
+    {
+        $this->getJson('/api/admin/team')->assertUnauthorized();
+
+        $this->admin()->postJson('/api/admin/team', [
+            'slug' => 'sam-taylor', 'name' => 'Sam Taylor', 'role' => 'Developer', 'bio' => null,
+            'photo_url' => 'not a url', 'linkedin_url' => null, 'sort_order' => 9, 'is_published' => false,
+        ])->assertUnprocessable()->assertJsonValidationErrors('photo_url');
+
+        $this->admin()->postJson('/api/admin/team', [
+            'slug' => 'sam-taylor', 'name' => 'Sam Taylor', 'role' => 'Developer', 'bio' => null,
+            'photo_url' => 'https://example.com/sam.jpg', 'linkedin_url' => null, 'sort_order' => 9, 'is_published' => false,
+        ])->assertCreated();
+
+        $this->getJson('/api/team')->assertOk()->assertJsonMissing(['slug' => 'sam-taylor']);
+        \App\Models\TeamMember::where('slug', 'sam-taylor')->update(['is_published' => true]);
+        $this->getJson('/api/team')->assertJsonFragment(['name' => 'Sam Taylor', 'photo_url' => 'https://example.com/sam.jpg']);
+    }
+
     public function test_everything_except_login_and_me_requires_auth(): void
     {
         $this->getJson('/api/admin/me')->assertOk()->assertJsonPath('data', null);

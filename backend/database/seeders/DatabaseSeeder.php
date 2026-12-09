@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Industry;
 use App\Models\Insight;
 use App\Models\Service;
+use App\Models\TeamMember;
 use App\Models\WorkConcept;
 use Illuminate\Database\Seeder;
 
@@ -24,6 +25,7 @@ class DatabaseSeeder extends Seeder
             'insights' => Insight::class,
             'work_concepts' => WorkConcept::class,
             'industries' => Industry::class,
+            'team' => TeamMember::class,
         ];
 
         foreach ($models as $key => $model) {

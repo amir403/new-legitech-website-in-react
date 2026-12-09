@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Industry;
 use App\Models\Insight;
 use App\Models\Service;
+use App\Models\TeamMember;
 use App\Models\WorkConcept;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * CRUD for the four content types, driven by one rules table so they can't drift apart.
+ * CRUD for the content types (services, insights, work concepts, industries, team), driven by one rules table so they can't drift apart.
  * Admins see unpublished rows too. Slugs are set on create and never change: the site's links and redirects depend on them.
  */
 class ContentController extends Controller
@@ -54,6 +55,11 @@ class ContentController extends Controller
             'industries' => [Industry::class, [
                 'name' => $text, 'summary' => $long,
                 'service_slug' => ['nullable', 'string', Rule::exists('services', 'slug')],
+                ...self::PUBLISH,
+            ], 'sort_order'],
+            'team' => [TeamMember::class, [
+                'name' => $text, 'role' => $text, 'bio' => ['nullable', 'string', 'max:600'],
+                'photo_url' => ['nullable', 'url:http,https', 'max:500'], 'linkedin_url' => ['nullable', 'url:http,https', 'max:500'],
                 ...self::PUBLISH,
             ], 'sort_order'],
             default => abort(404),

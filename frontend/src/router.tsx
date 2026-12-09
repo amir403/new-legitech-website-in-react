@@ -1,7 +1,7 @@
 import { createBrowserRouter, data, redirect } from 'react-router'
 import { adminRoute } from '@/admin/routes'
 import { LoadingShell, RootLayout, RouteError } from '@/layouts/root-layout'
-import About from '@/pages/about'
+import * as about from '@/pages/about'
 import * as checkout from '@/pages/checkout'
 import * as contact from '@/pages/contact'
 import * as home from '@/pages/home'
@@ -37,7 +37,7 @@ export const router = createBrowserRouter([
       { path: 'services/:slug', Component: serviceDetail.default, loader: serviceDetail.loader },
       { path: 'pricing', Component: pricing.default, loader: pricing.loader },
       { path: 'work', Component: work.default, loader: work.loader },
-      { path: 'about', Component: About },
+      { path: 'about', Component: about.default, loader: about.loader },
       { path: 'industries', Component: industries.default, loader: industries.loader },
       { path: 'insights', Component: insights.default, loader: insights.loader },
       { path: 'insights/:slug', Component: insightDetail.default, loader: insightDetail.loader },

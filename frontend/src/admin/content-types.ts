@@ -115,6 +115,21 @@ export const contentTypes: ContentType[] = [
     empty: { name: '', summary: '', service_slug: null, sort_order: 0, is_published: false },
   },
   {
+    key: 'team',
+    label: 'Team',
+    singular: 'team member',
+    title: 'name',
+    fields: [
+      { name: 'name', label: 'Name', kind: 'text' },
+      { name: 'role', label: 'Role', kind: 'text', help: 'For example: Founder, Lead developer.' },
+      { name: 'bio', label: 'Short bio', kind: 'textarea', optional: true, help: 'One or two sentences. Up to 600 characters.' },
+      { name: 'photo_url', label: 'Photo link', kind: 'text', optional: true, help: 'A link to a square photo (at least 400 × 400). Empty shows their initials.' },
+      { name: 'linkedin_url', label: 'LinkedIn link', kind: 'text', optional: true },
+      ...publish,
+    ],
+    empty: { name: '', role: '', bio: null, photo_url: null, linkedin_url: null, sort_order: 0, is_published: true },
+  },
+  {
     key: 'pricing-packages',
     api: '/pricing/packages',
     label: 'Packages',
