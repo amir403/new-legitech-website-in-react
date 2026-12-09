@@ -54,8 +54,16 @@ export default function ServiceDetail() {
           <h2>Keep exploring.</h2>
           <div className="related-links">
             {s.related.map((r) => (
-              <Link key={r.slug} to={`/services/${r.slug}`}>
-                {r.name} ↗
+              <Link key={r.slug} className="related-card" to={`/services/${r.slug}`}>
+                <div>
+                  <span className="related-number">SERVICE / {r.number}</span>
+                  <h3>{r.name}</h3>
+                  <p>{r.summary}</p>
+                  <span className="card-link">
+                    Explore service <span aria-hidden="true">↗</span>
+                  </span>
+                </div>
+                <ServiceArt slug={r.slug} />
               </Link>
             ))}
           </div>

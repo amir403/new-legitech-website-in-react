@@ -207,6 +207,15 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 /* Service page tiles: number on top, heading and description at the bottom, like the service cards. */
 .feature-grid h3,.deliverables h3{margin-top:auto;padding-top:28px}
 .feature-grid h3+p,.deliverables h3+p{margin:0}
+/* "Keep exploring": text on the left, the service illustration on the right; stacked on narrow screens. */
+.section.related{padding-top:0}
+.related-links a.related-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,.8fr);align-items:center;gap:24px;min-height:0;padding:28px}
+.related-card>div{display:flex;flex-direction:column;height:100%}
+.related-number{color:var(--lime-text);font-size:.82rem;font-weight:800}
+.related-card h3{margin:auto 0 10px;padding-top:32px;font-size:1.5rem}
+.related-card p{margin:0 0 22px}
+.related-card .service-art{margin:0}
+@media (max-width:680px){.related-links a.related-card{grid-template-columns:1fr}.related-card .service-art{order:-1;max-width:260px}}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}

@@ -26,7 +26,7 @@ class ContentController extends Controller
     public function service(string $slug): JsonResponse
     {
         $service = Service::published()->where('slug', $slug)->firstOrFail();
-        $related = Service::published()->whereIn('slug', $service->related_slugs)->get(['slug', 'name']);
+        $related = Service::published()->whereIn('slug', $service->related_slugs)->get(['slug', 'name', 'summary', 'sort_order'])->map($this->numbered(...));
 
         return $this->data([
             ...$this->numbered($service->makeHidden(['id', 'related_slugs', 'is_published', 'created_at', 'updated_at'])),

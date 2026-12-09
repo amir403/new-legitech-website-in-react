@@ -45,7 +45,9 @@ class ApiTest extends TestCase
     {
         $this->getJson('/api/services/custom-software')
             ->assertOk()
-            ->assertJsonPath('data.related.0', ['slug' => 'web-development', 'name' => 'Website & web app development'])
+            ->assertJsonPath('data.related.0.name', 'Website & web app development')
+            ->assertJsonPath('data.related.0.number', '02')
+            ->assertJsonStructure(['data' => ['related' => [['slug', 'name', 'summary', 'number']]]])
             ->assertJsonMissingPath('data.related_slugs');
     }
 

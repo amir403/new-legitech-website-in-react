@@ -12,7 +12,7 @@ export type Service = {
   /** Tiles on the service page. */
   features: { heading: string; body: string }[]
   deliverables: { heading: string; body: string }[]
-  related: { slug: string; name: string }[]
+  related: { slug: string; name: string; summary: string; number: string }[]
 }
 
 export type Insight = {
