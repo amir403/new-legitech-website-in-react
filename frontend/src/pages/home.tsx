@@ -1,5 +1,6 @@
+import { Bot, Cloud, Database, Eye, Gem, Monitor, Rocket, Server, Smartphone, Target } from 'lucide-react'
 import { Link, useLoaderData } from 'react-router'
-import { ArticleCards, IndustryGrid, ProcessGrid, ProjectCards, ServiceCards } from '@/components/blocks'
+import { ArticleCards, IndustryGrid, ProcessGrid, ProjectCards, ServiceArt, ServiceCards } from '@/components/blocks'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { get, type Industry, type Insight, type Pricing, type Service, type WorkConcept } from '@/lib/api'
@@ -20,13 +21,20 @@ export async function loader({ request }: { request: Request }) {
 }
 
 const principles = [
-  ['Your goals come first.', 'We connect design and development decisions to the problem you need to solve.'],
-  ['Progress you can see.', 'Shared milestones and regular feedback keep the work understandable.'],
-  ['The details matter.', 'Usability, performance and maintainability belong in the conversation from the start.'],
-  ['Built for what comes next.', 'A focused first release, with a foundation for future improvements.'],
-]
+  ['Your goals come first.', 'We connect design and development decisions to the problem you need to solve.', Target],
+  ['Progress you can see.', 'Shared milestones and regular feedback keep the work understandable.', Eye],
+  ['The details matter.', 'Usability, performance and maintainability belong in the conversation from the start.', Gem],
+  ['Built for what comes next.', 'A focused first release, with a foundation for future improvements.', Rocket],
+] as const
 
-const stack = ['Web & frontend', 'Mobile platforms', 'Backend & APIs', 'Cloud infrastructure', 'Data & integrations', 'AI & automation']
+const stack = [
+  ['Web & frontend', 'React, TypeScript and modern CSS for fast, accessible interfaces on every screen size.', Monitor],
+  ['Mobile platforms', 'Native and cross-platform apps for iPhone and Android, ready for the app stores.', Smartphone],
+  ['Backend & APIs', 'Laravel and Node.js services with secure, well-documented APIs your other tools can use.', Server],
+  ['Cloud infrastructure', 'Managed hosting, automated deployments, backups and monitoring that keep things running.', Cloud],
+  ['Data & integrations', 'MySQL and PostgreSQL databases, plus connections to payments, CRMs and accounting tools.', Database],
+  ['AI & automation', 'Language models, document processing and workflow automation, with people kept in the loop.', Bot],
+] as const
 
 const faqs = [
   ['How much does a project cost?', 'Cost depends on the scope, complexity, integrations and level of design required. We start by understanding your priorities, then agree on a scope and estimate before development begins.'],
@@ -163,11 +171,17 @@ export default function Home() {
           <Link className="under-link" to="/about">
             Get to know us ↗
           </Link>
+          <ServiceArt slug="partnership" set="home" className="service-art home-side-art" />
         </div>
         <div className="principles">
-          {principles.map(([title, body], i) => (
+          {principles.map(([title, body, Icon], i) => (
             <article key={title}>
-              <span>{String(i + 1).padStart(2, '0')}</span>
+              <div className="tile-top">
+                <span>{String(i + 1).padStart(2, '0')}</span>
+                <span className="tile-icon" aria-hidden="true">
+                  <Icon size={22} strokeWidth={1.75} />
+                </span>
+              </div>
               <h3>{title}</h3>
               <p>{body}</p>
             </article>
@@ -210,19 +224,29 @@ export default function Home() {
         )}
       </section>
 
-      <section className="section stack-section">
-        <p className="eyebrow">06 / TECHNOLOGY WITH PURPOSE</p>
-        <h2>
-          The right tools.
-          <br />
-          <span>For the right reasons.</span>
-        </h2>
-        <p className="intro">
-          Your requirements guide the stack. We consider the experience, integrations and long-term maintenance before choosing the technology.
-        </p>
-        <div className="stack-list">
-          {stack.map((s) => (
-            <span key={s}>{s}</span>
+      <section className="section">
+        <div className="section-heading">
+          <p className="eyebrow">06 / TECHNOLOGY WITH PURPOSE</p>
+          <div>
+            <h2>
+              The right tools.
+              <br />
+              <span>For the right reasons.</span>
+            </h2>
+            <p>Your requirements guide the stack. We consider the experience, integrations and long-term maintenance before choosing the technology.</p>
+          </div>
+        </div>
+        <div className="stack-grid">
+          {stack.map(([title, body, Icon]) => (
+            <article key={title}>
+              <span className="tile-icon" aria-hidden="true">
+                <Icon size={22} strokeWidth={1.75} />
+              </span>
+              <div>
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </div>
+            </article>
           ))}
         </div>
       </section>
@@ -259,6 +283,7 @@ export default function Home() {
               Let’s talk ↗
             </Link>
           </p>
+          <ServiceArt slug="questions" set="home" className="service-art home-side-art" />
         </div>
         <Accordion type="multiple" className="faqs">
           {faqs.map(([q, a]) => (

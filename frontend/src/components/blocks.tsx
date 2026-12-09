@@ -1,3 +1,4 @@
+import { Code, PenTool, RefreshCw, Rocket, Search, type LucideIcon } from 'lucide-react'
 import { Fragment } from 'react'
 import { Link } from 'react-router'
 import type { Industry, Insight, Service, Tile, WorkConcept } from '@/lib/api'
@@ -17,7 +18,7 @@ type ServiceCard = Pick<Service, 'slug' | 'icon' | 'number' | 'name' | 'summary'
 // Our own SVG files, inlined so their strokes follow the theme colours (currentColor and --lime-text).
 const artFiles = import.meta.glob<string>('../assets/*/*.svg', { query: '?raw', import: 'default', eager: true })
 
-type ArtSet = 'services' | 'industries' | 'insights'
+type ArtSet = 'services' | 'industries' | 'insights' | 'home'
 export const hasArt = (set: ArtSet, slug: string) => `../assets/${set}/${slug}.svg` in artFiles
 
 /** The illustration for a service, industry or article slug, or null for rows added later without one. */
@@ -167,20 +168,25 @@ export function ArticleCards({ insights }: { insights: Omit<Insight, 'sections'>
   )
 }
 
-const steps = [
-  ['Discover', 'Understand your users, map the challenge and agree on priorities.'],
-  ['Design', 'Explore the experience with clear flows and interactive prototypes.'],
-  ['Develop', 'Build in focused stages with visible progress and regular feedback.'],
-  ['Test & launch', 'Check the experience, prepare the release and document the essentials.'],
-  ['Support & evolve', 'Maintain your product and plan the next improvements together.'],
+const steps: [string, string, LucideIcon][] = [
+  ['Discover', 'Understand your users, map the challenge and agree on priorities.', Search],
+  ['Design', 'Explore the experience with clear flows and interactive prototypes.', PenTool],
+  ['Develop', 'Build in focused stages with visible progress and regular feedback.', Code],
+  ['Test & launch', 'Check the experience, prepare the release and document the essentials.', Rocket],
+  ['Support & evolve', 'Maintain your product and plan the next improvements together.', RefreshCw],
 ]
 
 export function ProcessGrid() {
   return (
     <div className="process-grid">
-      {steps.map(([title, body], i) => (
+      {steps.map(([title, body, Icon], i) => (
         <article key={title}>
-          <span className="step-number">{pad(i + 1)}</span>
+          <div className="tile-top">
+            <span className="step-number">{pad(i + 1)}</span>
+            <span className="tile-icon" aria-hidden="true">
+              <Icon size={22} strokeWidth={1.75} />
+            </span>
+          </div>
           <h3>{title}</h3>
           <p>{body}</p>
         </article>
