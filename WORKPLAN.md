@@ -60,7 +60,7 @@ Pricing (`/api/pricing*`, `/api/admin/pricing/*`), checkout (`/api/checkout*`, `
 7. **SEO + polish** (done) — per-route `<title>`/meta description, 404 page, keep the old `*.html` URLs working through redirects to the new routes, accessibility pass (skip link, focus, ARIA), 1180/900/680px breakpoints, `robots.txt`, `sitemap.xml` and site-wide Open Graph tags.
 8. **Deploy** — `npm run build` output served by Apache with an SPA fallback `.htaccess`; Laravel `public/` serving `/api` (the React app serves `/admin`); production `.env`, mail driver, `php artisan optimize`.
 
-9. **Pricing + checkout** (built) — DB-driven packages, add-ons and bundles with admin screens; Stripe Checkout (Klarna via Stripe) and admin orders. Off until Stripe keys are set; refund terms still to write. See `PRICING-CHECKOUT-PLAN.md`.
+9. **Pricing + checkout** (built) — DB-driven packages, add-ons and bundles with admin screens; Stripe Checkout (Klarna via Stripe) and admin orders. Off until Stripe keys are set; cancellation and refund terms are drafted in `legal.tsx` and need a legal check. See `PRICING-CHECKOUT-PLAN.md`.
 
 ## Dev commands
 

@@ -1,5 +1,5 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from 'react-router'
-import { lines, NumberedTiles } from '@/components/blocks'
+import { lines, NumberedTiles, ServiceArt } from '@/components/blocks'
 import { get, type Service } from '@/lib/api'
 
 export const loader = ({ params, request }: LoaderFunctionArgs) => get<Service>(`/services/${params.slug}`, request.signal)
@@ -16,7 +16,10 @@ export default function ServiceDetail() {
         <p className="intro">{s.summary}</p>
       </section>
       <section className="section detail-intro">
-        <p className="eyebrow">{s.name}</p>
+        <div>
+          <p className="eyebrow">{s.name}</p>
+          <ServiceArt slug={s.slug} className="service-art service-art-large" />
+        </div>
         <div>
           <h2>{lines(s.heading)}</h2>
           <p className="large-copy">{s.body}</p>

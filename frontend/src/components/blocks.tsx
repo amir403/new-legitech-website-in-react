@@ -13,6 +13,15 @@ export const lines = (text: string) =>
 
 type ServiceCard = Pick<Service, 'slug' | 'icon' | 'number' | 'name' | 'summary'>
 
+// Our own SVG files, inlined so their strokes follow the theme colours (currentColor and --lime-text).
+const serviceArt = import.meta.glob<string>('../assets/services/*.svg', { query: '?raw', import: 'default', eager: true })
+
+/** The illustration for a service slug, or null for services added later without one. */
+export function ServiceArt({ slug, className = 'service-art' }: { slug: string; className?: string }) {
+  const svg = serviceArt[`../assets/services/${slug}.svg`]
+  return svg ? <span className={className} dangerouslySetInnerHTML={{ __html: svg }} /> : null
+}
+
 export function ServiceCards({ services }: { services: ServiceCard[] }) {
   return (
     <div className="expanded-services">
@@ -22,6 +31,7 @@ export function ServiceCards({ services }: { services: ServiceCard[] }) {
             <span className="service-icon">{s.icon}</span>
             <span>{s.number}</span>
           </div>
+          <ServiceArt slug={s.slug} />
           <h3>{s.name}</h3>
           <p>{s.summary}</p>
           <span className="card-link">

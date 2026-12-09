@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { data, Link, redirect, useLoaderData, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -57,6 +57,8 @@ export default function Checkout() {
   // Items that were switched off since they were added simply drop out; the API rejects them anyway.
   const items = refs.map((r) => findItem(pricing, r.type, r.id)).filter((i) => i !== undefined)
   const total = items.reduce((sum, i) => sum + i.amount, 0)
+  // The removed line's button disappears, so keep keyboard focus in the cart instead of dropping it to the page.
+  const cartHeading = useRef<HTMLHeadingElement>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [status, setStatus] = useState('')
   const [sending, setSending] = useState(false)
@@ -128,7 +130,9 @@ export default function Checkout() {
       <section className="section contact-layout checkout-layout">
         <aside>
           <div className="checkout-summary">
-            <h2>Your cart</h2>
+            <h2 ref={cartHeading} tabIndex={-1}>
+              Your cart
+            </h2>
             <ul className="cart-list">
               {items.map((item) => (
                 <li key={`${item.type}-${item.id}`}>
@@ -137,7 +141,7 @@ export default function Checkout() {
                     <span className="cart-price">{gbp(item.amount)}</span>
                   </div>
                   {item.includes.length > 0 && <p className="small-copy">{item.includes.join(' · ')}</p>}
-                  <button type="button" className="cart-remove" onClick={() => cart.remove(item)} aria-label={`Remove ${item.name} from cart`}>
+                  <button type="button" className="cart-remove" onClick={() => (cart.remove(item), cartHeading.current?.focus())} aria-label={`Remove ${item.name} from cart`}>
                     Remove
                   </button>
                 </li>

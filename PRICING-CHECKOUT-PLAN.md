@@ -57,7 +57,7 @@ Validation: `max_price >= min_price`; `sort_order` unique within the same catego
 
 ### Before taking real payments
 
-- Cancellation and refund terms on `/terms` (TODO in `pages/legal.tsx`; UK 14-day cancellation right for services bought online). Get them checked.
+- Cancellation and refund terms on `/terms` are drafted (`pages/legal.tsx`, based on the UK 14-day cancellation right for services bought online). Get them checked before taking live payments.
 - Live keys and a live webhook endpoint (`https://<domain>/api/stripe/webhook`, same events as above) in the Stripe Dashboard; `SITE_URL` = the live site.
 - A real mail driver, so the confirmation emails actually send.
 

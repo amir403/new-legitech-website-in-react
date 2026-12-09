@@ -204,6 +204,16 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .checkout-total{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:20px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
 .checkout-total dt{font-weight:800}
 .checkout-total dd{margin:0;font-size:2rem}
+/* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
+.service-art{display:block;margin:18px 0 20px;color:var(--soft)}
+.service-art svg{display:block;width:100%;height:auto;max-height:130px}
+.service-art .a{stroke:var(--lime-text)}
+.service-art .af{fill:var(--lime-text)}
+.service-art .s{fill:currentColor;fill-opacity:.07}
+.service-card .service-art{opacity:.85;transition:opacity .18s ease}
+.service-card:hover .service-art{opacity:1}
+.service-art-large{max-width:380px;margin-top:28px}
+.service-art-large svg{max-height:none}
 /* Cart: header link (only rendered when the cart has items), add buttons and the checkout list. */
 .nav:has(.cart-link){grid-template-columns:auto 1fr repeat(3,auto)}
 @media (max-width:900px){.nav:has(.cart-link){grid-template-columns:auto 1fr auto auto}.cart-link{justify-self:end}}
