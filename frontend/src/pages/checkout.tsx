@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { data, Link, redirect, useLoaderData, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -42,6 +43,22 @@ export async function addLoader({ params, request }: LoaderFunctionArgs) {
   if (!item) throw data(null, { status: 404 })
   cart.add(item)
   return redirect('/checkout')
+}
+
+const stepLabels = ['Cart', 'Your details', 'Secure payment', 'Confirmation']
+
+/** Where the visitor is in the purchase. Steps before `current` are done; cart and details share one page. */
+function CheckoutSteps({ current }: { current: number }) {
+  return (
+    <ol className="checkout-steps" aria-label="Checkout progress">
+      {stepLabels.map((label, i) => (
+        <li key={label} className={i < current ? 'is-done' : i === current ? 'is-current' : undefined} aria-current={i === current ? 'step' : undefined}>
+          <span aria-hidden="true">{i < current ? '✓' : i + 1}</span>
+          {label}
+        </li>
+      ))}
+    </ol>
+  )
 }
 
 const FieldMessage = ({ id, error }: { id: string; error?: string }) =>
@@ -95,6 +112,8 @@ export default function Checkout() {
   )
 
   if (items.length === 0) {
+    // The recommended package of each category, as quick starting points.
+    const picks = pricing.categories.flatMap((c) => c.packages.filter((p) => p.tier === 'standard').map((p) => ({ ...p, categoryName: c.name })))
     return (
       <>
         {head}
@@ -107,10 +126,34 @@ export default function Checkout() {
           <p className="intro">Pick a package, bundle or add-on on the pricing page and it will wait for you here.</p>
           <div className="hero-actions">
             <Link className="pill" to="/pricing">
-              See pricing <span aria-hidden="true">↗</span>
+              See all pricing <span aria-hidden="true">↗</span>
             </Link>
           </div>
         </section>
+        {picks.length > 0 && (
+          <section className="section">
+            <div className="section-heading">
+              <p className="eyebrow">POPULAR STARTING POINTS</p>
+              <div>
+                <h2>Most people start here.</h2>
+                <p>Our recommended package for each type of project. Add one now, or compare everything on the pricing page.</p>
+              </div>
+            </div>
+            <div className="cart-picks">
+              {picks.map((p) => (
+                <article key={p.id}>
+                  <p className="ways-meta">{p.categoryName}</p>
+                  <h3>{p.name} package</h3>
+                  {p.description && <p>{p.description}</p>}
+                  <p className="price-range">{p.price_display}</p>
+                  <button type="button" className="pill" onClick={() => cart.add({ type: 'package', id: p.id })}>
+                    Add to cart · {gbp(p.min_price)}
+                  </button>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
       </>
     )
   }
@@ -120,12 +163,9 @@ export default function Checkout() {
       {head}
       <section className="page-hero section checkout-hero">
         <h1>
-          Checkout
-          <br />
-          <span>
-            {items.length} {items.length === 1 ? 'item' : 'items'}
-          </span>
+          Checkout <span>· {items.length} {items.length === 1 ? 'item' : 'items'}</span>
         </h1>
+        <CheckoutSteps current={1} />
       </section>
       <section className="section contact-layout checkout-layout">
         <aside>
@@ -156,12 +196,13 @@ export default function Checkout() {
               anything else is charged.
             </p>
           </div>
-          <p className="small-copy">Payment is handled by Stripe. Card, Apple Pay, Google Pay or Klarna, depending on what is available to you.</p>
-          <Link className="under-link" to="/pricing">
+          <Link className="under-link checkout-more" to="/pricing">
             + Add more from pricing
           </Link>
         </aside>
         <form onSubmit={onSubmit}>
+          <h2 className="checkout-form-title">Your details</h2>
+          <p className="small-copy checkout-form-note">We use these to send your receipt and to plan your project with you.</p>
           <div className="form-grid">
             <div>
               <Label htmlFor="name">Your name *</Label>
@@ -190,7 +231,7 @@ export default function Checkout() {
             </Label>
           </div>
           <FieldMessage id="accept_terms" error={errors.accept_terms} />
-          <div className="form-actions">
+          <div className="form-actions checkout-actions">
             <Button className="pill" type="submit" disabled={sending}>
               {sending ? 'Starting payment…' : `Pay ${gbp(total)} securely`} <span aria-hidden="true">↗</span>
             </Button>
@@ -198,6 +239,10 @@ export default function Checkout() {
               Back to pricing
             </Link>
           </div>
+          <p className="checkout-secure">
+            <Lock aria-hidden="true" size={16} strokeWidth={2} />
+            You will pay on Stripe’s secure page: card, Apple Pay, Google Pay or Klarna, depending on what is available to you. We never see your card details.
+          </p>
           <p id="form-status" role="status" aria-live="polite">
             {status}
           </p>
@@ -250,6 +295,7 @@ export function CheckoutSuccess() {
           <span>{line2}</span>
         </h1>
         <p className="intro">{body}</p>
+        <CheckoutSteps current={order.status === 'paid' ? 4 : 3} />
         <dl className="checkout-receipt">
           <div>
             <dt>Reference</dt>
@@ -280,6 +326,7 @@ export function CheckoutSuccess() {
 }
 
 export function CheckoutCancelled() {
+  const hasCart = useCart().length > 0
   return (
     <>
       <title>Payment cancelled | LegiTech.io</title>
@@ -292,8 +339,9 @@ export function CheckoutCancelled() {
         </h1>
         <p className="intro">Changed your mind or have a question first? Pick another package, or tell us what you need and we will send a quote.</p>
         <div className="hero-actions">
-          <Link className="pill" to="/pricing">
-            Back to pricing <span aria-hidden="true">↗</span>
+          {/* The cart is kept after a cancelled payment, so offer to go straight back to it. */}
+          <Link className="pill" to={hasCart ? '/checkout' : '/pricing'}>
+            {hasCart ? 'Return to your cart' : 'Back to pricing'} <span aria-hidden="true">↗</span>
           </Link>
           <Link className="outline-button" to="/contact">
             Ask a question
