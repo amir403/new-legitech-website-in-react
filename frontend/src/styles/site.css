@@ -401,6 +401,27 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .cart-picks .price-range{margin:auto 0 16px;font-size:1.6rem}
 .cart-picks .pill{font:inherit;font-weight:800}
 :root:not(.dark) & .cart-picks article{background:rgba(255,255,255,.66)}
+/* Our work: concept index, alternating layout, ticked lists, and the new mockups (booking slots, chat). */
+.concept-index{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.concept-index a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;color:var(--soft);font-size:.9rem;font-weight:700}
+.concept-index a:hover{border-color:var(--lime-text);color:var(--ink)}
+.concept-index span{color:var(--lime-text);font-weight:800}
+.concept-section{scroll-margin-top:90px}
+@media (min-width:901px){.concept-section.is-flipped{grid-template-columns:minmax(0,1fr) minmax(280px,.72fr)}.concept-section.is-flipped .concept-copy{order:2}}
+.concept-includes{list-style:none;padding:0}
+.concept-includes li{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px;color:var(--soft)}
+.concept-includes svg{flex:none;margin-top:3px;color:var(--lime-text)}
+.slot-days,.slot-grid{display:grid;gap:8px;margin-top:18px}
+.slot-days{grid-template-columns:repeat(4,1fr)}
+.slot-grid{grid-template-columns:repeat(3,1fr);margin-bottom:14px}
+.slot-days span,.slot-grid span{padding:10px 6px;border:1px solid var(--line);border-radius:12px;text-align:center;color:var(--soft);font-size:.85rem;font-weight:800}
+.slot-days .is-on,.slot-grid .is-on{border-color:var(--lime);background:var(--lime);color:#11130f}
+.slot-grid .is-off{opacity:.35;text-decoration:line-through}
+.chat-q,.chat-a{max-width:85%;margin:0 0 10px;padding:12px 14px;border-radius:16px;font-size:.92rem;line-height:1.45}
+.chat-q{margin-left:auto;background:rgba(255,255,255,.08);color:var(--ink);border-bottom-right-radius:4px}
+.chat-a{background:rgba(212,250,69,.12);color:var(--soft);border:1px solid rgba(212,250,69,.25);border-bottom-left-radius:4px}
+:root:not(.dark) & .chat-q{background:rgba(16,18,14,.06)}
+@media (max-width:680px){.slot-days span,.slot-grid span{padding:8px 4px;font-size:.78rem}.chat-q,.chat-a{font-size:.85rem}}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}

@@ -156,7 +156,12 @@ export default function Home() {
             <p>Illustrative product concepts showing how thoughtful design can bring a software idea to life.</p>
           </div>
         </div>
-        <ProjectCards concepts={concepts} />
+        <ProjectCards concepts={concepts.slice(0, 3)} />
+        {concepts.length > 3 && (
+          <Link className="under-link section-more" to="/work">
+            See all {concepts.length} concepts ↗
+          </Link>
+        )}
       </section>
 
       <section className="section why-section">

@@ -788,6 +788,48 @@
         "Order and inventory management"
       ],
       "sort_order": 3
+    },
+    {
+      "slug": "booking",
+      "name": "Booking platform",
+      "tags": "Web app / Healthcare & services",
+      "title": "Booking without the back-and-forth.",
+      "summary": "A concept for letting customers choose a time, pay a deposit and get reminders, without phone calls or emails.",
+      "opportunity": "Replace manual diary management with live availability that staff and customers can trust.",
+      "includes": [
+        "Live availability across staff, rooms and locations",
+        "Deposits, reminders and easy rescheduling",
+        "Calendar sync and a simple admin for staff"
+      ],
+      "sort_order": 4
+    },
+    {
+      "slug": "field",
+      "name": "Field service app",
+      "tags": "Mobile app / Construction & trades",
+      "title": "The whole job in your pocket.",
+      "summary": "A concept for giving teams on site their schedule, job details, photos and sign-off in one mobile app.",
+      "opportunity": "Cut paperwork and phone calls between the office and the people doing the work.",
+      "includes": [
+        "Daily job list with directions and customer notes",
+        "Photos, checklists and customer sign-off on the phone",
+        "Works offline and syncs when back in signal"
+      ],
+      "sort_order": 5
+    },
+    {
+      "slug": "assistant",
+      "name": "Document assistant",
+      "tags": "AI & automation / Finance & operations",
+      "title": "Let the paperwork read itself.",
+      "summary": "A concept for an assistant that reads invoices and forms, pulls out the details and asks a person when something looks wrong.",
+      "opportunity": "Turn hours of copying numbers between documents and systems into a quick review.",
+      "includes": [
+        "Reads invoices, receipts and forms automatically",
+        "Flags anything unusual for a person to check",
+        "Sends approved data straight to your accounting tools"
+      ],
+      "sort_order": 6
     }
   ],
   "industries": [

@@ -92,6 +92,42 @@ const mockups: Record<string, React.ReactNode> = {
       <div className="shop-line">A material palette for modern living <span>↗</span></div>
     </div>
   ),
+  booking: (
+    <div className="learning-app">
+      <div className="mini-nav">BOOK / <span>Clinic visit</span></div>
+      <h4>Pick a time<br />that suits you.</h4>
+      <div className="slot-days">
+        <span>Mon 12</span><span className="is-on">Tue 13</span><span>Wed 14</span><span>Thu 15</span>
+      </div>
+      <div className="slot-grid">
+        <span>09:00</span><span className="is-off">09:30</span><span className="is-on">10:15</span><span>11:00</span><span className="is-off">14:30</span><span>15:15</span>
+      </div>
+      <div className="shop-line">Confirm Tue 13 · 10:15 <span>↗</span></div>
+    </div>
+  ),
+  field: (
+    <div className="learning-app">
+      <div className="mini-nav">TODAY / <span>4 jobs</span></div>
+      <h4>Next stop:<br />12 Park Road.</h4>
+      <div className="mini-row"><span>Boiler service</span><b>On site</b></div>
+      <div className="mini-row"><span>Kitchen survey</span><b>Next</b></div>
+      <div className="mini-row"><span>Bathroom refit</span><b>14:00</b></div>
+      <div className="shop-line">Add photos and sign off <span>↗</span></div>
+    </div>
+  ),
+  assistant: (
+    <div className="learning-app">
+      <div className="mini-nav">ASSISTANT / <span>Invoices</span></div>
+      <p className="chat-q">Pull the totals from this week’s supplier invoices.</p>
+      <p className="chat-a">Done: 6 invoices read. One total does not match its order, so I have flagged it for you.</p>
+      <div className="mini-stats">
+        <div>6<small>Invoices read</small></div>
+        <div>£4.2k<small>Total</small></div>
+        <div>1<small>To check</small></div>
+      </div>
+      <div className="shop-line">Send to accounts for approval <span>↗</span></div>
+    </div>
+  ),
 }
 
 /** On Home the visual is decorative (the card caption names it); on Work it is labelled. */
