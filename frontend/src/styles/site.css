@@ -353,6 +353,25 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .process-grid h3{padding-top:18px}
 .related-card .service-art{max-width:170px}
 }
+/* Pricing: trust row, after-order steps, "need something bigger" card. */
+.trust-row{display:flex;flex-wrap:wrap;gap:8px 20px;margin:24px 0 0;padding:0;list-style:none;color:var(--soft);font-size:.92rem;font-weight:700}
+.trust-row li{display:inline-flex;align-items:center;gap:8px}
+.trust-row svg{color:var(--lime-text);flex:none}
+.order-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.order-steps li{display:flex;flex-direction:column;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045)}
+.order-steps h3{margin:24px 0 8px}
+.order-steps p{margin:0;color:var(--muted)}
+.bigger-project{margin-top:32px;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(212,250,69,.07)}
+.bigger-project p{color:var(--muted)}
+:root:not(.dark) & .order-steps li{background:rgba(255,255,255,.66)}
+@media (max-width:1180px){.order-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:680px){.order-steps{grid-template-columns:1fr}.trust-row{flex-direction:column;gap:10px}}
+/* Pricing on phones: the three packages become a swipeable row so tiers can be compared side by side. */
+@media (max-width:680px){
+.package-grid{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);margin-inline:calc(var(--pad) * -1);padding:10px var(--pad) 18px;scrollbar-width:none}
+.package-grid::-webkit-scrollbar{display:none}
+.package-grid>*{flex:0 0 86%;scroll-snap-align:start}
+}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}

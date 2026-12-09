@@ -1,6 +1,7 @@
-import { Check, Minus } from 'lucide-react'
+import { CalendarCheck, Check, Clock, CreditCard, Minus, PenTool, PoundSterling, Rocket, ShieldCheck, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLoaderData } from 'react-router'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { gbp, get, type Bundle, type Package, type PricedItem, type Pricing as PricingData } from '@/lib/api'
 import { cart, useCart, type CartItem } from '@/lib/cart'
@@ -9,6 +10,34 @@ import { cart, useCart, type CartItem } from '@/lib/cart'
 export const loader = ({ request }: { request: Request }) => get<PricingData>('/pricing', request.signal)
 
 const pricingNote = 'Prices in GBP, no VAT. Checkout charges the starting price; if your project needs more, we agree the extra scope and cost with you first.'
+
+const trust = [
+  [ShieldCheck, 'Secure checkout by Stripe'],
+  [CreditCard, 'Card, Apple Pay and Google Pay'],
+  [Clock, 'Pay later with Klarna, where available'],
+  [PoundSterling, 'Prices in GBP, no VAT'],
+] as const
+
+const afterOrder = [
+  [ShoppingBag, 'Order and pay', 'Add a package, bundle or add-ons to your cart and pay securely. You get an email confirmation with your order reference.'],
+  [CalendarCheck, 'Kick-off call', 'We get in touch to book a short call, confirm the details of your project and agree what we need from you.'],
+  [PenTool, 'Design and build', 'We design first, share it with you for feedback, then build. Your revisions are included as listed in the package.'],
+  [Rocket, 'Launch and support', 'We launch together, hand everything over and stay on hand for the support period included with your package.'],
+] as const
+
+const pricingFaqs: [string, React.ReactNode][] = [
+  ['Why is each price a range?', 'The range covers the usual variation in a project of that size: the number of pages, the amount of content and how much custom design is involved. We confirm a fixed price once we understand your scope.'],
+  ['What do I pay at checkout?', 'Checkout charges the starting price of each item in your cart. If your project needs more than that covers, we agree the extra scope and cost with you before anything else is charged.'],
+  ['Is VAT included?', 'We are not VAT registered, so no VAT is added. The price you see is the price you pay.'],
+  ['Can I spread the cost?', 'Where Klarna is available to you, it appears as a payment option at checkout and lets you pay later or in instalments, subject to Klarna’s own approval.'],
+  [
+    'What if I change my mind?',
+    <>
+      You can cancel within 14 days of paying. If we have not started, you get a full refund; if we have, we deduct a fair amount for the work done. See the <Link to="/terms">terms</Link>.
+    </>,
+  ],
+  ['How long will it take?', 'Each package shows its usual delivery time. The clock starts after the kick-off call, once we have your content and any logins we need.'],
+]
 
 /** Adds the item to the cart; once it is in, the same spot links to the cart instead. */
 function AddToCart({ item, name, price, className, compact }: { item: CartItem; name: string; price: number; className?: string; compact?: boolean }) {
@@ -214,12 +243,21 @@ export default function Pricing() {
       <title>Pricing | LegiTech.io</title>
       <meta name="description" content="Website and Shopify e-commerce packages in GBP, with add-ons and brand bundles. Indicative price ranges for every package." />
       <section className="page-hero section pricing-hero">
+        <p className="eyebrow">PRICING</p>
         <h1>
           Clear packages.
           <br />
           <span>Honest ranges.</span>
         </h1>
         <p className="intro">Pick a starting point for your website or online store. Every project gets a fixed quote once we understand the scope.</p>
+        <ul className="trust-row">
+          {trust.map(([Icon, label]) => (
+            <li key={label}>
+              <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
+              {label}
+            </li>
+          ))}
+        </ul>
       </section>
       <section className="section pricing-section">
         {categories.length > 0 && (
@@ -262,6 +300,65 @@ export default function Pricing() {
             })}
           </Tabs>
         )}
+      </section>
+
+      <section className="section">
+        <div className="section-heading">
+          <p className="eyebrow">AFTER YOU ORDER</p>
+          <div>
+            <h2>
+              What happens
+              <br />
+              next.
+            </h2>
+            <p>No guesswork once you have paid. Four clear steps from checkout to launch.</p>
+          </div>
+        </div>
+        <ol className="order-steps">
+          {afterOrder.map(([Icon, title, body], i) => (
+            <li key={title}>
+              <div className="tile-top">
+                <span className="step-number">{String(i + 1).padStart(2, '0')}</span>
+                <span className="tile-icon" aria-hidden="true">
+                  <Icon size={22} strokeWidth={1.75} />
+                </span>
+              </div>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="section faq-section">
+        <div>
+          <p className="eyebrow">PRICING QUESTIONS</p>
+          <h2>
+            Good to know
+            <br />
+            before you buy.
+          </h2>
+          <div className="bigger-project">
+            <h3>Need something bigger?</h3>
+            <p>Custom software, apps and platforms are quoted individually after a short discovery conversation.</p>
+            <Link className="under-link" to="/services">
+              Explore our services ↗
+            </Link>
+          </div>
+        </div>
+        <Accordion type="multiple" className="faqs">
+          {pricingFaqs.map(([q, a]) => (
+            <AccordionItem key={q} value={q}>
+              <AccordionTrigger>
+                {q}
+                <span aria-hidden="true">+</span>
+              </AccordionTrigger>
+              <AccordionContent>
+                <p>{a}</p>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </section>
     </>
   )
