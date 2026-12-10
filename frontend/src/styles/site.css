@@ -494,6 +494,19 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .article-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .article-aside-cover{width:100%;max-width:320px;aspect-ratio:4/3;margin-bottom:12px;border-radius:var(--radius);object-fit:cover}
 @media (max-width:680px){.article-aside-cover{display:none}}
+/* Industries: filter by need, and compact rows on phones (21 tall cards made the page 9,000px). */
+.industry-filter button{text-transform:none}
+.industry-filter button span{margin-left:4px;opacity:.65;font-variant-numeric:tabular-nums}
+@media (max-width:680px){
+.industry-filter{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--pad) * -1);padding:2px var(--pad) 8px;scrollbar-width:none}
+.industry-filter button{flex:none}
+.industries-list .industry-grid a{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:14px;align-items:start;padding:16px}
+.industries-list .industry-grid a>*{grid-column:2}
+.industries-list .industry-grid a>.industry-top{grid-column:1;grid-row:1 / span 4;flex-direction:column;align-items:center;gap:6px;margin:0}
+.industries-list .industry-grid .industry-art{width:64px}
+.industries-list .industry-grid p{margin-bottom:10px;font-size:.92rem}
+.industries-list .industry-grid b.industry-link{padding-top:10px}
+}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}
