@@ -543,6 +543,58 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .lost-links span{color:var(--muted);font-size:.92rem}
 :root:not(.dark) & .lost-links a{background:rgba(255,255,255,.66)}
 .article-cta a:not(.pill){color:var(--ink);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+/* ===== Motion =====
+   Curves from the animation guidelines. Only transform and opacity move, so nothing shifts layout.
+   Every movement has a reduced-motion version (fade only) at the end of this block. */
+&{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-in-out:cubic-bezier(0.77,0,0.175,1)}
+
+/* Page change: the new page rises in, so routes don't swap abruptly. */
+.page-enter{animation:page-in 360ms var(--ease-out) backwards}
+
+/* Home hero, first impression: copy in sequence, the sculpture settles in. */
+.hero .hero-top,.hero .hero-copy>*,.hero .hero-bottom{animation:rise 700ms var(--ease-out) backwards}
+.hero .hero-copy>:nth-child(1){animation-delay:80ms}
+.hero .hero-copy>:nth-child(2){animation-delay:160ms}
+.hero .hero-copy>:nth-child(3){animation-delay:240ms}
+.hero .hero-bottom{animation-delay:320ms}
+.hero .hero-art{animation:settle 900ms var(--ease-out) 120ms backwards}
+
+/* Scroll reveal (lib/reveal.ts adds these only to content below the fold, once per page). */
+.reveal-pending{opacity:0;transform:translateY(24px)}
+.reveal-pending.reveal-in{opacity:1;transform:none;transition:opacity 600ms var(--ease-out),transform 600ms var(--ease-out);transition-delay:var(--reveal-delay,0ms)}
+
+/* Press feedback: anything you click gives a small physical press. */
+.pill,.outline-button,.nav-cta,.footer-cta,.cart-link,.theme-toggle,.topic-filter button,.round-cta{transition:transform 160ms var(--ease-out),background-color .18s ease,border-color .18s ease,color .18s ease}
+.service-card,.article-card,.project-card,.industry-grid a,.related-links a,.service-guide a,.reading-path a,.about-services a,.lost-links a,.featured-insight{transition:transform 200ms var(--ease-out),border-color .18s ease}
+/* Touch screens fire hover on tap; keep the lift for mouse users only. */
+@media (hover:none){
+.pill:hover,.outline-button:hover,.nav-cta:hover,.theme-toggle:hover,.service-card:hover,.article-card:hover,.project-card:hover,.industry-grid a:hover,.related-links a:hover,.service-guide a:hover,.reading-path a:hover,.about-services a:hover,.lost-links a:hover,.featured-insight:hover,.team-grid article:hover,.whatsapp-button:hover{transform:none}
+}
+.pill:active,.outline-button:active,.nav-cta:active,.footer-cta:active,.cart-link:active,.theme-toggle:active,.topic-filter button:active,.whatsapp-button:active{transform:scale(.97)}
+.round-cta:active{transform:scale(.95)}
+.service-card:active,.article-card:active,.project-card:active,.industry-grid a:active,.related-links a:active,.service-guide a:active,.reading-path a:active,.about-services a:active,.lost-links a:active,.featured-insight:active{transform:scale(.985)}
+
+/* Mobile menu: fades and drops in from the header, and leaves the same way. */
+@media (max-width:900px){
+.nav nav{opacity:0;transform:translateY(-8px);transform-origin:top center;transition:opacity 180ms var(--ease-out),transform 180ms var(--ease-out),display 180ms allow-discrete}
+.nav nav.is-open{opacity:1;transform:none}
+@starting-style{.nav nav.is-open{opacity:0;transform:translateY(-8px)}}
+.menu-toggle span{transition:transform 200ms var(--ease-out)}
+.menu-toggle[aria-expanded=true] span:first-child{transform:translateY(5px) rotate(45deg)}
+.menu-toggle[aria-expanded=true] span:last-child{transform:translateY(-5px) rotate(-45deg)}
+}
+
+/* FAQ: the plus turns into a cross while the answer is open. */
+.faqs [data-slot=accordion-trigger]>span{display:inline-block;transition:transform 200ms var(--ease-out)}
+.faqs [data-slot=accordion-trigger][aria-expanded=true]>span{transform:rotate(45deg)}
+
+@media (prefers-reduced-motion:reduce){
+.page-enter,.hero .hero-top,.hero .hero-copy>*,.hero .hero-bottom,.hero .hero-art{animation-name:fade}
+.reveal-pending{transform:none}
+.pill:active,.outline-button:active,.nav-cta:active,.footer-cta:active,.cart-link:active,.theme-toggle:active,.topic-filter button:active,.round-cta:active,.whatsapp-button:active{transform:none}
+.nav nav{transform:none}
+}
+
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}
@@ -623,3 +675,9 @@ select[aria-hidden=true]{min-height:0}
 .faqs [data-slot=accordion-content]{font-size:inherit}
 .faqs [data-slot=accordion-content] p{margin:0 0 22px;color:var(--muted);max-width:760px}
 }
+
+/* Keyframes for the motion block in .site above (not allowed inside a nested rule). */
+@keyframes page-in{from{opacity:0;transform:translateY(10px)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes settle{from{opacity:0;transform:scale(.96)}}
+@keyframes fade{from{opacity:0}}

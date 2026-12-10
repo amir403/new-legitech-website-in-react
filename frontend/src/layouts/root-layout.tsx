@@ -1,4 +1,5 @@
-import { isRouteErrorResponse, Link, Outlet, ScrollRestoration, useMatches, useRouteError } from 'react-router'
+import { isRouteErrorResponse, Link, Outlet, ScrollRestoration, useLocation, useMatches, useRouteError } from 'react-router'
+import { useReveal } from '@/lib/reveal'
 import { whatsappLink } from '@/lib/api'
 import { useSiteSettings } from '@/lib/site-settings'
 import { ContactBand, SiteFooter } from '@/components/site-footer'
@@ -36,10 +37,15 @@ function Shell({ children, band = true }: { children: React.ReactNode; band?: bo
 
 export function RootLayout() {
   const matches = useMatches()
+  const { pathname } = useLocation()
   const band = !matches.some((m) => (m.handle as { contactBand?: boolean } | undefined)?.contactBand === false)
+  useReveal(pathname)
   return (
     <Shell band={band}>
-      <Outlet />
+      {/* Keyed by path so each page plays its entrance once; the home hero has its own (see site.css, Motion). */}
+      <div key={pathname} className={pathname === '/' ? undefined : 'page-enter'}>
+        <Outlet />
+      </div>
     </Shell>
   )
 }
