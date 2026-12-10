@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { createElement, useState, type FormEvent } from 'react'
+import { ClipboardCheck, Code, Eye, LifeBuoy, MessagesSquare, PenTool, Rocket, type LucideIcon } from 'lucide-react'
 import { Link, useLoaderData, type LoaderFunctionArgs } from 'react-router'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,6 +17,17 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     if ((e as { init?: ResponseInit | null }).init?.status === 404) return null
     throw e
   }
+}
+
+/** What each stage (App\Models\Order::STAGES) means for the customer. */
+const STAGE_INFO: Record<string, [string, LucideIcon]> = {
+  received: ['Payment confirmed and your project is booked in.', ClipboardCheck],
+  kickoff: ['A call to agree goals, content and timings.', MessagesSquare],
+  design: ['Layouts and visuals for you to see first.', PenTool],
+  build: ['We develop and test everything.', Code],
+  review: ['You check it and tell us what to change.', Eye],
+  delivered: ['Live, handed over and explained.', Rocket],
+  support: ['Fixes and small changes after launch.', LifeBuoy],
 }
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -84,9 +96,16 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
           <ol className="order-stages">
             {stages.map(([key, label], i) => (
               <li key={key} className={i < current ? 'is-done' : i === current ? 'is-current' : undefined} aria-current={i === current ? 'step' : undefined}>
-                <span aria-hidden="true">{i < current ? '✓' : i + 1}</span>
-                {label}
-                {i < current && <span className="sr-only"> (done)</span>}
+                <div className="order-stage-top" aria-hidden="true">
+                  <span className="order-stage-mark">{i < current ? '✓' : i + 1}</span>
+                  {STAGE_INFO[key] && createElement(STAGE_INFO[key][1], { size: 20, strokeWidth: 1.75 })}
+                </div>
+                <strong>
+                  {label}
+                  {i < current && <span className="sr-only"> (done)</span>}
+                  {i === current && <span className="sr-only"> (current)</span>}
+                </strong>
+                {STAGE_INFO[key] && <p>{STAGE_INFO[key][0]}</p>}
               </li>
             ))}
           </ol>
