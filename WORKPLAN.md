@@ -25,7 +25,7 @@ legitech-new/
 | Table | Fields |
 |---|---|
 | services | slug, number, name, hero_title, intro, heading, body, features (json), deliverables (json), related_slugs (json), sort_order, is_published |
-| insights | slug, category, read_minutes, title, intro, sections (json: heading, body), published_at |
+| insights | slug, category, read_minutes, title, intro, teaser_art, cover_image, sections (json: heading, body), published_at |
 | work_concepts | slug, tags, title, summary, opportunity, includes (json), sort_order |
 | industries | slug, name, summary, service_slug, sort_order |
 | team_members | slug, name, role, bio, photo_url, linkedin_url, sort_order, is_published (managed in Admin → Team) |
@@ -34,6 +34,7 @@ legitech-new/
 | roles | name, permissions (json: module => view/manage) |
 | settings | key, value (fields listed in `Setting::FIELDS`) |
 | enquiry_notes | enquiry_id, user_id, body |
+| media | path, thumb_path, original_name, size, width, height, alt, user_id (Admin → Media library) |
 | activity_log | user_id, action, area, subject, fields (names only), created_at |
 | pricing_categories, packages, package_features, addons, bundles, orders, order_items | see `PRICING-CHECKOUT-PLAN.md` |
 
@@ -71,7 +72,7 @@ Pricing (`/api/pricing*`, `/api/admin/pricing/*`), checkout (`/api/checkout*`, `
 5. **Frontend pages** (done) — every page, compared pixel by pixel with the original at 1440, 860 and 390px in both themes.
 6. **Contact form** (done) — shadcn Input/Select/Textarea, client validation matching server rules, POST to API, status line, show server 422 errors on fields, keep copy/download brief.
 7. **SEO + polish** (done) — per-route `<title>`/meta description, 404 page, keep the old `*.html` URLs working through redirects to the new routes, accessibility pass (skip link, focus, ARIA), 1180/900/680px breakpoints, `robots.txt`, `sitemap.xml` and site-wide Open Graph tags.
-8. **Deploy** — `npm run build` output served by Apache with an SPA fallback `.htaccess`; Laravel `public/` serving `/api` (the React app serves `/admin`); production `.env`, mail driver, `php artisan optimize`.
+8. **Deploy** — also `php artisan storage:link` and route `/storage` to Laravel for uploaded images; `npm run build` output served by Apache with an SPA fallback `.htaccess`; Laravel `public/` serving `/api` (the React app serves `/admin`); production `.env`, mail driver, `php artisan optimize`.
 
 9. **Pricing + checkout** (built) — DB-driven packages, add-ons and bundles with admin screens; Stripe Checkout (Klarna via Stripe) and admin orders. Off until Stripe keys are set; cancellation and refund terms are drafted in `legal.tsx` and need a legal check. See `PRICING-CHECKOUT-PLAN.md`.
 

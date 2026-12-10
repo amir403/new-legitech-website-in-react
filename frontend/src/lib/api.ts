@@ -24,6 +24,8 @@ export type Insight = {
   title: string
   intro: string
   teaser_art: string | null
+  /** Optional photo from the media library; replaces the illustration when set. */
+  cover_image: string | null
   sections: { heading: string; body: string }[]
   published_at: string
 }

@@ -184,13 +184,19 @@ export function IndustryGrid({ industries }: { industries: Industry[] }) {
   )
 }
 
+/** An article's picture: its cover photo if one is set, else its SVG illustration, else the teaser text. Decorative. */
+export function ArticleArt({ article }: { article: Pick<Insight, 'slug' | 'teaser_art' | 'cover_image'> }) {
+  if (article.cover_image) return <img className="article-cover" src={article.cover_image} alt="" loading="lazy" />
+  return hasArt('insights', article.slug) ? <ServiceArt slug={article.slug} set="insights" className="service-art article-svg" /> : <span>{article.teaser_art}</span>
+}
+
 export function ArticleCards({ insights }: { insights: Omit<Insight, 'sections'>[] }) {
   return (
     <div className="article-grid">
       {insights.map((a, i) => (
         <Link key={a.slug} className="article-card" to={`/insights/${a.slug}`}>
           <div className={`article-art art-${i % 3}`} aria-hidden="true">
-            {hasArt('insights', a.slug) ? <ServiceArt slug={a.slug} set="insights" className="service-art article-svg" /> : <span>{a.teaser_art}</span>}
+            <ArticleArt article={a} />
           </div>
           <small>
             {a.category} · {a.read_minutes} min read

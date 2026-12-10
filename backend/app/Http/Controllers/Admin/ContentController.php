@@ -29,6 +29,8 @@ class ContentController extends Controller
         $long = ['required', 'string', 'max:5000'];
         $list = ['required', 'array', 'min:1', 'max:20'];
         $item = ['required', 'string', 'max:255', 'distinct'];
+        // An image from the media library ("/storage/media/…webp") or a full https link.
+        $image = ['nullable', 'string', 'max:500', 'regex:#^(https?://\S+|/storage/media/[A-Za-z0-9/._-]+)$#'];
 
         return match ($type) {
             'services' => [Service::class, [
@@ -42,7 +44,7 @@ class ContentController extends Controller
             ], 'sort_order'],
             'insights' => [Insight::class, [
                 'category' => $text, 'read_minutes' => ['required', 'integer', 'min:1', 'max:120'],
-                'title' => $text, 'intro' => $long, 'teaser_art' => ['nullable', 'string', 'max:40'],
+                'title' => $text, 'intro' => $long, 'teaser_art' => ['nullable', 'string', 'max:40'], 'cover_image' => $image,
                 'sections' => $list, 'sections.*.heading' => $text, 'sections.*.body' => $long,
                 // Empty = draft. A future date schedules the article.
                 'published_at' => ['nullable', 'date'],
@@ -59,7 +61,7 @@ class ContentController extends Controller
             ], 'sort_order'],
             'team' => [TeamMember::class, [
                 'name' => $text, 'role' => $text, 'bio' => ['nullable', 'string', 'max:600'],
-                'photo_url' => ['nullable', 'url:http,https', 'max:500'], 'linkedin_url' => ['nullable', 'url:http,https', 'max:500'],
+                'photo_url' => $image, 'linkedin_url' => ['nullable', 'url:http,https', 'max:500'],
                 ...self::PUBLISH,
             ], 'sort_order'],
             default => abort(404),

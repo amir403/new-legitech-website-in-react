@@ -20,7 +20,7 @@ class AccessController extends Controller
         'work-concepts' => 'Work concepts', 'industries' => 'Industries', 'team' => 'Team',
         'pricing-packages' => 'Packages', 'pricing-addons' => 'Add-ons', 'pricing-bundles' => 'Bundles',
         'pricing-categories' => 'Pricing categories',
-        'settings' => 'Site settings', 'activity' => 'Activity log',
+        'settings' => 'Site settings', 'activity' => 'Activity log', 'media' => 'Media library',
     ];
 
     public function reference(string $type)

@@ -11,6 +11,7 @@ export type Field =
   | { name: string; label: string; kind: 'select'; options: { value: string; label: string }[]; help?: string }
   | { name: string; label: string; kind: 'category' | 'package'; optional?: boolean; help?: string } // pricing category / package id
   | { name: 'addon_ids'; label: string; kind: 'addons'; help?: string } // add-on ids
+  | { name: string; label: string; kind: 'image'; help?: string } // media library URL, or null
 
 export type ContentType = {
   key: string
@@ -80,10 +81,11 @@ export const contentTypes: ContentType[] = [
       { name: 'read_minutes', label: 'Read time (minutes)', kind: 'number' },
       { name: 'intro', label: 'Intro', kind: 'textarea' },
       { name: 'teaser_art', label: 'Card art text', kind: 'text', optional: true, help: 'Short text on the card, e.g. 01 → 02' },
+      { name: 'cover_image', label: 'Cover image', kind: 'image', help: 'Optional. Shown on the article card and page instead of the illustration.' },
       { name: 'sections', label: 'Sections', kind: 'sections' },
       { name: 'published_at', label: 'Publish date', kind: 'datetime', optional: true, help: 'Empty = draft. A future date schedules it.' },
     ],
-    empty: { title: '', category: '', read_minutes: 4, intro: '', teaser_art: '', sections: [{ heading: '', body: '' }], published_at: null },
+    empty: { title: '', category: '', read_minutes: 4, intro: '', teaser_art: '', cover_image: null, sections: [{ heading: '', body: '' }], published_at: null },
   },
   {
     key: 'work-concepts',
@@ -123,7 +125,7 @@ export const contentTypes: ContentType[] = [
       { name: 'name', label: 'Name', kind: 'text' },
       { name: 'role', label: 'Role', kind: 'text', help: 'For example: Founder, Lead developer.' },
       { name: 'bio', label: 'Short bio', kind: 'textarea', optional: true, help: 'One or two sentences. Up to 600 characters.' },
-      { name: 'photo_url', label: 'Photo link', kind: 'text', optional: true, help: 'A link to a square photo (at least 400 × 400). Empty shows their initials.' },
+      { name: 'photo_url', label: 'Photo', kind: 'image', help: 'A square-ish photo works best. Without one, the card shows their initials.' },
       { name: 'linkedin_url', label: 'LinkedIn link', kind: 'text', optional: true },
       ...publish,
     ],

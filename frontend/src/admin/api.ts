@@ -28,7 +28,18 @@ export async function adminFetch<T = unknown>(method: string, path: string, body
   return json as T
 }
 
-export type Permissions = Partial<Record<string, 'view' | 'manage'>>
+/** Multipart upload (the browser sets the Content-Type boundary). Same error handling as adminFetch. */
+export async function adminUpload<T = unknown>(path: string, body: FormData): Promise<T> {
+  const res = await fetch('/api/admin' + path, { method: 'POST', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() }, body })
+  if (res.status === 401 || res.status === 419) throw redirect('/login')
+  const json = await res.json().catch(() => ({}))
+  if (res.status === 422) throw new AdminValidationError(json.message, json.errors ?? {})
+  if (res.status === 413) throw new Error('This file is too large for the server. Images can be up to 5 MB.')
+  if (!res.ok) throw new Error(json.message || `Upload failed (${res.status})`)
+  return json as T
+}
+
+export type Permissions =Partial<Record<string, 'view' | 'manage'>>
 export type Admin = { id: number; name: string; email: string; role_id: number | null; permissions: Permissions; two_factor: boolean }
 
 export function canAccess(user: Admin, module: string, write = false) {

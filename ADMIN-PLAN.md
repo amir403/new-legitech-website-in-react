@@ -19,7 +19,7 @@ Updated 11 Dec 2026, after Asad's dashboard/roles work (PR #1) and phases D, E a
 | Pricing packages, add-ons, bundles, categories | Create / edit / delete, price edits. | `Admin\{Package,Addon,Bundle,Category}Controller` |
 | Site settings | Done. Enquiry email, contact details, WhatsApp, social links, footer tagline. | `Admin\SettingsController`, `admin/settings.tsx`, `App\Models\Setting` |
 | Activity log | Done. Every admin change (field names only), shown on the dashboard and its own screen. | `LogAdminActivity`, `admin/activity.tsx` |
-| Images / files | **None**. Team photos are pasted links; the illustrations are SVG files in the code. | Phase B |
+| Media library | Done. Upload JPG/PNG/WebP, stored as WebP in two sizes; used for team photos and insight covers. | `Admin\MediaController`, `admin/media.tsx` |
 | Page text | **Hard-coded** in React (see list below). | Phase C |
 
 Text that only a developer can change today:
@@ -47,22 +47,16 @@ Each phase ships on its own: build, `php artisan test`, `npm run build`, `npm ru
 
 **Done when:** the dashboard numbers match the database. Tested with an empty database and with seed data.
 
-### Phase B: Media library and image uploads (medium, unlocks a lot)
+### Phase B: Media library and image uploads (medium, unlocks a lot), done
 
-- [ ] Migration `media`: `id, disk, path, original_name, mime, size, width, height, alt, created_at`.
-- [ ] `POST /api/admin/media` handles uploads:
-  - JPG, PNG, WebP and SVG, max 5 MB
-  - SVG is sanitised (scripts stripped) or allowed only for admins
-  - files stored on the `public` disk, `php artisan storage:link`
-  - a resized WebP made at 1600px and 600px (Intervention Image, or GD if no new dependency is wanted)
-- [ ] `GET/DELETE /api/admin/media`, paginated. A file in use cannot be deleted.
-- [ ] Admin **Media** screen: grid, drag-and-drop upload, alt-text edit, copy URL.
-- [ ] New field kind `image` in `content-types.ts` / `content-form.tsx`: pick from the library or upload, with a preview. It stores the media id or URL.
-- [ ] Use it for:
-  - team `photo_url`, which becomes an uploaded photo
-  - an optional cover image for insights, shown on the card if present, otherwise the SVG
-  - work concept images
-  - the share image in settings
+- [x] Table `media`: path, thumb_path, original_name, size, width, height, alt, user_id.
+- [x] `POST /api/admin/media`: JPG, PNG and WebP up to 5 MB (max 8000px). Re-encoded with GD as WebP at up to 1600px and a 600px thumbnail; never enlarged; transparency kept; phone photos turned upright from the EXIF orientation; metadata such as GPS dropped.
+- [x] SVG uploads are refused (they can carry scripts). The site's own illustrations stay as files in the code.
+- [x] `GET /api/admin/media` (paginated, search), `PATCH` for the description, `DELETE` refused with 409 while the image is used (`Media::USES`).
+- [x] Admin **Media library** screen (module `media`): drag-and-drop upload, descriptions, copy link, delete.
+- [x] Field kind `image` in `content-types.ts`: pick from the library or upload in a side panel, with a preview. Stores the URL (`/storage/media/…webp`).
+- [x] Used for team photos and a new optional insight cover image (shown on cards, the featured article and the article page instead of the illustration).
+- [ ] Not done: work concept images (their visuals are bespoke React mockups) and the share image (lives in `index.html`, see phase D).
 
 **Done when:** a team photo can be uploaded from the admin and appears on `/about` in light and dark mode, with correct alt text. Tests cover the upload, a rejected file type, and the size limit.
 
@@ -140,12 +134,11 @@ Move hard-coded copy into the database so every page section can be edited.
 
 ## 3. Suggested order
 
-Done: D, E, F, and most of A. Next:
+Done: B, D, E, F, and most of A. Next:
 
-1. **B: Media.** Needed for real team photos and article images before going live.
-2. **A: the rest.** Revenue and draft counts on the dashboard, quick links.
-3. **C: Editable pages.** The largest piece; do it once the site copy is settled.
-4. **G: Comfort.** Ongoing.
+1. **A: the rest.** Revenue and draft counts on the dashboard, quick links.
+2. **C: Editable pages.** The largest piece; do it once the site copy is settled.
+3. **G: Comfort.** Ongoing.
 
 ## 4. Conventions for every phase
 

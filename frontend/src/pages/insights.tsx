@@ -1,5 +1,5 @@
 import { Link, useLoaderData, useSearchParams } from 'react-router'
-import { ArticleCards, hasArt, ServiceArt } from '@/components/blocks'
+import { ArticleArt, ArticleCards } from '@/components/blocks'
 import { get, type Insight } from '@/lib/api'
 
 export const loader = ({ request }: { request: Request }) => get<Insight[]>('/insights', request.signal)
@@ -46,7 +46,7 @@ export default function Insights() {
         <section className="section featured-insight-section">
           <Link className="featured-insight" to={`/insights/${featured.slug}`}>
             <div className="article-art art-0" aria-hidden="true">
-              {hasArt('insights', featured.slug) ? <ServiceArt slug={featured.slug} set="insights" className="service-art article-svg" /> : <span>{featured.teaser_art}</span>}
+              <ArticleArt article={featured} />
             </div>
             <div>
               <p className="eyebrow">

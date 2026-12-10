@@ -1,4 +1,4 @@
-import { BellIcon, HistoryIcon, SettingsIcon, BoxesIcon, BriefcaseIcon, ChevronDownIcon, ExternalLinkIcon, FactoryIcon, InboxIcon, KeyRoundIcon, LayersIcon, LayoutDashboardIcon, LogOutIcon, NewspaperIcon, PuzzleIcon, ReceiptIcon, ShieldCheckIcon, TagIcon, UserRoundIcon, UsersIcon, type LucideIcon } from 'lucide-react'
+import { BellIcon, HistoryIcon, ImageIcon, SettingsIcon, BoxesIcon, BriefcaseIcon, ChevronDownIcon, ExternalLinkIcon, FactoryIcon, InboxIcon, KeyRoundIcon, LayersIcon, LayoutDashboardIcon, LogOutIcon, NewspaperIcon, PuzzleIcon, ReceiptIcon, ShieldCheckIcon, TagIcon, UserRoundIcon, UsersIcon, type LucideIcon } from 'lucide-react'
 import { DropdownMenu, Popover } from 'radix-ui'
 import { Link, NavLink, Outlet, isRouteErrorResponse, redirect, useLoaderData, useNavigate, useNavigation, useRouteError } from 'react-router'
 import { toast } from 'sonner'
@@ -27,6 +27,7 @@ const groups = [
     { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboardIcon },
     { key: 'users', label: 'Users', icon: UsersIcon },
     { key: 'roles', label: 'Roles & Rights', icon: ShieldCheckIcon },
+    { key: 'media', label: 'Media library', icon: ImageIcon },
     { key: 'settings', label: 'Site settings', icon: SettingsIcon },
     { key: 'activity', label: 'Activity log', icon: HistoryIcon },
   ] },

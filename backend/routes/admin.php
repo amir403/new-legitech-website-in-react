@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AccessController;
 use App\Http\Controllers\Admin\ActivityController;
+use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Middleware\LogAdminActivity;
 use App\Http\Controllers\Admin\AddonController;
@@ -34,6 +35,12 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
         Route::put('settings', [SettingsController::class, 'update']);
     });
     Route::get('activity', [ActivityController::class, 'index'])->middleware('admin.module:activity');
+    Route::middleware('admin.module:media')->group(function () {
+        Route::get('media', [MediaController::class, 'index']);
+        Route::post('media', [MediaController::class, 'store'])->middleware('throttle:30,1');
+        Route::patch('media/{media}', [MediaController::class, 'update']);
+        Route::delete('media/{media}', [MediaController::class, 'destroy']);
+    });
     Route::get('dashboard', [DashboardController::class, 'index']);
     Route::get('notifications', [DashboardController::class, 'notifications']);
     Route::get('reference/{type}', [AccessController::class, 'reference'])->whereIn('type', ['services', 'industries', 'pricing-bundles', 'pricing-addons', 'pricing-packages'])->middleware('admin.module');

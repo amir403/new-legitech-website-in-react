@@ -25,7 +25,11 @@ export default function InsightDetail() {
       </section>
       <div className="article-layout section">
         <aside>
-          <ServiceArt slug={a.slug} set="insights" className="service-art article-aside-art" />
+          {a.cover_image ? (
+            <img className="article-aside-cover" src={a.cover_image} alt="" />
+          ) : (
+            <ServiceArt slug={a.slug} set="insights" className="service-art article-aside-art" />
+          )}
           <p className="eyebrow">IN THIS ARTICLE</p>
           {a.sections.map((s, i) => (
             <a key={i} href={`#section-${i}`}>

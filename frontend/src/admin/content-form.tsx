@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { tileIcons } from '@/lib/tile-icons'
 import { AdminValidationError, adminFetch, apiError, canAccess, getMe, type Admin } from './api'
+import { ImageField } from './media'
 
 import { apiPath, findType, type Field } from './content-types'
 import type { Row } from './content-list'
@@ -92,6 +93,8 @@ export function ContentForm() {
         return <Input id={id} value={String(v ?? '')} onChange={(e) => set(f.name, e.target.value)} aria-invalid={invalid} />
       case 'textarea':
         return <Textarea id={id} rows={3} value={String(v ?? '')} onChange={(e) => set(f.name, e.target.value)} aria-invalid={invalid} />
+      case 'image':
+        return <ImageField id={id} value={(v as string | null) || null} onChange={(url) => set(f.name, url)} invalid={invalid} />
       case 'number':
         return <Input id={id} type="number" className="w-32" value={String(v ?? 0)} onChange={(e) => set(f.name, e.target.valueAsNumber || 0)} aria-invalid={invalid} />
       case 'money':

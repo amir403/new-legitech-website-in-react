@@ -6,6 +6,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
-  // Laravel runs on :8000 in dev (php artisan serve)
-  server: { proxy: { '/api': 'http://127.0.0.1:8000', '/sitemap.xml': 'http://127.0.0.1:8000' } },
+  // Laravel runs on :8000 in dev (php artisan serve). /storage serves uploaded images (backend/public/storage).
+  server: { proxy: { '/api': 'http://127.0.0.1:8000', '/sitemap.xml': 'http://127.0.0.1:8000', '/storage': 'http://127.0.0.1:8000' } },
 })

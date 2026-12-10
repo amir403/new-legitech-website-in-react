@@ -18,7 +18,7 @@ class ContentController extends Controller
 {
     private const SERVICE_CARD = ['slug', 'icon', 'name', 'summary', 'sort_order'];
 
-    private const INSIGHT_CARD = ['slug', 'category', 'read_minutes', 'title', 'intro', 'teaser_art', 'published_at'];
+    private const INSIGHT_CARD = ['slug', 'category', 'read_minutes', 'title', 'intro', 'teaser_art', 'cover_image', 'published_at'];
 
     public function services(): JsonResponse
     {

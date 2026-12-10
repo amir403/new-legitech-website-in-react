@@ -37,6 +37,7 @@ export const adminRoute: RouteObject = {
           { path: 'profile', lazy: async () => ({ Component: (await admin()).account.Account }) },
           { path: 'password', lazy: async () => ({ Component: (await admin()).account.Account }) },
           { path: 'settings', lazy: async () => { const { settings } = await admin(); return { loader: settings.loader, Component: settings.SettingsPage } } },
+          { path: 'media', lazy: async () => { const { media } = await admin(); return { loader: media.loader, Component: media.MediaLibrary } } },
           { path: 'activity', lazy: async () => { const { activity } = await admin(); return { loader: activity.loader, Component: activity.ActivityPage } } },
           { path: 'enquiries', lazy: async () => { const { enquiries } = await admin(); return { loader: enquiries.loader, Component: enquiries.Enquiries } } },
           { path: 'orders', lazy: async () => { const { orders } = await admin(); return { loader: orders.loader, Component: orders.Orders } } },
