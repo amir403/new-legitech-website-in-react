@@ -29,7 +29,7 @@ export async function adminFetch<T = unknown>(method: string, path: string, body
 }
 
 export type Permissions = Partial<Record<string, 'view' | 'manage'>>
-export type Admin = { id: number; name: string; email: string; role_id: number | null; permissions: Permissions }
+export type Admin = { id: number; name: string; email: string; role_id: number | null; permissions: Permissions; two_factor: boolean }
 
 export function canAccess(user: Admin, module: string, write = false) {
   const permission = user.permissions[module]

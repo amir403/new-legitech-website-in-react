@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Enquiry;
+use App\Models\Setting;
 use App\Notifications\NewEnquiry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class EnquiryController extends Controller
 
         // The enquiry is already saved and visible in /admin, so a mail outage must not fail the request.
         try {
-            Notification::route('mail', config('mail.enquiries_to'))->notify(new NewEnquiry($enquiry));
+            Notification::route('mail', Setting::enquiryEmail())->notify(new NewEnquiry($enquiry));
         } catch (Throwable $e) {
             report($e);
         }

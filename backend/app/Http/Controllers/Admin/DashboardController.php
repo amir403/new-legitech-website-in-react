@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Enquiry;
 use App\Models\Order;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class DashboardController extends Controller
         'users' => 'users', 'roles' => 'roles',
     ];
 
-    public function index()
+    public function index(Request $request)
     {
         $stats = [];
         foreach (self::TABLES as $module => $table) {
@@ -45,7 +46,10 @@ class DashboardController extends Controller
             $orderStatuses[] = ['label' => $label, 'value' => (int) ($statusCounts[$key] ?? 0)];
         }
 
-        return compact('stats', 'activity', 'orderStatuses');
+        // Latest changes made in the admin, for users allowed to see the activity log.
+        $recent = $request->user()->hasModule('activity') ? ActivityLog::with('user:id,name')->latest('id')->limit(8)->get() : [];
+
+        return compact('stats', 'activity', 'orderStatuses', 'recent');
     }
 
     public function notifications(Request $request)
@@ -62,6 +66,9 @@ class DashboardController extends Controller
                 ]));
         }
 
-        return ['data' => $items->sortByDesc('date')->take(5)->values()];
+        // Drives the "new" badge next to Enquiries in the sidebar.
+        $unread = $request->user()->hasModule('enquiries') ? Enquiry::where('status', 'new')->count() : 0;
+
+        return ['data' => $items->sortByDesc('date')->take(5)->values(), 'unread' => $unread];
     }
 }

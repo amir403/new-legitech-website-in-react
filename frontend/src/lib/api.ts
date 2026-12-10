@@ -38,6 +38,12 @@ export type WorkConcept = {
   includes: string[]
 }
 
+/** Api\ContentController@settings: the public fields of Admin → Site settings. Empty ones are null. */
+export type SiteSettings = Partial<Record<'company_name' | 'footer_tagline' | 'contact_email' | 'phone' | 'whatsapp' | 'address' | 'linkedin_url' | 'instagram_url' | 'x_url' | 'facebook_url', string | null>>
+
+/** wa.me wants digits only, including the country code. */
+export const whatsappLink = (number: string) => 'https://wa.me/' + number.replace(/\D/g, '')
+
 /** Api\ContentController@team. photo_url is a link; without one the site shows initials. */
 export type TeamMember = { slug: string; name: string; role: string; bio: string | null; photo_url: string | null; linkedin_url: string | null }
 

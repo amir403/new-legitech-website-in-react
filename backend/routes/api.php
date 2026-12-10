@@ -14,6 +14,7 @@ Route::controller(ContentController::class)->group(function () {
     Route::get('work-concepts', 'workConcepts');
     Route::get('industries', 'industries');
     Route::get('team', 'team');
+    Route::get('settings', 'settings');
 });
 
 Route::controller(PricingController::class)->prefix('pricing')->group(function () {

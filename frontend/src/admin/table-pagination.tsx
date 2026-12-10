@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { adminFetch } from './api'
 
 const pageSizes = [5, 10, 25, 50]
@@ -40,8 +41,10 @@ export function useTablePage<T>(rows: T[]): TablePage<T> {
 export async function fetchTablePage<T>(path: string, params: URLSearchParams) {
   const { page, size } = paginationParams(params)
   const query = new URLSearchParams({ page: String(page), per_page: String(size) })
-  const status = params.get('status')
-  if (status) query.set('status', status)
+  for (const key of listFilterKeys) {
+    const value = params.get(key)
+    if (value) query.set(key, value)
+  }
 
   const result = await adminFetch<TablePage<T>>('GET', path + '?' + query)
   if (result.current_page <= result.last_page) return result
@@ -49,6 +52,64 @@ export async function fetchTablePage<T>(path: string, params: URLSearchParams) {
   // Deleting the last record on a page can move the last page back.
   query.set('page', String(result.last_page))
   return adminFetch<TablePage<T>>('GET', path + '?' + query)
+}
+
+/** URL search params that the list endpoints accept (and the CSV exports reuse). */
+const listFilterKeys = ['status', 'q', 'from', 'to'] as const
+
+/** Search box, received-date range and a CSV download of the filtered list. Filters live in the URL. */
+export function ListFilters({ exportPath, placeholder }: { exportPath: string; placeholder: string }) {
+  const id = useId()
+  const [params, setParams] = useSearchParams()
+  const exportQuery = new URLSearchParams()
+  for (const key of listFilterKeys) {
+    const value = params.get(key)
+    if (value) exportQuery.set(key, value)
+  }
+
+  function set(key: string, value: string) {
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete('page')
+      if (value) next.set(key, value)
+      else next.delete(key)
+      return next
+    }, { preventScrollReset: true })
+  }
+
+  return (
+    <form role="search" className="mb-4 flex flex-wrap items-end gap-3" onSubmit={(event) => {
+      event.preventDefault()
+      set('q', String(new FormData(event.currentTarget).get('q') ?? '').trim())
+    }}>
+      <div className="grid gap-1.5">
+        <label htmlFor={id + 'q'} className="text-xs text-muted-foreground">Search</label>
+        <div className="flex gap-2">
+          <Input id={id + 'q'} name="q" type="search" defaultValue={params.get('q') ?? ''} placeholder={placeholder} className="w-56" />
+          <Button type="submit" variant="outline">Search</Button>
+        </div>
+      </div>
+      <div className="grid gap-1.5">
+        <label htmlFor={id + 'from'} className="text-xs text-muted-foreground">From</label>
+        <Input id={id + 'from'} type="date" value={params.get('from') ?? ''} max={params.get('to') ?? undefined} onChange={(e) => set('from', e.target.value)} className="w-40" />
+      </div>
+      <div className="grid gap-1.5">
+        <label htmlFor={id + 'to'} className="text-xs text-muted-foreground">To</label>
+        <Input id={id + 'to'} type="date" value={params.get('to') ?? ''} min={params.get('from') ?? undefined} onChange={(e) => set('to', e.target.value)} className="w-40" />
+      </div>
+      {(params.get('q') || params.get('from') || params.get('to')) && (
+        <Button type="button" variant="ghost" onClick={() => setParams((current) => {
+          const next = new URLSearchParams(current)
+          for (const key of ['q', 'from', 'to', 'page']) next.delete(key)
+          return next
+        })}>Clear</Button>
+      )}
+      {/* A plain link: the browser downloads the file with the session cookie. */}
+      <Button asChild variant="outline" className="ml-auto">
+        <a href={'/api/admin' + exportPath + (exportQuery.size ? '?' + exportQuery : '')} download>Export CSV</a>
+      </Button>
+    </form>
+  )
 }
 
 export function TablePagination({ page }: { page: Omit<TablePage<unknown>, 'data'> }) {

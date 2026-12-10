@@ -11,6 +11,12 @@ export const loginRoute: RouteObject = {
   lazy: async () => { const { login } = await admin(); return { loader: login.loader, Component: login.Login } },
 }
 
+/** Signed-out pages next to /login: request a reset link, and set a password from a reset or invite link. */
+export const passwordRoutes: RouteObject[] = [
+  { path: 'forgot-password', lazy: async () => { const { passwordReset } = await admin(); return { loader: passwordReset.loader, Component: passwordReset.ForgotPassword } } },
+  { path: 'reset-password', lazy: async () => { const { passwordReset } = await admin(); return { loader: passwordReset.loader, Component: passwordReset.ResetPassword } } },
+]
+
 export const adminRoute: RouteObject = {
   path: 'admin',
   children: [
@@ -30,6 +36,8 @@ export const adminRoute: RouteObject = {
           { path: 'roles', lazy: async () => { const { access } = await admin(); return { loader: access.rolesLoader, Component: access.Roles } } },
           { path: 'profile', lazy: async () => ({ Component: (await admin()).account.Account }) },
           { path: 'password', lazy: async () => ({ Component: (await admin()).account.Account }) },
+          { path: 'settings', lazy: async () => { const { settings } = await admin(); return { loader: settings.loader, Component: settings.SettingsPage } } },
+          { path: 'activity', lazy: async () => { const { activity } = await admin(); return { loader: activity.loader, Component: activity.ActivityPage } } },
           { path: 'enquiries', lazy: async () => { const { enquiries } = await admin(); return { loader: enquiries.loader, Component: enquiries.Enquiries } } },
           { path: 'orders', lazy: async () => { const { orders } = await admin(); return { loader: orders.loader, Component: orders.Orders } } },
           { path: ':type', lazy: async () => { const { contentList } = await admin(); return { loader: contentList.loader, Component: contentList.ContentList } } },

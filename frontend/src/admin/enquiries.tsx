@@ -1,4 +1,4 @@
-import { Fragment, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useState, type FormEvent } from 'react'
 import { useLoaderData, useOutletContext, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import {
@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { get } from '@/lib/api'
-import { TablePagination, fetchTablePage } from './table-pagination'
+import { ListFilters, TablePagination, fetchTablePage } from './table-pagination'
 import { adminFetch, apiError, canAccess, type Admin } from './api'
 
 type Enquiry = { id: number; name: string; email: string; company: string | null; service: string; budget: string; timeline: string; idea: string; status: string; created_at: string }
@@ -37,9 +37,81 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return { page, options }
 }
 
+type Note = { id: number; body: string; created_at: string; user_id: number | null; user: { id: number; name: string } | null }
+
+/** Private notes on an enquiry (who called, what was agreed). Loaded when the row is opened. */
+function EnquiryNotes({ enquiry, me, write }: { enquiry: Enquiry; me: Admin; write: boolean }) {
+  const [notes, setNotes] = useState<Note[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let live = true
+    adminFetch<{ data: Note[] }>('GET', `/enquiries/${enquiry.id}/notes`).then((r) => live && setNotes(r.data), (err) => live && setError(apiError(err)))
+    return () => {
+      live = false
+    }
+  }, [enquiry.id])
+
+  async function add(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    setBusy(true)
+    setError('')
+    try {
+      const { data } = await adminFetch<{ data: Note }>('POST', `/enquiries/${enquiry.id}/notes`, { body: new FormData(form).get('body') })
+      setNotes((current) => [data, ...(current ?? [])])
+      form.reset()
+    } catch (err) {
+      setError(apiError(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove(note: Note) {
+    try {
+      await adminFetch('DELETE', `/enquiries/${enquiry.id}/notes/${note.id}`)
+      setNotes((current) => current?.filter((n) => n.id !== note.id) ?? null)
+    } catch (err) {
+      toast.error(apiError(err))
+    }
+  }
+
+  return (
+    <section className="mt-6 max-w-3xl border-t pt-4" aria-label={`Notes on the enquiry from ${enquiry.name}`}>
+      <h3 className="mb-3 text-sm font-semibold">Internal notes</h3>
+      {write && (
+        <form onSubmit={add} className="mb-4 grid gap-2">
+          <Label htmlFor={`note-${enquiry.id}`} className="sr-only">Add a note</Label>
+          <Textarea id={`note-${enquiry.id}`} name="body" rows={2} maxLength={2000} required placeholder="Add a note for the team, e.g. called on Monday, proposal sent." />
+          <Button size="sm" disabled={busy} className="justify-self-start">{busy ? 'Saving…' : 'Add note'}</Button>
+        </form>
+      )}
+      {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+      {notes === null && !error && <p className="text-sm text-muted-foreground">Loading notes…</p>}
+      {notes?.length === 0 && <p className="text-sm text-muted-foreground">No notes yet.</p>}
+      <ul className="grid gap-3">
+        {notes?.map((note) => (
+          <li key={note.id} className="rounded-lg border bg-background p-3 text-sm">
+            <p className="whitespace-pre-line">{note.body}</p>
+            <p className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>{note.user?.name ?? 'Former user'} · {new Date(note.created_at).toLocaleString()}</span>
+              {write && (note.user_id === me.id || me.role_id === 0) && (
+                <button type="button" className="underline underline-offset-2 hover:text-destructive" onClick={() => void remove(note)}>Delete</button>
+              )}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export function Enquiries() {
   const { page, options } = useLoaderData<typeof loader>()
-  const write = canAccess(useOutletContext<Admin>(), 'enquiries', true)
+  const me = useOutletContext<Admin>()
+  const write = canAccess(me, 'enquiries', true)
   const [params, setParams] = useSearchParams()
   const { revalidate } = useRevalidator()
   const [open, setOpen] = useState<number | null>(null)
@@ -115,6 +187,7 @@ export function Enquiries() {
           </SelectContent>
         </Select>
       </div>
+      <ListFilters exportPath="/enquiries/export" placeholder="Name, email, company…" />
       {write && <Button className="mb-4" disabled={saving} onClick={() => edit('new')}>Add enquiry</Button>}
       {write && editing && <form key={row?.id ?? 'new'} onSubmit={submit} className="mb-5 grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2">
         <h2 className="font-heading font-bold sm:col-span-2">{row ? 'Edit enquiry' : 'Add enquiry'}</h2>
@@ -219,6 +292,10 @@ export function Enquiries() {
                         <dd>{e.timeline}</dd>
                       </dl>
                       <p className="mt-4 max-w-3xl whitespace-pre-line">{e.idea}</p>
+                      <Button asChild variant="outline" size="sm" className="mt-4">
+                        <a href={`mailto:${e.email}?subject=${encodeURIComponent('Your enquiry to LegiTech.io')}`}>Reply by email</a>
+                      </Button>
+                      <EnquiryNotes enquiry={e} me={me} write={write} />
                     </TableCell>
                   </TableRow>
 

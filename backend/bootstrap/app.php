@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['admin.module' => RequireModule::class]);
+        // There is no named Laravel "login" route: the sign-in page is the React app's /login.
+        // Without this, an ended session (e.g. password changed elsewhere) errors with 500 instead of 401.
+        $middleware->redirectGuestsTo('/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

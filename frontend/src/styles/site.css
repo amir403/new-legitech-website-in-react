@@ -473,6 +473,22 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .contact-pricing b{color:var(--ink)}
 .contact-pricing>span:last-child{color:var(--lime-text);font-weight:800}
 .contact-pricing:hover{border-color:var(--lime-text)}
+/* Site settings on the website: WhatsApp button, footer social links and contact details, contact page direct details. */
+.whatsapp-button{position:fixed;right:20px;bottom:20px;z-index:60;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:transform .18s ease}
+.whatsapp-button:hover{transform:translateY(-3px)}
+.whatsapp-button:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.footer-social{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0 0;padding:0;list-style:none}
+.footer-social a,.footer-contact a{color:var(--soft);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.footer-social a:hover,.footer-contact a:hover{color:var(--lime-text)}
+.footer-contact{display:grid;gap:6px;margin-top:18px}
+.contact-direct{margin-top:28px;padding:22px;border:1px solid var(--line);border-radius:var(--radius)}
+.contact-direct h3{margin:0 0 14px;font-size:1.05rem}
+.contact-direct ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.contact-direct li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
+.contact-direct li>span{color:var(--muted);font-size:.9rem}
+.contact-direct a{color:var(--ink);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.contact-direct+.contact-next{margin-top:16px}
+@media (max-width:680px){.whatsapp-button{right:14px;bottom:14px;width:52px;height:52px}}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}

@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\AdminInvited;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AccessController extends Controller
@@ -17,6 +20,7 @@ class AccessController extends Controller
         'work-concepts' => 'Work concepts', 'industries' => 'Industries', 'team' => 'Team',
         'pricing-packages' => 'Packages', 'pricing-addons' => 'Add-ons', 'pricing-bundles' => 'Bundles',
         'pricing-categories' => 'Pricing categories',
+        'settings' => 'Site settings', 'activity' => 'Activity log',
     ];
 
     public function reference(string $type)
@@ -56,16 +60,25 @@ class AccessController extends Controller
             $data = $request->validate([
                 'name' => ['required', 'string', 'max:255'],
                 'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user?->id)],
-                'password' => [$user ? 'nullable' : 'required', 'string', 'min:12', 'max:72'],
+                // A new user either gets a password now, or an email invite to set their own.
+                'password' => [$user ? 'nullable' : 'required_unless:invite,true', 'nullable', 'string', 'min:12', 'max:72'],
+                'invite' => ['sometimes', 'boolean'],
                 'role_id' => ['nullable', 'integer', 'exists:roles,id'],
             ]);
             $role = isset($data['role_id']) ? Role::findOrFail($data['role_id']) : null;
             abort_unless($actor->canManageRole($role?->id, $role), 403);
-            if (empty($data['password'])) {
+            $invite = ! $user && ! empty($data['invite']) && empty($data['password']);
+            if ($invite) {
+                $data['password'] = Str::random(48);
+            } elseif (empty($data['password'])) {
                 unset($data['password']);
             }
+            unset($data['invite']);
             $user ??= new User;
             $user->fill($data)->save();
+            if ($invite) {
+                $user->notify(new AdminInvited(Password::broker('invites')->createToken($user), $actor->name));
+            }
 
             return ['data' => $user->only('id', 'name', 'email', 'role_id')];
         });

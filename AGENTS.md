@@ -15,7 +15,9 @@ The LegiTech.io marketing website is being rebuilt from a static site into a Rea
 - `backend/`: Laravel 13 with MySQL (`legitech` database on XAMPP MariaDB). No admin package: the admin is part of the React app.
   - The public JSON API is in `routes/api.php`. It is read-only, except the throttled `POST /api/enquiries` and `POST /api/checkout`, and Stripe's `POST /api/stripe/webhook`.
   - The admin API is in `routes/admin.php`, under `/api/admin` with `web` middleware (session cookie + CSRF via the `XSRF-TOKEN` cookie). There are no tokens and no Sanctum; it relies on the SPA and API sharing an origin.
-  - Create an admin login with `php artisan admin:create <email> <name>`.
+  - Admins sign in at `/login` (React; `/admin/login` redirects there). Access is per module: a role grants `view` or `manage` per module (`AccessController::MODULES`), checked by the `admin.module` middleware on every route; `users.role_id = 0` is the super admin. Every successful change is recorded by `LogAdminActivity` (field names only).
+  - Create a super admin with `php artisan admin:create <email> <name>`; others are invited from Admin → Users. `php artisan admin:reset-2fa <email>` turns off two-factor sign-in for someone who lost their phone.
+  - Site settings (enquiry email, contact details, WhatsApp, social links) are in `App\Models\Setting::FIELDS`, edited in Admin → Site settings, and reach the site through `GET /api/settings` (public fields only). Enquiry and order emails go to `Setting::enquiryEmail()`. See `ADMIN-PLAN.md` for what the admin does and what is still to build.
   - Pricing (`/api/pricing*`, `/api/admin/pricing/*`) uses API Resources and Form Requests, unlike the content endpoints. `GET /api/pricing` is cached; pricing models flush it on save/delete via `FlushesPricingCache`. Only `is_active` rows are public. See `PRICING-CHECKOUT-PLAN.md`.
   - Checkout (`POST /api/checkout`, `POST /api/stripe/webhook`) charges each cart item's `min_price` from the DB, never an amount from the browser. The cart itself is only item references in localStorage (`legitech-cart`, `frontend/src/lib/cart.ts`). Orders become paid only through the signature-verified webhook. All Stripe calls go through `App\Services\StripeCheckout`, so tests mock it.
   - Only published content is returned. Each model has a `published` scope; always use it in public endpoints.
@@ -42,7 +44,7 @@ The PHP CLI is `C:\php-8.3.35`, not XAMPP's PHP. `intl`, `zip`, `pdo_sqlite`, `s
 
 ## Verification
 
-- Backend: `cd backend && php artisan test` (feature tests in `tests/Feature/`: `ApiTest`, `AdminApiTest`, `PricingApiTest`, `CheckoutTest`).
+- Backend: `cd backend && php artisan test` (feature tests in `tests/Feature/`: `ApiTest`, `AdminApiTest`, `AdminExtrasTest`, `PortalTest`, `PricingApiTest`, `CheckoutTest`, `SitemapTest`; unit tests in `tests/Unit/`).
 - Frontend: `cd frontend && npm run build` (type-check plus build) and `npm run lint`.
 - In the browser, check desktop and mobile widths (about 1180px, 900px and 680px), light and dark themes, the mobile menu, and the console for errors. Compare public pages against `legacy-static/` (open it at http://localhost/legitech-new/legacy-static/).
 - Report which checks were performed and any behavior that could not be verified.

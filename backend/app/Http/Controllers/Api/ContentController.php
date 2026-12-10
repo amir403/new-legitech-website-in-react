@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Industry;
 use App\Models\Insight;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\TeamMember;
 use App\Models\WorkConcept;
 use Illuminate\Database\Eloquent\Model;
@@ -61,6 +62,12 @@ class ContentController extends Controller
     }
 
     /** "01".."08" labels shown on cards come from sort_order, so reordering in the admin renumbers them. */
+    /** Only the public fields; the enquiry email and other private settings stay on the server. */
+    public function settings(): JsonResponse
+    {
+        return $this->data(Setting::publicValues());
+    }
+
     public function team(): JsonResponse
     {
         return $this->data(TeamMember::published()->get(['slug', 'name', 'role', 'bio', 'photo_url', 'linkedin_url']));

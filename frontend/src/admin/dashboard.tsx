@@ -1,17 +1,19 @@
 import { ActivityIcon, ArrowUpRightIcon, BarChart3Icon, LayersIcon } from 'lucide-react'
 import { Link, useLoaderData, useOutletContext } from 'react-router'
 import { adminFetch, canAccess, type Admin } from './api'
+import { areaLabel, type Activity } from './activity'
 
 type Overview = {
   stats: { module: string; label: string; value: number }[]
   activity: { label: string; enquiries: number; orders: number }[]
   orderStatuses: { label: string; value: number }[]
+  recent: Activity[]
 }
 
 export const loader = () => adminFetch<Overview>('GET', '/dashboard')
 
 export function Dashboard() {
-  const { stats, activity, orderStatuses } = useLoaderData<typeof loader>()
+  const { stats, activity, orderStatuses, recent } = useLoaderData<typeof loader>()
   const me = useOutletContext<Admin>()
   const peak = Math.max(1, ...activity.flatMap((day) => [day.enquiries, day.orders]))
   const orderTotal = orderStatuses.reduce((sum, row) => sum + row.value, 0)
@@ -57,6 +59,26 @@ export function Dashboard() {
           </div>
         </section>
       </div>
+      {canAccess(me, 'activity') && (
+        <section className="rounded-2xl border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-heading text-lg font-bold">Recent changes</h2>
+            <Link to="/admin/activity" className="text-sm underline underline-offset-2">Full activity log</Link>
+          </div>
+          {recent.length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">Nothing has been changed yet.</p>
+          ) : (
+            <ul className="mt-4 divide-y text-sm">
+              {recent.map((a) => (
+                <li key={a.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
+                  <span><strong className="font-semibold">{a.user?.name ?? 'Former user'}</strong> {a.action} · {areaLabel(a.area)} {a.subject}</span>
+                  <span className="text-muted-foreground">{new Date(a.created_at).toLocaleString()}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { redirect, useNavigate } from 'react-router'
+import { Link, redirect, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -17,6 +17,8 @@ export function Login() {
   const navigate = useNavigate()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // After a correct password, accounts with two-factor on are asked for their authenticator code.
+  const [needsCode, setNeedsCode] = useState(false)
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -24,8 +26,14 @@ export function Login() {
     setBusy(true)
     setError('')
     try {
-      await adminFetch('POST', '/login', { email: d.get('email'), password: d.get('password'), remember: d.get('remember') === 'on' })
-      navigate('/admin')
+      if (needsCode) {
+        await adminFetch('POST', '/login/two-factor', { code: d.get('code') })
+        navigate('/admin')
+        return
+      }
+      const res = await adminFetch<{ two_factor?: boolean }>('POST', '/login', { email: d.get('email'), password: d.get('password'), remember: d.get('remember') === 'on' })
+      if (res.two_factor) setNeedsCode(true)
+      else navigate('/admin')
     } catch (err) {
       setError(apiError(err))
     } finally {
@@ -44,28 +52,46 @@ export function Login() {
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" name="email" type="email" autoComplete="username" required autoFocus />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
-              <PasswordInput id="password" name="password" autoComplete="current-password" required />
-            </div>
-            <div className="flex items-center gap-2">
-              <Checkbox id="remember" name="remember" />
-              <Label htmlFor="remember" className="font-normal">
-                Keep me signed in
-              </Label>
-            </div>
+            {needsCode ? (
+              <div className="grid gap-2">
+                <Label htmlFor="code">Authenticator code</Label>
+                <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required autoFocus />
+                <p className="text-sm text-muted-foreground">Open your authenticator app and enter the 6-digit code for LegiTech.io.</p>
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input id="email" name="email" type="email" autoComplete="username" required autoFocus />
+                </div>
+                <div className="grid gap-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Link to="/forgot-password" className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground">Forgot password?</Link>
+                  </div>
+                  <PasswordInput id="password" name="password" autoComplete="current-password" required />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Checkbox id="remember" name="remember" />
+                  <Label htmlFor="remember" className="font-normal">
+                    Keep me signed in
+                  </Label>
+                </div>
+              </>
+            )}
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
               </p>
             )}
             <Button type="submit" disabled={busy}>
-              {busy ? 'Signing in…' : 'Sign in'}
+              {busy ? 'Signing in…' : needsCode ? 'Verify and sign in' : 'Sign in'}
             </Button>
+            {needsCode && (
+              <button type="button" className="text-sm text-muted-foreground underline underline-offset-2" onClick={() => { setNeedsCode(false); setError('') }}>
+                Use a different account
+              </button>
+            )}
           </form>
         </CardContent>
       </Card>

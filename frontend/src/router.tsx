@@ -1,6 +1,7 @@
 import { createBrowserRouter, data, redirect } from 'react-router'
-import { adminRoute, loginRoute } from '@/admin/routes'
+import { adminRoute, loginRoute, passwordRoutes } from '@/admin/routes'
 import { LoadingShell, RootLayout, RouteError } from '@/layouts/root-layout'
+import { rootLoader } from '@/lib/site-settings'
 import * as about from '@/pages/about'
 import * as checkout from '@/pages/checkout'
 import * as contact from '@/pages/contact'
@@ -27,8 +28,11 @@ const noBand = { contactBand: false }
 
 export const router = createBrowserRouter([
   loginRoute,
+  ...passwordRoutes,
   adminRoute,
   {
+    id: 'root',
+    loader: rootLoader,
     Component: RootLayout,
     HydrateFallback: LoadingShell,
     errorElement: <RouteError />,

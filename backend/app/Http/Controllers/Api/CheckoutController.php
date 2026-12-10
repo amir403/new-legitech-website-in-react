@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Setting;
 use App\Notifications\OrderPaid;
 use App\Services\StripeCheckout;
 use Illuminate\Database\Eloquent\Builder;
@@ -141,7 +142,7 @@ class CheckoutController extends Controller
 
         // The payment is already recorded and visible in /admin, so a mail outage must not fail the webhook.
         try {
-            Notification::route('mail', config('mail.enquiries_to'))->notify(new OrderPaid($order, forCustomer: false));
+            Notification::route('mail', Setting::enquiryEmail())->notify(new OrderPaid($order, forCustomer: false));
             Notification::route('mail', [$order->customer_email => $order->customer_name])->notify(new OrderPaid($order, forCustomer: true));
         } catch (Throwable $e) {
             report($e);

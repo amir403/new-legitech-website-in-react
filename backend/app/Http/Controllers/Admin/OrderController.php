@@ -4,25 +4,58 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Support\Csv;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $filters = $request->validate([
-            'status' => ['nullable', Rule::in(array_keys(Order::STATUSES))],
-            'per_page' => ['sometimes', 'integer', Rule::in([5, 10, 25, 50])],
-        ]);
+        $filters = $this->filters($request);
 
         return response()->json(
-            Order::with('items')->when($request->status, fn ($q, $status) => $q->where('status', $status))->latest()->orderByDesc('id')->paginate((int) ($filters['per_page'] ?? 25)),
+            $this->query($filters)->with('items')->paginate((int) ($filters['per_page'] ?? 25)),
         );
+    }
+
+    /** For the accountant: one row per order, amounts in GBP. */
+    public function export(Request $request): StreamedResponse
+    {
+        $rows = $this->query($this->filters($request))->with('items')->lazy()->map(fn (Order $o) => [
+            $o->reference, $o->created_at->format('Y-m-d H:i'), $o->paid_at?->format('Y-m-d H:i'), Order::STATUSES[$o->status] ?? $o->status,
+            $o->source, $o->customer_name, $o->customer_email, $o->company, $o->items->pluck('name')->join('; '), $o->amount, $o->currency, $o->stripe_payment_intent,
+        ]);
+
+        return Csv::download('orders-'.now()->format('Y-m-d').'.csv', ['Reference', 'Created', 'Paid', 'Status', 'Source', 'Customer', 'Email', 'Company', 'Items', 'Amount', 'Currency', 'Stripe payment'], $rows);
+    }
+
+    private function filters(Request $request): array
+    {
+        return $request->validate([
+            'status' => ['nullable', Rule::in(array_keys(Order::STATUSES))],
+            'q' => ['nullable', 'string', 'max:100'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'per_page' => ['sometimes', 'integer', Rule::in([5, 10, 25, 50])],
+        ]);
+    }
+
+    private function query(array $filters)
+    {
+        return Order::query()
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($q) => $q
+                ->where('reference', 'like', "%{$term}%")->orWhere('customer_name', 'like', "%{$term}%")
+                ->orWhere('customer_email', 'like', "%{$term}%")->orWhere('company', 'like', "%{$term}%")))
+            ->when($filters['from'] ?? null, fn ($q, $from) => $q->whereDate('created_at', '>=', $from))
+            ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate('created_at', '<=', $to))
+            ->latest()->orderByDesc('id');
     }
 
     public function options(): array

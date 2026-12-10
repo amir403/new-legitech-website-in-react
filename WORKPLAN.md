@@ -30,7 +30,11 @@ legitech-new/
 | industries | slug, name, summary, service_slug, sort_order |
 | team_members | slug, name, role, bio, photo_url, linkedin_url, sort_order, is_published (managed in Admin → Team) |
 | enquiries | name, email, company, service, budget, timeline, idea, status (new/contacted/closed), timestamps |
-| users | admin logins (`php artisan admin:create`) |
+| users | admin logins: role_id (0 = super admin), two_factor_secret (encrypted), two_factor_confirmed_at |
+| roles | name, permissions (json: module => view/manage) |
+| settings | key, value (fields listed in `Setting::FIELDS`) |
+| enquiry_notes | enquiry_id, user_id, body |
+| activity_log | user_id, action, area, subject, fields (names only), created_at |
 | pricing_categories, packages, package_features, addons, bundles, orders, order_items | see `PRICING-CHECKOUT-PLAN.md` |
 
 ## API
@@ -41,12 +45,19 @@ GET  /api/insights            GET /api/insights/{slug}
 GET  /api/work-concepts
 GET  /api/industries
 GET  /api/team
+GET  /api/settings            public site settings only
 POST /api/enquiries           throttle 5/min per IP, returns 201
 
-# admin (session + CSRF; auth required except me/login)
-GET  /api/admin/me            POST /api/admin/login (throttle 5/min)   POST /api/admin/logout
+# admin (session + CSRF; auth required except me, login, two-factor code, forgot/reset password)
+GET  /api/admin/me            POST /api/admin/login (throttle 5/min)   POST /api/admin/login/two-factor   POST /api/admin/logout
+POST /api/admin/forgot-password   POST /api/admin/reset-password   PATCH /api/admin/profile|password
+POST|DELETE /api/admin/two-factor   POST /api/admin/two-factor/confirm
+GET  /api/admin/dashboard     GET /api/admin/notifications   GET /api/admin/activity
+GET|PUT /api/admin/settings   GET|POST|PUT|DELETE /api/admin/users|roles
 GET|POST /api/admin/{type}    GET|PUT|DELETE /api/admin/{type}/{id}   type = services|insights|work-concepts|industries|team
-GET  /api/admin/enquiries     PATCH|DELETE /api/admin/enquiries/{id}  (status only)
+GET|POST /api/admin/enquiries   PUT|PATCH|DELETE /api/admin/enquiries/{id}   GET /api/admin/enquiries/export (CSV)
+GET|POST /api/admin/enquiries/{id}/notes   DELETE /api/admin/enquiries/{id}/notes/{note}
+GET  /api/admin/orders/export (CSV)   (filters on lists: status, q, from, to, per_page)
 ```
 
 Pricing (`/api/pricing*`, `/api/admin/pricing/*`), checkout (`/api/checkout*`, `/api/stripe/webhook`) and `/api/admin/orders` are listed in `PRICING-CHECKOUT-PLAN.md`. `GET /sitemap.xml` is served by Laravel too.
@@ -55,7 +66,7 @@ Pricing (`/api/pricing*`, `/api/admin/pricing/*`), checkout (`/api/checkout*`, `
 
 1. **Scaffold** (done) — move static site to `legacy-static/`, create `frontend/` (Vite, Tailwind, shadcn init + base components) and `backend/` (Laravel, MySQL `legitech` DB).
 2. **Backend API** (done) — migrations, models, JSON resources, controllers, routes, enquiry validation + throttle + mail notification. Seeders from legacy content. Feature tests for each endpoint, especially enquiry validation and throttling.
-3. **Admin** — the admin:create command, admin API with tests, and React + shadcn admin pages (login, enquiries, CRUD for the four content types). Done.
+3. **Admin** (done, extended) — admin API and React + shadcn admin. Since then: dashboard, users and roles (Asad, PR #1), site settings, enquiry notes, search and CSV export, password reset, invites, two-factor and an activity log. Next steps (media uploads, editable page text) are in `ADMIN-PLAN.md`.
 4. **Frontend shell** (done) — the original stylesheet scoped as `site.css`, header with mobile menu, theme toggle, CTA band, footer, routes, and legacy `.html` redirects.
 5. **Frontend pages** (done) — every page, compared pixel by pixel with the original at 1440, 860 and 390px in both themes.
 6. **Contact form** (done) — shadcn Input/Select/Textarea, client validation matching server rules, POST to API, status line, show server 422 errors on fields, keep copy/download brief.

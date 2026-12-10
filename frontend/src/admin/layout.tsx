@@ -1,9 +1,9 @@
-import { BellIcon, BoxesIcon, BriefcaseIcon, ChevronDownIcon, ExternalLinkIcon, FactoryIcon, InboxIcon, KeyRoundIcon, LayersIcon, LayoutDashboardIcon, LogOutIcon, NewspaperIcon, PuzzleIcon, ReceiptIcon, ShieldCheckIcon, TagIcon, UserRoundIcon, UsersIcon, type LucideIcon } from 'lucide-react'
+import { BellIcon, HistoryIcon, SettingsIcon, BoxesIcon, BriefcaseIcon, ChevronDownIcon, ExternalLinkIcon, FactoryIcon, InboxIcon, KeyRoundIcon, LayersIcon, LayoutDashboardIcon, LogOutIcon, NewspaperIcon, PuzzleIcon, ReceiptIcon, ShieldCheckIcon, TagIcon, UserRoundIcon, UsersIcon, type LucideIcon } from 'lucide-react'
 import { DropdownMenu, Popover } from 'radix-ui'
 import { Link, NavLink, Outlet, isRouteErrorResponse, redirect, useLoaderData, useNavigate, useNavigation, useRouteError } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
@@ -16,8 +16,8 @@ type Notice = { label: string; to: string; date: string }
 export async function loader() {
   const me = await getMe()
   if (!me) throw redirect('/login')
-  const { data: notifications } = await adminFetch<{ data: Notice[] }>('GET', '/notifications')
-  return { me, notifications }
+  const { data: notifications, unread } = await adminFetch<{ data: Notice[]; unread: number }>('GET', '/notifications')
+  return { me, notifications, unread }
 }
 
 const icons: Record<string, LucideIcon> = { services: LayersIcon, insights: NewspaperIcon, 'work-concepts': BriefcaseIcon, industries: FactoryIcon, team: UsersIcon, 'pricing-packages': TagIcon, 'pricing-addons': PuzzleIcon, 'pricing-bundles': BoxesIcon, 'pricing-categories': LayersIcon }
@@ -27,6 +27,8 @@ const groups = [
     { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboardIcon },
     { key: 'users', label: 'Users', icon: UsersIcon },
     { key: 'roles', label: 'Roles & Rights', icon: ShieldCheckIcon },
+    { key: 'settings', label: 'Site settings', icon: SettingsIcon },
+    { key: 'activity', label: 'Activity log', icon: HistoryIcon },
   ] },
   { label: 'Operations', items: [
     { key: 'enquiries', label: 'Enquiries', icon: InboxIcon },
@@ -39,7 +41,7 @@ const groups = [
   })),
 ]
 
-function AdminSidebar({ me }: { me: Admin }) {
+function AdminSidebar({ me, unread }: { me: Admin; unread: number }) {
   const { setOpenMobile } = useSidebar()
   return (
     <Sidebar collapsible="icon">
@@ -58,8 +60,9 @@ function AdminSidebar({ me }: { me: Admin }) {
             <SidebarMenu>
               {visible.map(({ key, label, icon: Icon }) => <SidebarMenuItem key={key}>
                 <SidebarMenuButton asChild tooltip={label} className="transition-colors [&[aria-current=page]]:bg-sidebar-primary [&[aria-current=page]]:text-sidebar-primary-foreground">
-                  <NavLink to={'/admin/' + key} onClick={() => setOpenMobile(false)}><Icon /><span>{label}</span></NavLink>
+                  <NavLink to={'/admin/' + key} onClick={() => setOpenMobile(false)}><Icon /><span>{label}</span>{key === 'enquiries' && unread > 0 && <span className="sr-only">, {unread} new</span>}</NavLink>
                 </SidebarMenuButton>
+                {key === 'enquiries' && unread > 0 && <SidebarMenuBadge aria-hidden="true" className="rounded-full bg-primary px-1.5 text-primary-foreground">{unread > 99 ? '99+' : unread}</SidebarMenuBadge>}
               </SidebarMenuItem>)}
             </SidebarMenu>
           </SidebarGroup>
@@ -77,7 +80,7 @@ const menuItem = 'flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 te
 const popup = 'z-50 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-xl motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95'
 
 export function AdminLayout() {
-  const { me, notifications } = useLoaderData<typeof loader>()
+  const { me, notifications, unread } = useLoaderData<typeof loader>()
   const navigate = useNavigate()
   const busy = useNavigation().state !== 'idle'
   const initials = me.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('')
@@ -96,7 +99,7 @@ export function AdminLayout() {
       <SidebarProvider>
         <title>Admin | LegiTech.io</title>
         <meta name="robots" content="noindex" />
-        <AdminSidebar me={me} />
+        <AdminSidebar me={me} unread={unread} />
         <SidebarInset className="min-w-0">
           <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-3 border-b bg-background/90 px-3 backdrop-blur-sm sm:px-6">
             <div className="flex items-center gap-2"><SidebarTrigger /><span className="hidden text-sm font-medium text-muted-foreground sm:inline">Admin portal</span></div>

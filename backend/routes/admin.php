@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\AccessController;
+use App\Http\Controllers\Admin\ActivityController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Middleware\LogAdminActivity;
 use App\Http\Controllers\Admin\AddonController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BundleController;
@@ -14,11 +17,23 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('me', [AuthController::class, 'me']);
 Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('login/two-factor', [AuthController::class, 'loginCode'])->middleware('throttle:5,1');
+Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1');
+Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 
-Route::middleware(['auth', 'auth.session'])->group(function () {
+Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::patch('profile', [AuthController::class, 'profile']);
     Route::patch('password', [AuthController::class, 'password']);
+    Route::post('two-factor', [AuthController::class, 'twoFactorSetup']);
+    Route::post('two-factor/confirm', [AuthController::class, 'twoFactorConfirm'])->middleware('throttle:10,1');
+    Route::delete('two-factor', [AuthController::class, 'twoFactorDisable']);
+
+    Route::middleware('admin.module:settings')->group(function () {
+        Route::get('settings', [SettingsController::class, 'show']);
+        Route::put('settings', [SettingsController::class, 'update']);
+    });
+    Route::get('activity', [ActivityController::class, 'index'])->middleware('admin.module:activity');
     Route::get('dashboard', [DashboardController::class, 'index']);
     Route::get('notifications', [DashboardController::class, 'notifications']);
     Route::get('reference/{type}', [AccessController::class, 'reference'])->whereIn('type', ['services', 'industries', 'pricing-bundles', 'pricing-addons', 'pricing-packages'])->middleware('admin.module');
@@ -37,11 +52,16 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::middleware('admin.module:enquiries')->group(function () {
         Route::post('enquiries', [EnquiryController::class, 'store']);
         Route::get('enquiries', [EnquiryController::class, 'index']);
+        Route::get('enquiries/export', [EnquiryController::class, 'export']);
+        Route::get('enquiries/{enquiry}/notes', [EnquiryController::class, 'notes']);
+        Route::post('enquiries/{enquiry}/notes', [EnquiryController::class, 'addNote']);
+        Route::delete('enquiries/{enquiry}/notes/{note}', [EnquiryController::class, 'deleteNote']);
         Route::match(['put', 'patch'], 'enquiries/{enquiry}', [EnquiryController::class, 'update']);
         Route::delete('enquiries/{enquiry}', [EnquiryController::class, 'destroy']);
     });
     Route::middleware('admin.module:orders')->group(function () {
         Route::get('orders', [OrderController::class, 'index']);
+        Route::get('orders/export', [OrderController::class, 'export']);
         Route::get('order-options', [OrderController::class, 'options']);
         Route::post('orders', [OrderController::class, 'store']);
         Route::put('orders/{order}', [OrderController::class, 'update']);

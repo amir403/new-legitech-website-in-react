@@ -75,11 +75,12 @@ export function Users() {
   const editor = useRecordEditor<User>('/users')
   const write = canAccess(me, 'users', true)
   const row = editor.editing === 'new' ? null : editor.editing
+  const [invite, setInvite] = useState(true)
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    void editor.save({ ...Object.fromEntries(form), role_id: form.get('role_id') ? Number(form.get('role_id')) : null })
+    void editor.save({ ...Object.fromEntries(form), role_id: form.get('role_id') ? Number(form.get('role_id')) : null, ...(row ? {} : { invite }) })
   }
 
   return <div className="space-y-5">
@@ -89,7 +90,11 @@ export function Users() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-2"><Label htmlFor="user-name">Name</Label><Input id="user-name" name="name" defaultValue={row?.name} required /></div>
         <div className="grid gap-2"><Label htmlFor="user-email">Email</Label><Input id="user-email" name="email" type="email" defaultValue={row?.email} required /></div>
-        <div className="grid gap-2"><Label htmlFor="user-password">{row ? 'New password (optional)' : 'Password'}</Label><PasswordInput id="user-password" name="password" autoComplete="new-password" minLength={12} required={!row} /></div>
+        {!row && <label className="flex items-start gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" checked={invite} onChange={(e) => setInvite(e.target.checked)} className="mt-0.5 size-4 accent-primary" />
+          <span>Email them an invite to set their own password <span className="text-muted-foreground">(the link works for 3 days)</span></span>
+        </label>}
+        {(row || !invite) && <div className="grid gap-2"><Label htmlFor="user-password">{row ? 'New password (optional)' : 'Password'}</Label><PasswordInput id="user-password" name="password" autoComplete="new-password" minLength={12} required={!row} /></div>}
         <div className="grid gap-2"><Label htmlFor="user-role">Role</Label><select id="user-role" name="role_id" className={selectStyle} defaultValue={row?.role_id ?? ''}><option value="">Dashboard only</option>{roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></div>
       </div>
       {editor.error && <p role="alert" className="text-sm text-destructive">{editor.error}</p>}

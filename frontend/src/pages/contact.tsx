@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { get, postEnquiry, ValidationError, type Enquiry } from '@/lib/api'
+import { get, postEnquiry, ValidationError, whatsappLink, type Enquiry } from '@/lib/api'
+import { useSiteSettings } from '@/lib/site-settings'
 
 type Options = { services: string[]; budgets: string[]; timelines: string[] }
 
@@ -79,6 +80,7 @@ function SelectField({ id, label, options, error, required, defaultValue, placeh
 
 export default function Contact() {
   const options = useLoaderData<typeof loader>()
+  const site = useSiteSettings()
   // Pricing "Get started" links pre-fill the service and the start of the brief.
   const [params] = useSearchParams()
   const presetService = options.services.find((s) => s === params.get('service'))
@@ -220,6 +222,16 @@ export default function Contact() {
         </form>
         {/* After the form on phones; beside it (under the intro) on wide screens. */}
         <div className="contact-extras">
+            {(site.contact_email || site.phone || site.whatsapp) && (
+              <div className="contact-direct">
+                <h3>Prefer to talk directly?</h3>
+                <ul>
+                  {site.contact_email && <li><span>Email</span><a href={`mailto:${site.contact_email}`}>{site.contact_email}</a></li>}
+                  {site.phone && <li><span>Phone</span><a href={`tel:${site.phone.replace(/[^\d+]/g, '')}`}>{site.phone}</a></li>}
+                  {site.whatsapp && <li><span>WhatsApp</span><a href={whatsappLink(site.whatsapp)} target="_blank" rel="noreferrer">{site.whatsapp} <span className="sr-only">(opens in a new tab)</span></a></li>}
+                </ul>
+              </div>
+            )}
             <div className="contact-next">
               <h3>What happens next</h3>
               <ol>

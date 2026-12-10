@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { gbp } from '@/lib/api'
-import { TablePagination, fetchTablePage } from './table-pagination'
+import { ListFilters, TablePagination, fetchTablePage } from './table-pagination'
 import { adminFetch, apiError, canAccess, getMe, type Admin } from './api'
 
 type Order = {
@@ -27,6 +27,7 @@ type Order = {
   stripe_payment_intent: string | null
   paid_at: string | null
   created_at: string
+  updated_at: string
 }
 type OrderOption = { id: number; type: string; name: string; min_price: string }
 
@@ -126,6 +127,7 @@ export function Orders() {
           </SelectContent>
         </Select>
       </div>
+      <ListFilters exportPath="/orders/export" placeholder="Reference, customer…" />
       {write && <Button className="mb-4" disabled={pending} onClick={() => edit('new')}>Add manual order</Button>}
       {write && editing && <form key={row?.id ?? 'new'} onSubmit={submit} className="mb-5 grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2">
         <h2 className="font-heading font-bold sm:col-span-2">{row ? 'Edit manual order' : 'Add manual order'}</h2>
@@ -205,11 +207,23 @@ export function Orders() {
                         </dd>
                         <dt className="text-muted-foreground">Company</dt>
                         <dd>{o.company || 'Not provided'}</dd>
-                        <dt className="text-muted-foreground">Paid at</dt>
-                        <dd>{o.paid_at ? new Date(o.paid_at).toLocaleString() : 'Not paid'}</dd>
+                        <dt className="text-muted-foreground">Source</dt>
+                        <dd>{o.source === 'manual' ? 'Added in the admin' : 'Online checkout (Stripe)'}</dd>
                         <dt className="text-muted-foreground">Stripe payment</dt>
-                        <dd className="font-mono">{o.stripe_payment_intent ?? '—'}</dd>
+                        <dd>
+                          {o.stripe_payment_intent ? (
+                            <a className="font-mono underline underline-offset-2" href={`https://dashboard.stripe.com/payments/${encodeURIComponent(o.stripe_payment_intent)}`} target="_blank" rel="noreferrer">
+                              {o.stripe_payment_intent} ↗<span className="sr-only"> (opens Stripe in a new tab)</span>
+                            </a>
+                          ) : '—'}
+                        </dd>
                       </dl>
+                      <ol className="mt-4 grid max-w-xl gap-2 border-l pl-4 text-sm" aria-label="Order timeline">
+                        <li><span className="text-muted-foreground">{new Date(o.created_at).toLocaleString()}</span> · Order created</li>
+                        {o.paid_at && <li><span className="text-muted-foreground">{new Date(o.paid_at).toLocaleString()}</span> · Payment received</li>}
+                        {['failed', 'expired', 'refunded'].includes(o.status) && <li><span className="text-muted-foreground">{new Date(o.updated_at).toLocaleString()}</span> · {STATUSES[o.status]}</li>}
+                      </ol>
+                      {o.status === 'paid' && o.stripe_payment_intent && <p className="mt-3 text-sm text-muted-foreground">Refunds are made in Stripe; the order is marked as refunded here automatically.</p>}
                       {o.notes && <p className="mt-4 max-w-3xl whitespace-pre-line">{o.notes}</p>}
                     </TableCell>
                   </TableRow>
