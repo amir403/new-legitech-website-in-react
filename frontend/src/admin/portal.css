@@ -1,0 +1,16 @@
+.portal-hero,
+.portal-login {
+  background:
+    radial-gradient(ellipse at 88% 10%, color-mix(in srgb, var(--primary) 25%, transparent), transparent 62%),
+    var(--background);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portal-main > * {
+    animation: portal-enter 240ms ease-out both;
+  }
+  @keyframes portal-enter {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

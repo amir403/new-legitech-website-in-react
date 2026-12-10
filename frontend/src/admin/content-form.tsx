@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLoaderData, useNavigate, type LoaderFunctionArgs } from 'react-router'
+import { Link, useLoaderData, useNavigate, useOutletContext, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -10,8 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { tileIcons } from '@/lib/tile-icons'
-import { AdminValidationError, adminFetch } from './api'
-import { get, type Pricing } from '@/lib/api'
+import { AdminValidationError, adminFetch, apiError, canAccess, getMe, type Admin } from './api'
+
 import { apiPath, findType, type Field } from './content-types'
 import type { Row } from './content-list'
 
@@ -19,16 +19,19 @@ export async function loader({ params }: LoaderFunctionArgs) {
   const type = findType(params.type)
   if (!type) throw new Response(null, { status: 404 })
   const needs = (...kinds: Field['kind'][]) => type.fields.some((f) => kinds.includes(f.kind))
-  const options = (path: string) => adminFetch<{ data: Row[] }>('GET', path).then((r) => r.data.map((o) => ({ id: o.id, name: String(o.name) })))
-  const [row, services, categories, packages, addons] = await Promise.all([
+  const me = await getMe()
+  if (!me) throw new Response(null, { status: 302, headers: { Location: '/login' } })
+  if (!canAccess(me, type.key, !params.id)) throw new Response(null, { status: 403 })
+  type Option = { id: number; name: string }
+  const references = needs('category', 'package', 'addons', 'service', 'services')
+    ? adminFetch<{ categories?: Option[]; packages?: Option[]; addons?: Option[]; services?: { slug: string; name: string }[] }>('GET', '/reference/' + type.key)
+    : null
+  const [row, options] = await Promise.all([
     params.id ? adminFetch<{ data: Row }>('GET', `${apiPath(type)}/${params.id}`).then((r) => r.data) : null,
-    needs('service', 'services') ? adminFetch<{ data: Row[] }>('GET', '/services').then((r) => r.data.map((s) => ({ slug: s.slug, name: String(s.name) }))) : [],
-    // Categories have no admin endpoint; the public pricing response lists them all.
-    needs('category') ? get<Pricing>('/pricing').then((p) => p.categories.map((c) => ({ id: c.id, name: c.name }))) : [],
-    needs('package') ? options('/pricing/packages') : [],
-    needs('addons') ? options('/pricing/addons') : [],
+
+    references,
   ])
-  return { typeKey: type.key, row, services, categories, packages, addons }
+  return { typeKey: type.key, row, services: options?.services ?? [], categories: options?.categories ?? [], packages: options?.packages ?? [], addons: options?.addons ?? [] }
 }
 
 type Values = Record<string, unknown>
@@ -45,6 +48,7 @@ export function ContentForm() {
   const { typeKey, row, services, categories, packages, addons } = useLoaderData<typeof loader>()
   const type = findType(typeKey)!
   const navigate = useNavigate()
+  const write = canAccess(useOutletContext<Admin>(), type.key, true)
   const [values, setValues] = useState<Values>(() => (row ? { ...type.empty, ...row } : type.slug === false ? { ...type.empty } : { slug: '', ...type.empty }))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -52,6 +56,7 @@ export function ContentForm() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
+    if (!write) return
     setSaving(true)
     setErrors({})
     try {
@@ -68,7 +73,7 @@ export function ContentForm() {
         setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0]])))
         toast.error('Please fix the highlighted fields.')
       } else {
-        toast.error(err instanceof Error ? err.message : 'Save failed.')
+        toast.error(apiError(err))
       }
     } finally {
       setSaving(false)
@@ -291,7 +296,7 @@ export function ContentForm() {
   return (
     <form onSubmit={onSubmit} className="grid max-w-3xl gap-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">{row ? `Edit ${type.singular}` : `New ${type.singular}`}</h1>
+        <h1 className="text-2xl font-bold">{row ? (write ? `Edit ${type.singular}` : `View ${type.singular}`) : `New ${type.singular}`}</h1>
         <Button asChild variant="ghost">
           <Link to={`/admin/${type.key}`}>← Back</Link>
         </Button>
@@ -312,23 +317,25 @@ export function ContentForm() {
           {errors.slug && <p className="text-sm text-destructive">{errors.slug}</p>}
         </div>
       )}
-      {type.fields.map((f) => (
-        <div key={f.name} className="grid gap-2">
-          <Label htmlFor={`f-${f.name}`}>
-            {f.label}
-            {'optional' in f && f.optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
-          </Label>
-          {input(f)}
-          {'help' in f && f.help && <p className="text-sm text-muted-foreground">{f.help}</p>}
-          {errorFor(f.name) && <p className="text-sm text-destructive">{errorFor(f.name)}</p>}
-        </div>
-      ))}
+      <fieldset disabled={!write} className="grid gap-6">
+        {type.fields.map((f) => (
+          <div key={f.name} className="grid gap-2">
+            <Label htmlFor={`f-${f.name}`}>
+              {f.label}
+              {'optional' in f && f.optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
+            </Label>
+            {input(f)}
+            {'help' in f && f.help && <p className="text-sm text-muted-foreground">{f.help}</p>}
+            {errorFor(f.name) && <p className="text-sm text-destructive">{errorFor(f.name)}</p>}
+          </div>
+        ))}
+      </fieldset>
       <div className="flex gap-3">
-        <Button type="submit" disabled={saving}>
+        {write && <Button type="submit" disabled={saving}>
           {saving ? 'Saving…' : row ? 'Save changes' : `Create ${type.singular}`}
-        </Button>
+        </Button>}
         <Button asChild variant="outline">
-          <Link to={`/admin/${type.key}`}>Cancel</Link>
+          <Link to={`/admin/${type.key}`}>{write ? 'Cancel' : 'Back to list'}</Link>
         </Button>
       </div>
     </form>

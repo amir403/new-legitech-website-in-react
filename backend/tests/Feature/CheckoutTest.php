@@ -202,7 +202,7 @@ class CheckoutTest extends TestCase
         $this->pendingOrder();
 
         $this->getJson('/api/admin/orders')->assertUnauthorized();
-        $this->actingAs(User::factory()->create())->getJson('/api/admin/orders?status=pending')
+        $this->actingAs(User::factory()->create(['role_id' => 0]))->getJson('/api/admin/orders?status=pending')
             ->assertOk()
             ->assertJsonPath('total', 1)
             ->assertJsonPath('data.0.customer_email', 'ada@example.com');

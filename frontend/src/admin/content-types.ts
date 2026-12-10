@@ -130,6 +130,21 @@ export const contentTypes: ContentType[] = [
     empty: { name: '', role: '', bio: null, photo_url: null, linkedin_url: null, sort_order: 0, is_published: true },
   },
   {
+    key: 'pricing-categories',
+    api: '/pricing/categories',
+    label: 'Pricing categories',
+    singular: 'category',
+    title: 'name',
+    slug: false,
+    group: 'pricing',
+    fields: [
+      { name: 'name', label: 'Name', kind: 'text' },
+      { name: 'slug', label: 'Slug', kind: 'text' },
+      { name: 'sort_order', label: 'Order', kind: 'number' },
+    ],
+    empty: { name: '', slug: '', sort_order: 0 },
+  },
+  {
     key: 'pricing-packages',
     api: '/pricing/packages',
     label: 'Packages',

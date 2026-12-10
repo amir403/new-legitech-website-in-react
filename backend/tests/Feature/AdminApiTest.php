@@ -18,7 +18,7 @@ class AdminApiTest extends TestCase
 
     private function admin(): static
     {
-        return $this->actingAs(User::factory()->create());
+        return $this->actingAs(User::factory()->create(['role_id' => 0]));
     }
 
     private function serviceData(array $overrides = []): array
@@ -157,6 +157,6 @@ class AdminApiTest extends TestCase
 
     public function test_unknown_type_is_404(): void
     {
-        $this->admin()->getJson('/api/admin/users')->assertNotFound();
+        $this->admin()->getJson('/api/admin/unknown-content')->assertNotFound();
     }
 }

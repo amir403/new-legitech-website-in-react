@@ -1,5 +1,5 @@
 import { createBrowserRouter, data, redirect } from 'react-router'
-import { adminRoute } from '@/admin/routes'
+import { adminRoute, loginRoute } from '@/admin/routes'
 import { LoadingShell, RootLayout, RouteError } from '@/layouts/root-layout'
 import * as about from '@/pages/about'
 import * as checkout from '@/pages/checkout'
@@ -26,6 +26,7 @@ const legacyRedirects = [
 const noBand = { contactBand: false }
 
 export const router = createBrowserRouter([
+  loginRoute,
   adminRoute,
   {
     Component: RootLayout,

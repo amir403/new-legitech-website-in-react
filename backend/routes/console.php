@@ -20,6 +20,6 @@ Artisan::command('admin:create {email} {name}', function (string $email, string 
 
         return 1;
     }
-    User::create(['name' => $name, 'email' => $email, 'password' => $password]);
-    $this->info("Admin {$email} created. Sign in at /admin.");
+    User::create(['name' => $name, 'email' => $email, 'password' => $password, 'role_id' => 0]);
+    $this->info("Admin {$email} created. Sign in at /login.");
 })->purpose('Create an admin login for the React admin panel');

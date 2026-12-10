@@ -6,14 +6,46 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/** Session (cookie) login for the React admin, which is served from the same origin as the API. */
+/** Session login for the React admin, served from the same origin as the API. */
 class AuthController extends Controller
 {
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['data' => $request->user()?->only('id', 'name', 'email')]);
+        $user = $request->user();
+
+        return response()->json(['data' => $user ? [
+            ...$user->only('id', 'name', 'email', 'role_id'),
+            'permissions' => (object) ($user->role?->permissions ?? []),
+        ] : null]);
+    }
+
+    public function profile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'current_password' => ['required', 'current_password'],
+        ]);
+        $user->update(['name' => $data['name'], 'email' => $data['email']]);
+
+        return $this->me($request);
+    }
+
+    public function password(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:12', 'max:72', 'confirmed'],
+        ]);
+
+        $request->user()->forceFill(['password' => $data['password'], 'remember_token' => null])->save();
+        $request->session()->regenerate(true);
+
+        return response()->json(null, 204);
     }
 
     public function login(Request $request): JsonResponse

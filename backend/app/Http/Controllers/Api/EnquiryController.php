@@ -8,7 +8,6 @@ use App\Notifications\NewEnquiry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Validation\Rule;
 use Throwable;
 
 class EnquiryController extends Controller
@@ -24,14 +23,7 @@ class EnquiryController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:254'],
-            'company' => ['nullable', 'string', 'max:160'],
-            'service' => ['required', Rule::in(Enquiry::serviceOptions())],
-            'budget' => ['required', Rule::in(Enquiry::BUDGETS)],
-            'timeline' => ['required', Rule::in(Enquiry::TIMELINES)],
-            'idea' => ['required', 'string', 'min:10', 'max:5000'],
+        $data = $request->validate([...Enquiry::submissionRules(),
             // Honeypot: hidden in the form, so only bots fill it in.
             'website' => ['prohibited'],
         ]);

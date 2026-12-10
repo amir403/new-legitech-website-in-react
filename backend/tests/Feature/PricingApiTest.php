@@ -20,7 +20,7 @@ class PricingApiTest extends TestCase
 
     private function admin(): static
     {
-        return $this->actingAs(User::factory()->create());
+        return $this->actingAs(User::factory()->create(['role_id' => 0]));
     }
 
     private function packageData(array $overrides = []): array
