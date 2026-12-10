@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<circle cx="80" cy="76" r="22" class="a"/>
-<path d="M80 44v8M80 100v8M48 76h8M104 76h8M57 53l6 6M97 93l6 6M57 99l6-6M97 59l6-6" class="a"/>
-<circle cx="80" cy="76" r="7"/>
-<path d="M126 50a50 50 0 0 1 50 26M176 76l2-12M176 76l-12-2" opacity=".6"/>
-<path d="M176 102a50 50 0 0 1-50 0M126 102l12-2M126 102l4 11" opacity=".6"/>
-<circle cx="190" cy="86" r="18"/><path d="M182 86l6 6 10-12" class="a"/>
+<rect x="20" y="54" width="52" height="44" rx="8" class="s"/>
+<path d="M28 64l18 14 18-14" opacity=".8"/>
+<path d="M76 76h10" class="a" stroke-dasharray="2 5"/><path d="M84 71l5 5-5 5" class="a"/>
+<path d="M140 76h7M100 76h-7M120 96v7M120 56v-7M134.1 90.1l5 5M105.9 90.1l-5 5M105.9 61.9l-5-5M134.1 61.9l5-5" class="a" stroke-width="5"/>
+<circle cx="120" cy="76" r="20" class="a s"/><circle cx="120" cy="76" r="7"/>
+<path d="M152 76h10" class="a" stroke-dasharray="2 5"/><path d="M160 71l5 5-5 5" class="a"/>
+<rect x="170" y="54" width="50" height="44" rx="8" class="s"/>
+<circle cx="195" cy="76" r="12" class="a"/><path d="M189 76l4 4 8-9" class="a"/>
+<path d="M46 112c22 18 126 18 148 0" stroke-dasharray="3 6" opacity=".35"/><path d="M188 108l6 4-6 5" opacity=".35"/>
 </svg>

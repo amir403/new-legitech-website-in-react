@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<rect x="24" y="20" width="192" height="112" rx="12"/>
-<path d="M24 42h192"/>
-<circle cx="38" cy="31" r="3" class="af" stroke="none"/><circle cx="50" cy="31" r="3" fill="currentColor" stroke="none" opacity=".4"/>
-<path d="M44 64h88M44 78h64" opacity=".6"/>
-<rect x="44" y="94" width="70" height="20" rx="10" class="af" stroke="none"/>
-<path d="M122 102l6 22 6-8 9 9 5-5-9-9 8-6z"/>
-<rect x="152" y="58" width="48" height="56" rx="6" class="s"/>
+<rect x="22" y="18" width="196" height="114" rx="12" class="s"/>
+<path d="M22 38h196" opacity=".5"/>
+<circle cx="34" cy="28" r="3" class="af" stroke="none"/><circle cx="45" cy="28" r="3" fill="currentColor" stroke="none" opacity=".35"/><circle cx="56" cy="28" r="3" fill="currentColor" stroke="none" opacity=".35"/>
+<path d="M40 58h82M40 70h58" stroke-width="4"/><path d="M40 84h70" opacity=".5"/>
+<rect x="40" y="96" width="62" height="16" rx="8" class="af" stroke="none"/>
+<path d="M96 104l6 22 6-8 9 9 5-5-9-9 8-6z" class="s"/>
+<rect x="142" y="50" width="60" height="64" rx="8"/>
+<path d="M156 102v-8M168 102v-16M180 102v-24M192 102v-34" class="a" stroke-width="6"/>
 </svg>

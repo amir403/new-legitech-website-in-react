@@ -1,8 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<rect x="30" y="22" width="92" height="110" rx="8"/>
-<path d="M44 44l5 5 9-10M44 70l5 5 9-10M44 96l5 5 9-10" class="a"/>
-<path d="M68 46h40M68 72h40M68 98h28" opacity=".6"/>
-<path d="M170 104c-6-20 0-44 22-58 14 18 14 42 2 60z"/>
-<circle cx="186" cy="70" r="7" class="a"/>
-<path d="M174 116l-4 14M184 118v12" class="a"/>
+<rect x="26" y="20" width="98" height="112" rx="10" class="s"/>
+<rect x="38" y="34" width="14" height="14" rx="4" class="a"/><path d="M41 41l3 3 6-6" class="a"/>
+<rect x="38" y="58" width="14" height="14" rx="4" class="a"/><path d="M41 65l3 3 6-6" class="a"/>
+<rect x="38" y="82" width="14" height="14" rx="4" class="a"/><path d="M41 89l3 3 6-6" class="a"/>
+<rect x="38" y="106" width="14" height="14" rx="4" opacity=".5"/>
+<path d="M62 41h48M62 65h40M62 89h44M62 113h32" opacity=".55"/>
+<path d="M180 22c14 12 20 32 16 58h-32c-4-26 2-46 16-58z" class="s"/>
+<circle cx="180" cy="52" r="7" class="a"/>
+<path d="M164 66l-12 18h14M196 66l12 18h-14"/>
+<path d="M172 80v8h16v-8"/>
+<path d="M173 92c2 10 5 16 7 22 2-6 5-12 7-22" class="a"/>
+<circle cx="164" cy="124" r="4" opacity=".3"/><circle cx="196" cy="126" r="5" opacity=".3"/><circle cx="180" cy="134" r="3" opacity=".3"/>
 </svg>
