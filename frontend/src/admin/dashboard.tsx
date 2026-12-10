@@ -1,4 +1,4 @@
-import { ActivityIcon, ArrowUpRightIcon, BarChart3Icon, LayersIcon } from 'lucide-react'
+import { ActivityIcon, ArrowUpRightIcon, BanknoteIcon, BarChart3Icon, EyeOffIcon, ImageIcon, InboxIcon, LayersIcon, PenLineIcon, SettingsIcon, TagIcon } from 'lucide-react'
 import { Link, useLoaderData, useOutletContext } from 'react-router'
 import { adminFetch, canAccess, type Admin } from './api'
 import { areaLabel, type Activity } from './activity'
@@ -8,12 +8,27 @@ type Overview = {
   activity: { label: string; enquiries: number; orders: number }[]
   orderStatuses: { label: string; value: number }[]
   recent: Activity[]
+  /** Paid orders only; null without access to orders. */
+  revenue: { month: number; total: number; orders: number } | null
+  drafts: { module: string; label: string; value: number; note: 'hidden' | 'drafts' | 'scheduled' }[]
 }
+
+const gbp = (n: number) => '£' + n.toLocaleString('en-GB', { maximumFractionDigits: 0 })
+
+/** Shortcuts to the jobs done most often, shown when the user may do them. */
+const quick = [
+  { module: 'insights', to: '/admin/insights/new', label: 'Write an insight', icon: PenLineIcon },
+  { module: 'services', to: '/admin/services', label: 'Edit services', icon: LayersIcon },
+  { module: 'pricing-packages', to: '/admin/pricing-packages', label: 'Edit pricing', icon: TagIcon },
+  { module: 'enquiries', to: '/admin/enquiries', label: 'Reply to enquiries', icon: InboxIcon },
+  { module: 'media', to: '/admin/media', label: 'Upload images', icon: ImageIcon },
+  { module: 'settings', to: '/admin/settings', label: 'Site settings', icon: SettingsIcon },
+]
 
 export const loader = () => adminFetch<Overview>('GET', '/dashboard')
 
 export function Dashboard() {
-  const { stats, activity, orderStatuses, recent } = useLoaderData<typeof loader>()
+  const { stats, activity, orderStatuses, recent, revenue, drafts } = useLoaderData<typeof loader>()
   const me = useOutletContext<Admin>()
   const peak = Math.max(1, ...activity.flatMap((day) => [day.enquiries, day.orders]))
   const orderTotal = orderStatuses.reduce((sum, row) => sum + row.value, 0)
@@ -25,6 +40,50 @@ export function Dashboard() {
         <p className="mt-3 text-muted-foreground">Welcome, {me.name}. Here’s what’s happening across your website.</p>
         <ActivityIcon aria-hidden="true" className="pointer-events-none absolute right-8 top-1/2 hidden size-28 -translate-y-1/2 text-[#6b8500]/20 sm:block dark:text-primary/20" />
       </section>
+      {quick.some((q) => canAccess(me, q.module, q.to.endsWith('/new'))) && (
+        <nav aria-label="Quick actions" className="flex flex-wrap gap-2">
+          {quick.filter((q) => canAccess(me, q.module, q.to.endsWith('/new'))).map(({ to, label, icon: Icon }) => (
+            <Link key={to} to={to} className="inline-flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm font-medium shadow-sm hover:border-ring">
+              <Icon className="size-4" aria-hidden="true" /> {label}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {(revenue || drafts.length > 0) && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {revenue && (
+            <section className="rounded-2xl border bg-card p-5 shadow-sm">
+              <h2 className="flex items-center gap-2 font-heading text-lg font-bold"><BanknoteIcon className="size-5" aria-hidden="true" /> Revenue</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Paid orders. Refunds are not counted.</p>
+              <dl className="mt-4 grid grid-cols-3 gap-3">
+                {[['This month', gbp(revenue.month)], ['All time', gbp(revenue.total)], ['Paid orders', revenue.orders.toLocaleString()]].map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-sm text-muted-foreground">{k}</dt>
+                    <dd className="mt-1 font-heading text-2xl font-bold tabular-nums">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          <section className="rounded-2xl border bg-card p-5 shadow-sm">
+            <h2 className="flex items-center gap-2 font-heading text-lg font-bold"><EyeOffIcon className="size-5" aria-hidden="true" /> Not on the site yet</h2>
+            {drafts.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">Everything is published.</p>
+            ) : (
+              <ul className="mt-3 divide-y text-sm">
+                {drafts.map((d) => (
+                  <li key={d.module + d.note}>
+                    <Link to={'/admin/' + d.module} className="flex justify-between gap-3 py-2.5 hover:underline">
+                      <span>{d.label} <span className="text-muted-foreground">· {d.note}</span></span>
+                      <strong className="tabular-nums">{d.value}</strong>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
         {stats.map(({ module, label, value }) => {
           const card = <><span className="flex justify-between gap-2 text-sm text-muted-foreground">{label}{canAccess(me, module) && <ArrowUpRightIcon className="size-4 shrink-0" />}</span><strong className="mt-2 block font-heading text-2xl tabular-nums">{value.toLocaleString()}</strong></>

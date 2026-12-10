@@ -98,6 +98,8 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
         ->group(function () {
             Route::get('{type}', 'index');
             Route::post('{type}', 'store');
+            Route::post('{type}/reorder', 'reorder');
+            Route::get('preview/{type}/{slug}', 'preview')->whereIn('type', ['services', 'insights']);
             Route::get('{type}/{id}', 'show');
             Route::put('{type}/{id}', 'update');
             Route::delete('{type}/{id}', 'destroy');

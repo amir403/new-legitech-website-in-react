@@ -3,9 +3,9 @@
  * and for the pricing types the Form Requests in backend/app/Http/Requests/Admin/.
  */
 export type Field =
-  | { name: string; label: string; kind: 'text' | 'textarea' | 'number' | 'switch' | 'datetime' | 'money'; help?: string; optional?: boolean }
+  | { name: string; label: string; kind: 'text' | 'textarea' | 'number' | 'switch' | 'datetime' | 'money'; help?: string; optional?: boolean; max?: number; rich?: true }
   | { name: string; label: string; kind: 'list'; help?: string } // string[] edited one item per line
-  | { name: string; label: string; kind: 'sections'; item?: string; icons?: true; help?: string } // {heading, body, icon?}[]
+  | { name: string; label: string; kind: 'sections'; item?: string; icons?: true; rich?: true; help?: string } // {heading, body, icon?}[]
   | { name: 'features'; label: string; kind: 'features'; help?: string } // {label, value}[]
   | { name: string; label: string; kind: 'service' | 'services'; help?: string } // one / many service slugs
   | { name: string; label: string; kind: 'select'; options: { value: string; label: string }[]; help?: string }
@@ -45,6 +45,13 @@ const active: Field[] = [
   { name: 'is_active', label: 'Shown on the pricing page', kind: 'switch' },
 ]
 
+
+/** Must match $seo in Admin/ContentController.php. Empty = the page's name and summary are used. */
+const seo: Field[] = [
+  { name: 'seo_title', label: 'Search title', kind: 'text', optional: true, max: 70, help: 'Shown as the link in Google. Empty = the name followed by “| LegiTech.io”.' },
+  { name: 'seo_description', label: 'Search description', kind: 'textarea', optional: true, max: 170, help: 'The line under the link in Google. Empty = the summary.' },
+]
+
 const publish: Field[] = [
   { name: 'sort_order', label: 'Order', kind: 'number', help: 'Lower numbers show first. On services this is also the card number.' },
   { name: 'is_published', label: 'Published', kind: 'switch' },
@@ -62,13 +69,14 @@ export const contentTypes: ContentType[] = [
       { name: 'summary', label: 'Summary', kind: 'textarea', help: 'Shown on cards and under the page title.' },
       { name: 'hero_title', label: 'Page title', kind: 'text' },
       { name: 'heading', label: 'Intro heading', kind: 'textarea', help: 'Line breaks are kept.' },
-      { name: 'body', label: 'Intro text', kind: 'textarea' },
+      { name: 'body', label: 'Intro text', kind: 'textarea', rich: true },
       { name: 'features', label: 'What we can build', kind: 'sections', item: 'Tile', icons: true, help: 'A short title, a sentence or two and an icon for each.' },
       { name: 'deliverables', label: 'What to expect', kind: 'sections', item: 'Tile', icons: true, help: 'A short title, a sentence or two and an icon for each.' },
       { name: 'related_slugs', label: 'Keep exploring', kind: 'services', help: 'Up to 4 related services.' },
+      ...seo,
       ...publish,
     ],
-    empty: { icon: '', name: '', summary: '', hero_title: '', heading: '', body: '', features: [{ heading: '', body: '' }], deliverables: [{ heading: '', body: '' }], related_slugs: [], sort_order: 0, is_published: false },
+    empty: { icon: '', name: '', summary: '', hero_title: '', heading: '', body: '', features: [{ heading: '', body: '' }], deliverables: [{ heading: '', body: '' }], related_slugs: [], seo_title: null, seo_description: null, sort_order: 0, is_published: false },
   },
   {
     key: 'insights',
@@ -82,10 +90,11 @@ export const contentTypes: ContentType[] = [
       { name: 'intro', label: 'Intro', kind: 'textarea' },
       { name: 'teaser_art', label: 'Card art text', kind: 'text', optional: true, help: 'Short text on the card, e.g. 01 → 02' },
       { name: 'cover_image', label: 'Cover image', kind: 'image', help: 'Optional. Shown on the article card and page instead of the illustration.' },
-      { name: 'sections', label: 'Sections', kind: 'sections' },
+      { name: 'sections', label: 'Sections', kind: 'sections', rich: true },
       { name: 'published_at', label: 'Publish date', kind: 'datetime', optional: true, help: 'Empty = draft. A future date schedules it.' },
+      ...seo,
     ],
-    empty: { title: '', category: '', read_minutes: 4, intro: '', teaser_art: '', cover_image: null, sections: [{ heading: '', body: '' }], published_at: null },
+    empty: { title: '', category: '', read_minutes: 4, intro: '', teaser_art: '', cover_image: null, sections: [{ heading: '', body: '' }], published_at: null, seo_title: null, seo_description: null },
   },
   {
     key: 'work-concepts',

@@ -37,13 +37,13 @@ Text that only a developer can change today:
 
 Each phase ships on its own: build, `php artisan test`, `npm run build`, `npm run lint`, a browser check, then a commit.
 
-### Phase A: Dashboard and navigation (small), mostly done
+### Phase A: Dashboard and navigation (small), done
 
 - [x] `GET /api/admin/dashboard` returns counts per area, a 7-day chart, orders by status and recent changes.
-- [ ] Still to add: revenue paid this month and in total, and counts of draft content.
-- [x] `admin/dashboard.tsx` is the `/admin` index. Still to add: quick links ("Add insight", "Edit pricing").
+- [x] Revenue paid this month and in total (paid orders only), and counts of hidden, draft and scheduled content.
+- [x] `admin/dashboard.tsx` is the `/admin` index, with quick links filtered by permission.
 - [x] Sidebar grouped into Workspace, Operations, Website content and Pricing.
-- [ ] A "View site" link on every edit screen that opens the public page for that row.
+- [x] "View on site" (or "Preview" for drafts) on every edit screen.
 
 **Done when:** the dashboard numbers match the database. Tested with an empty database and with seed data.
 
@@ -121,16 +121,16 @@ Move hard-coded copy into the database so every page section can be edited.
 
 **Done when:** tests show each role is refused (403) outside its area, including the API and not only the sidebar.
 
-### Phase G: Editing comfort (small, can be spread out)
+### Phase G: Editing comfort (small), done
 
-- [ ] Rich text (bold, links, lists) for insight sections and service body, stored as limited Markdown and rendered safely.
-- [ ] "Preview" button for drafts: a signed preview URL shows unpublished content.
-- [ ] Scheduled publishing for insights already exists (`published_at`); show a "Scheduled" badge in the list.
-- [ ] SEO fields per page and per content row: meta title, meta description, share image, with a character counter.
-- [ ] Drag-to-reorder lists, instead of typing `sort_order`.
-- [ ] Duplicate a row ("Copy as new").
+- [x] Bold, links and lists (limited Markdown) for insight sections and the service body, rendered as React elements by `components/rich-text.tsx`.
+- [x] "Preview" for drafts: `?preview` on a service or article page loads it from `/api/admin/preview/{type}/{slug}` (admins only, noindex).
+- [x] "Scheduled · date" badge in the insights list.
+- [x] Search title and description (with counters) on services and insights. Per-page SEO for fixed pages waits for phase C; the share image stays in `index.html`.
+- [x] Drag-to-reorder (or arrow keys) for services, work concepts, industries and team (`POST /api/admin/{type}/reorder`).
+- [x] Duplicate a row ("Copy", which starts hidden).
 - [x] Pricing categories editable (Asad, PR #1).
-- [ ] An unsaved-changes warning when leaving a form.
+- [x] An unsaved-changes warning when leaving a form.
 
 ## 3. Suggested order
 

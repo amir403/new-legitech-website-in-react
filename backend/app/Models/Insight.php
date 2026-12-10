@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['slug', 'category', 'read_minutes', 'title', 'intro', 'teaser_art', 'cover_image', 'sections', 'published_at'])]
+#[Fillable(['slug', 'category', 'read_minutes', 'title', 'intro', 'teaser_art', 'cover_image', 'sections', 'published_at', 'seo_title', 'seo_description'])]
 class Insight extends Model
 {
     protected function casts(): array

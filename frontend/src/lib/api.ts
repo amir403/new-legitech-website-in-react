@@ -15,6 +15,8 @@ export type Service = {
     features: Tile[]
   deliverables: Tile[]
   related: { slug: string; name: string; summary: string; number: string }[]
+  seo_title?: string | null
+  seo_description?: string | null
 }
 
 export type Insight = {
@@ -27,7 +29,10 @@ export type Insight = {
   /** Optional photo from the media library; replaces the illustration when set. */
   cover_image: string | null
   sections: { heading: string; body: string }[]
+  /** Empty only in an admin preview of a draft. */
   published_at: string
+  seo_title?: string | null
+  seo_description?: string | null
 }
 
 export type WorkConcept = {

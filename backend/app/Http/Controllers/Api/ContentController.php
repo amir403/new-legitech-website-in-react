@@ -25,9 +25,10 @@ class ContentController extends Controller
         return $this->data(Service::published()->get(self::SERVICE_CARD)->map($this->numbered(...)));
     }
 
-    public function service(string $slug): JsonResponse
+    public function service(string $slug, bool $preview = false): JsonResponse
     {
-        $service = Service::published()->where('slug', $slug)->firstOrFail();
+        // The admin's draft preview passes $preview, so an unpublished service shows too.
+        $service = ($preview ? Service::query() : Service::published())->where('slug', $slug)->firstOrFail();
         $related = Service::published()->whereIn('slug', $service->related_slugs)->get(['slug', 'name', 'summary', 'sort_order'])->map($this->numbered(...));
 
         return $this->data([
@@ -41,10 +42,10 @@ class ContentController extends Controller
         return $this->data(Insight::published()->get(self::INSIGHT_CARD));
     }
 
-    public function insight(string $slug): JsonResponse
+    public function insight(string $slug, bool $preview = false): JsonResponse
     {
-        return $this->data(Insight::published()->where('slug', $slug)->firstOrFail(
-            [...self::INSIGHT_CARD, 'sections'],
+        return $this->data(($preview ? Insight::query() : Insight::published())->where('slug', $slug)->firstOrFail(
+            [...self::INSIGHT_CARD, 'sections', 'seo_title', 'seo_description'],
         ));
     }
 

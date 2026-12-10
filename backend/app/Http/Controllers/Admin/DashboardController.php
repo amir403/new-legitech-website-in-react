@@ -49,7 +49,39 @@ class DashboardController extends Controller
         // Latest changes made in the admin, for users allowed to see the activity log.
         $recent = $request->user()->hasModule('activity') ? ActivityLog::with('user:id,name')->latest('id')->limit(8)->get() : [];
 
-        return compact('stats', 'activity', 'orderStatuses', 'recent');
+        $user = $request->user();
+        $revenue = null;
+        if ($user->hasModule('orders')) {
+            $paid = fn () => Order::where('status', 'paid');
+            $revenue = [
+                'month' => (float) $paid()->where('paid_at', '>=', now()->startOfMonth())->sum('amount'),
+                'total' => (float) $paid()->sum('amount'),
+                'orders' => $paid()->count(),
+            ];
+        }
+
+        // Hidden or unpublished items, so nothing half-finished is forgotten.
+        $drafts = [];
+        $hidden = [
+            'services' => ['services', 'is_published'], 'work-concepts' => ['work_concepts', 'is_published'],
+            'industries' => ['industries', 'is_published'], 'team' => ['team_members', 'is_published'],
+            'pricing-packages' => ['packages', 'is_active'], 'pricing-addons' => ['addons', 'is_active'], 'pricing-bundles' => ['bundles', 'is_active'],
+        ];
+        foreach ($hidden as $module => [$table, $column]) {
+            if ($user->hasModule($module) && $count = DB::table($table)->where($column, false)->count()) {
+                $drafts[] = ['module' => $module, 'label' => AccessController::MODULES[$module], 'value' => $count, 'note' => 'hidden'];
+            }
+        }
+        if ($user->hasModule('insights')) {
+            if ($count = DB::table('insights')->whereNull('published_at')->count()) {
+                $drafts[] = ['module' => 'insights', 'label' => 'Insights', 'value' => $count, 'note' => 'drafts'];
+            }
+            if ($count = DB::table('insights')->where('published_at', '>', now())->count()) {
+                $drafts[] = ['module' => 'insights', 'label' => 'Insights', 'value' => $count, 'note' => 'scheduled'];
+            }
+        }
+
+        return compact('stats', 'activity', 'orderStatuses', 'recent', 'revenue', 'drafts');
     }
 
     public function notifications(Request $request)

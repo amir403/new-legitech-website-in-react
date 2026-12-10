@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['slug', 'icon', 'name', 'summary', 'hero_title', 'heading', 'body', 'features', 'deliverables', 'related_slugs', 'sort_order', 'is_published'])]
+#[Fillable(['slug', 'icon', 'name', 'summary', 'hero_title', 'heading', 'body', 'features', 'deliverables', 'related_slugs', 'sort_order', 'is_published', 'seo_title', 'seo_description'])]
 class Service extends Model
 {
     protected function casts(): array

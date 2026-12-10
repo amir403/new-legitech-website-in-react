@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Api\ContentController as ApiContent;
 use App\Http\Controllers\Controller;
 use App\Models\Industry;
 use App\Models\Insight;
@@ -31,6 +32,8 @@ class ContentController extends Controller
         $item = ['required', 'string', 'max:255', 'distinct'];
         // An image from the media library ("/storage/media/…webp") or a full https link.
         $image = ['nullable', 'string', 'max:500', 'regex:#^(https?://\S+|/storage/media/[A-Za-z0-9/._-]+)$#'];
+        // Optional search-engine title and description; the page falls back to its name and summary.
+        $seo = ['seo_title' => ['nullable', 'string', 'max:70'], 'seo_description' => ['nullable', 'string', 'max:170']];
 
         return match ($type) {
             'services' => [Service::class, [
@@ -40,6 +43,7 @@ class ContentController extends Controller
                 'features' => $list, 'features.*.heading' => $text, 'features.*.body' => ['required', 'string', 'max:600'], 'features.*.icon' => ['nullable', 'string', 'max:40'],
                 'deliverables' => $list, 'deliverables.*.heading' => $text, 'deliverables.*.body' => ['required', 'string', 'max:600'], 'deliverables.*.icon' => ['nullable', 'string', 'max:40'],
                 'related_slugs' => ['present', 'array', 'max:4'], 'related_slugs.*' => ['string', 'distinct', Rule::exists('services', 'slug')],
+                ...$seo,
                 ...self::PUBLISH,
             ], 'sort_order'],
             'insights' => [Insight::class, [
@@ -48,6 +52,7 @@ class ContentController extends Controller
                 'sections' => $list, 'sections.*.heading' => $text, 'sections.*.body' => $long,
                 // Empty = draft. A future date schedules the article.
                 'published_at' => ['nullable', 'date'],
+                ...$seo,
             ], 'published_at'],
             'work-concepts' => [WorkConcept::class, [
                 'name' => $text, 'tags' => $text, 'title' => $text, 'summary' => $long, 'opportunity' => $long,
@@ -107,6 +112,32 @@ class ContentController extends Controller
         $row->update($data);
 
         return response()->json(['data' => $row]);
+    }
+
+    /** Saves a dragged list order: the ids in their new order become sort_order 1, 2, 3… */
+    public function reorder(Request $request, string $type): JsonResponse
+    {
+        [$model, , $order] = $this->type($type);
+        abort_if($order !== 'sort_order', 404); // insights are ordered by date
+        $table = (new $model)->getTable();
+        $ids = $request->validate([
+            'ids' => ['required', 'array', 'max:500'],
+            'ids.*' => ['integer', 'distinct', Rule::exists($table, 'id')],
+        ])['ids'];
+
+        DB::transaction(function () use ($model, $ids) {
+            foreach ($ids as $i => $id) {
+                $model::whereKey($id)->update(['sort_order' => $i + 1]);
+            }
+        });
+
+        return response()->json(null, 204);
+    }
+
+    /** Shows a draft on the real page before it is published (same data as the public API). */
+    public function preview(ApiContent $api, string $type, string $slug): JsonResponse
+    {
+        return $type === 'services' ? $api->service($slug, true) : $api->insight($slug, true);
     }
 
     public function destroy(string $type, int $id): JsonResponse

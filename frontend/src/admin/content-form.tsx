@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useLoaderData, useNavigate, useOutletContext, type LoaderFunctionArgs } from 'react-router'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { BoldIcon, ExternalLinkIcon, LinkIcon, ListIcon } from 'lucide-react'
+import { Link, useBlocker, useLoaderData, useNavigate, useOutletContext, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -16,7 +18,7 @@ import { ImageField } from './media'
 import { apiPath, findType, type Field } from './content-types'
 import type { Row } from './content-list'
 
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ params, request }: LoaderFunctionArgs) {
   const type = findType(params.type)
   if (!type) throw new Response(null, { status: 404 })
   const needs = (...kinds: Field['kind'][]) => type.fields.some((f) => kinds.includes(f.kind))
@@ -27,12 +29,69 @@ export async function loader({ params }: LoaderFunctionArgs) {
   const references = needs('category', 'package', 'addons', 'service', 'services')
     ? adminFetch<{ categories?: Option[]; packages?: Option[]; addons?: Option[]; services?: { slug: string; name: string }[] }>('GET', '/reference/' + type.key)
     : null
-  const [row, options] = await Promise.all([
-    params.id ? adminFetch<{ data: Row }>('GET', `${apiPath(type)}/${params.id}`).then((r) => r.data) : null,
-
+  // "Copy as new" opens /new?from=<id>: the form starts from that item.
+  const source = params.id ?? new URL(request.url).searchParams.get('from')
+  const [found, options] = await Promise.all([
+    source ? adminFetch<{ data: Row }>('GET', `${apiPath(type)}/${source}`).then((r) => r.data) : null,
     references,
   ])
-  return { typeKey: type.key, row, services: options?.services ?? [], categories: options?.categories ?? [], packages: options?.packages ?? [], addons: options?.addons ?? [] }
+  const row = params.id ? found : null
+  return { typeKey: type.key, row, copy: params.id ? null : found, services: options?.services ?? [], categories: options?.categories ?? [], packages: options?.packages ?? [], addons: options?.addons ?? [] }
+}
+
+
+/** Textarea with Bold / Link / List buttons that write the small markup the site renders (see components/rich-text.tsx). */
+function RichTextarea({ value, onChange, ...props }: Omit<React.ComponentProps<typeof Textarea>, 'value' | 'onChange'> & { value: string; onChange: (value: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  function format(kind: 'bold' | 'link' | 'list') {
+    const el = ref.current
+    if (!el) return
+    const [a, b] = [el.selectionStart, el.selectionEnd]
+    const before = value.slice(0, a)
+    const after = value.slice(b)
+    const picked = value.slice(a, b)
+    let insert: string
+    if (kind === 'bold') insert = `**${picked || 'bold text'}**`
+    else if (kind === 'link') {
+      const url = window.prompt('Link address: https://… for another site, or /contact for a page on this one')?.trim()
+      if (!url) return
+      insert = `[${picked || 'link text'}](${url})`
+    } else {
+      insert = (picked || 'List item').split('\n').map((l) => '- ' + l.replace(/^\s*[-•]\s+/, '')).join('\n')
+      // A list is its own paragraph, so it needs a blank line around it.
+      if (before.trim()) insert = (before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n') + insert
+      if (after.trim()) insert += after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n'
+    }
+    onChange(before + insert + after)
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(a + insert.length, a + insert.length)
+    })
+  }
+  return (
+    <div className="grid gap-1.5">
+      <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Text formatting">
+        <Button type="button" variant="outline" size="sm" onClick={() => format('bold')} aria-label="Bold"><BoldIcon /></Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => format('link')} aria-label="Link"><LinkIcon /></Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => format('list')} aria-label="Bulleted list"><ListIcon /></Button>
+        <span className="self-center text-xs text-muted-foreground">**bold**, [text](link), lines starting with “- ”. A blank line starts a new paragraph.</span>
+      </div>
+      <Textarea ref={ref} value={value} onChange={(e) => onChange(e.target.value)} {...props} />
+    </div>
+  )
+}
+
+
+/** Where an item shows on the public site. Unpublished services and articles open as a preview. */
+function sitePage(typeKey: string, row: Row | null): { href: string; label: string } | null {
+  if (!row) return null
+  if (typeKey === 'services' || typeKey === 'insights') {
+    const live = typeKey === 'services' ? row.is_published : Boolean(row.published_at) && new Date(String(row.published_at)) <= new Date()
+    return live ? { href: `/${typeKey}/${row.slug}`, label: 'View on site' } : { href: `/${typeKey}/${row.slug}?preview`, label: 'Preview' }
+  }
+  const pages: Record<string, string> = { 'work-concepts': '/work', industries: '/industries', team: '/about' }
+  const href = pages[typeKey] ?? (typeKey.startsWith('pricing-') ? '/pricing' : null)
+  return href ? { href, label: 'View on site' } : null
 }
 
 type Values = Record<string, unknown>
@@ -46,11 +105,35 @@ const toLocalInput = (iso: unknown) => {
 }
 
 export function ContentForm() {
-  const { typeKey, row, services, categories, packages, addons } = useLoaderData<typeof loader>()
+  const { typeKey, row, copy, services, categories, packages, addons } = useLoaderData<typeof loader>()
   const type = findType(typeKey)!
   const navigate = useNavigate()
   const write = canAccess(useOutletContext<Admin>(), type.key, true)
-  const [values, setValues] = useState<Values>(() => (row ? { ...type.empty, ...row } : type.slug === false ? { ...type.empty } : { slug: '', ...type.empty }))
+  const [initial] = useState<Values>(() => {
+    if (row) return { ...type.empty, ...row }
+    const start = type.slug === false ? { ...type.empty } : { slug: '', ...type.empty }
+    if (!copy) return start
+    // A copy keeps the content but starts hidden, with a new slug still to choose.
+    const { id: _id, slug: _slug, created_at: _c, updated_at: _u, ...rest } = copy
+    const hidden = 'published_at' in type.empty ? { published_at: null } : 'is_active' in type.empty ? { is_active: false } : { is_published: false }
+    return { ...start, ...rest, [type.title]: `${String(copy[type.title])} (copy)`, ...hidden }
+  })
+  const [values, setValues] = useState<Values>(initial)
+  const site = sitePage(type.key, row)
+  const saved = useRef(false)
+  const dirty = write && JSON.stringify(values) !== JSON.stringify(initial)
+  // Read through refs: after a save the router navigates before this component renders again.
+  const dirtyRef = useRef(false)
+  useEffect(() => {
+    dirtyRef.current = dirty
+  }, [dirty])
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirtyRef.current && !saved.current && currentLocation.pathname !== nextLocation.pathname)
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const set = (name: string, value: unknown) => setValues((v) => ({ ...v, [name]: value }))
@@ -68,6 +151,7 @@ export function ContentForm() {
         await adminFetch('POST', apiPath(type), values)
         toast.success(`Created. It is ${values.is_published === false || values.is_active === false || values.published_at === null ? 'hidden until you publish it' : 'live'}.`)
       }
+      saved.current = true
       navigate(`/admin/${type.key}`)
     } catch (err) {
       if (err instanceof AdminValidationError) {
@@ -90,9 +174,23 @@ export function ContentForm() {
     const invalid = errorFor(f.name) ? true : undefined
     switch (f.kind) {
       case 'text':
-        return <Input id={id} value={String(v ?? '')} onChange={(e) => set(f.name, e.target.value)} aria-invalid={invalid} />
-      case 'textarea':
-        return <Textarea id={id} rows={3} value={String(v ?? '')} onChange={(e) => set(f.name, e.target.value)} aria-invalid={invalid} />
+      case 'textarea': {
+        const text = String(v ?? '')
+        const props = { id, value: text, maxLength: f.max, 'aria-invalid': invalid, 'aria-describedby': f.max ? `${id}-count` : undefined }
+        const field =
+          f.kind === 'text' ? <Input {...props} onChange={(e) => set(f.name, e.target.value)} />
+          : f.rich ? <RichTextarea {...props} rows={6} onChange={(t) => set(f.name, t)} />
+          : <Textarea {...props} rows={3} onChange={(e) => set(f.name, e.target.value)} />
+        if (!f.max) return field
+        return (
+          <>
+            {field}
+            <p id={`${id}-count`} className="text-right text-xs tabular-nums text-muted-foreground">
+              {text.length} / {f.max}
+            </p>
+          </>
+        )
+      }
       case 'image':
         return <ImageField id={id} value={(v as string | null) || null} onChange={(url) => set(f.name, url)} invalid={invalid} />
       case 'number':
@@ -237,7 +335,11 @@ export function ContentForm() {
                     </Button>
                   </div>
                   <Input id={`${id}-${i}`} placeholder="Heading" value={s.heading} onChange={(e) => update(i, { heading: e.target.value })} />
-                  <Textarea placeholder="Text" rows={4} value={s.body} onChange={(e) => update(i, { body: e.target.value })} />
+                  {f.rich ? (
+                    <RichTextarea aria-label={`${noun} ${i + 1} text`} placeholder="Text" rows={6} value={s.body} onChange={(body) => update(i, { body })} />
+                  ) : (
+                    <Textarea aria-label={`${noun} ${i + 1} text`} placeholder="Text" rows={4} value={s.body} onChange={(e) => update(i, { body: e.target.value })} />
+                  )}
                   {f.icons && (
                     <Select value={s.icon ?? NONE} onValueChange={(icon) => update(i, { icon: icon === NONE ? null : icon })}>
                       <SelectTrigger aria-label={`${noun} ${i + 1} icon`} className="w-full sm:w-64">
@@ -298,12 +400,36 @@ export function ContentForm() {
 
   return (
     <form onSubmit={onSubmit} className="grid max-w-3xl gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">{row ? (write ? `Edit ${type.singular}` : `View ${type.singular}`) : `New ${type.singular}`}</h1>
-        <Button asChild variant="ghost">
-          <Link to={`/admin/${type.key}`}>← Back</Link>
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">{row ? (write ? `Edit ${type.singular}` : `View ${type.singular}`) : copy ? `Copy of ${String(copy[type.title])}` : `New ${type.singular}`}</h1>
+        <div className="flex gap-2">
+          {site && (
+            <Button asChild variant="outline">
+              <a href={site.href} target="_blank" rel="noreferrer">
+                {site.label} <ExternalLinkIcon aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </Button>
+          )}
+          <Button asChild variant="ghost">
+            <Link to={`/admin/${type.key}`}>← Back</Link>
+          </Button>
+        </div>
       </div>
+      <AlertDialog open={blocker.state === 'blocked'}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Leave without saving?</AlertDialogTitle>
+            <AlertDialogDescription>Your changes to this {type.singular} have not been saved and will be lost.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => blocker.reset?.()}>Keep editing</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => blocker.proceed?.()}>
+              Leave
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {type.slug !== false && (
         <div className="grid gap-2">
           <Label htmlFor="f-slug">URL slug</Label>

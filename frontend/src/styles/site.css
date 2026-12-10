@@ -543,6 +543,10 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .lost-links span{color:var(--muted);font-size:.92rem}
 :root:not(.dark) & .lost-links a{background:rgba(255,255,255,.66)}
 .article-cta a:not(.pill){color:var(--ink);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+/* Admin draft preview banner, and lists/bold written with the admin's text formatting. */
+.preview-notice{position:sticky;top:82px;z-index:20;width:min(var(--max),calc(100% - (var(--pad) * 2)));margin:12px auto 0;padding:12px 16px;border:1px dashed var(--lime-text);border-radius:var(--radius);background:var(--paper,#10120e);color:var(--ink);font-weight:700;font-size:.95rem}
+.prose ul,.detail-intro ul{max-width:860px;margin:0 0 18px;padding-left:22px;color:var(--soft);font-size:1.08rem}.prose li,.detail-intro li{margin-bottom:6px}.prose li::marker,.detail-intro li::marker{color:var(--lime-text)}.prose strong,.large-copy strong{color:var(--ink)}
+
 /* ===== Motion =====
    Curves from the animation guidelines. Only transform and opacity move, so nothing shifts layout.
    Every movement has a reduced-motion version (fade only) at the end of this block. */
