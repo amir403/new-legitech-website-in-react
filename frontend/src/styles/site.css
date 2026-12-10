@@ -507,6 +507,34 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .industries-list .industry-grid p{margin-bottom:10px;font-size:.92rem}
 .industries-list .industry-grid b.industry-link{padding-top:10px}
 }
+/* Article page: reading progress, numbered contents with the current section, roomier sections, share and next step. */
+.reading-progress{position:fixed;inset:0 0 auto;z-index:70;height:3px;pointer-events:none}
+.reading-progress span{display:block;height:100%;background:var(--lime);transform-origin:left;transition:transform .1s linear}
+@media (prefers-reduced-motion:reduce){.reading-progress span{transition:none}}
+.article-meta{margin:18px 0 0;color:var(--muted);font-size:.92rem}
+.article-toc summary{cursor:pointer;list-style:none}
+.article-toc summary::-webkit-details-marker{display:none}
+.article-toc summary::after{content:' +';color:var(--lime-text)}
+.article-toc[open] summary::after{content:' −'}
+.article-toc ol{display:grid;gap:4px;margin:12px 0 0;padding:0;list-style:none}
+.article-toc a{display:flex;gap:10px;padding:8px 10px;border-left:2px solid var(--line);color:var(--muted);line-height:1.35;transition:color .18s ease,border-color .18s ease}
+.article-toc a span{color:var(--lime-text);font-weight:800;font-size:.82rem}
+.article-toc a:hover{color:var(--ink)}
+.article-toc a[aria-current]{border-color:var(--lime-text);color:var(--ink);font-weight:700}
+.prose section{scroll-margin-top:100px;padding-top:36px;border-top:1px solid var(--line)}
+.prose section+section{margin-top:40px}
+.prose section:first-child{padding-top:0;border-top:0}
+.prose .prose-number{display:block;margin-bottom:8px;color:var(--lime-text);font-size:.82rem;font-weight:800}
+.prose section h2{margin-top:0}
+.prose p{max-width:68ch;line-height:1.7}
+.article-end{display:grid;gap:28px;margin-top:56px;padding-top:36px;border-top:1px solid var(--line)}
+.article-share{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.article-share p{margin:0 8px 0 0;color:var(--muted);font-weight:700}
+.article-share .outline-button{min-height:44px;padding:10px 18px;font:inherit;font-weight:800}
+.article-cta{padding:28px;border:1px solid rgba(212,250,69,.35);border-radius:var(--radius);background:rgba(212,250,69,.07)}
+.article-cta h2{margin:0 0 10px;font-size:clamp(1.5rem,2.6vw,2.2rem)}
+.article-cta p{margin-bottom:20px}
+@media (max-width:900px){.article-toc{padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius)}.article-toc summary{min-height:28px;display:flex;align-items:center}}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}
