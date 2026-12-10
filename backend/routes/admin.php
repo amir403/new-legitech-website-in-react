@@ -72,6 +72,7 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
         Route::get('order-options', [OrderController::class, 'options']);
         Route::post('orders', [OrderController::class, 'store']);
         Route::put('orders/{order}', [OrderController::class, 'update']);
+        Route::post('orders/{order}/progress', [OrderController::class, 'progress']);
         Route::delete('orders/{order}', [OrderController::class, 'destroy']);
     });
 

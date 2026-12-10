@@ -36,7 +36,7 @@ legitech-new/
 | enquiry_notes | enquiry_id, user_id, body |
 | media | path, thumb_path, original_name, size, width, height, alt, user_id (Admin → Media library) |
 | activity_log | user_id, action, area, subject, fields (names only), created_at |
-| pricing_categories, packages, package_features, addons, bundles, orders, order_items | see `PRICING-CHECKOUT-PLAN.md` |
+| pricing_categories, packages, package_features, addons, bundles, orders (+ access_key, stage, due_date), order_items (+ details), order_updates | see `PRICING-CHECKOUT-PLAN.md` |
 
 ## API
 
@@ -47,6 +47,7 @@ GET  /api/work-concepts
 GET  /api/industries
 GET  /api/team
 GET  /api/settings            public site settings only
+GET  /api/orders/{reference}?key=…   the customer's private order page   POST /api/orders/resend (throttled)
 POST /api/enquiries           throttle 5/min per IP, returns 201
 
 # admin (session + CSRF; auth required except me, login, two-factor code, forgot/reset password)

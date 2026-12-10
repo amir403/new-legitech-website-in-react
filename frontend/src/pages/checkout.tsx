@@ -311,9 +311,15 @@ export function CheckoutSuccess() {
           </div>
         </dl>
         <div className="hero-actions">
-          <Link className="pill" to="/">
-            Back to home <span aria-hidden="true">↗</span>
-          </Link>
+          {order.tracking_url ? (
+            <a className="pill" href={order.tracking_url}>
+              View your order <span aria-hidden="true">↗</span>
+            </a>
+          ) : (
+            <Link className="pill" to="/">
+              Back to home <span aria-hidden="true">↗</span>
+            </Link>
+          )}
           {order.status !== 'paid' && (
             <Link className="outline-button" to="/contact">
               Contact us

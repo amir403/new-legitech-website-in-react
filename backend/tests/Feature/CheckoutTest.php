@@ -157,6 +157,10 @@ class CheckoutTest extends TestCase
         $this->assertSame('paid', $order->status);
         $this->assertSame('pi_123', $order->stripe_payment_intent);
         $this->assertNotNull($order->paid_at);
+        // A first due date from the package's delivery time, and the order page link on the success page.
+        $this->assertNotNull($order->due_date);
+        $this->assertNotEmpty($order->items()->first()->details['delivery_time']);
+        $this->getJson("/api/checkout/{$order->stripe_session_id}")->assertJsonPath('data.tracking_url', $order->trackingUrl());
         Notification::assertSentTimes(OrderPaid::class, 2);
         Notification::assertSentTo(new AnonymousNotifiable, OrderPaid::class, fn (OrderPaid $n, $channels, $notifiable) => $n->forCustomer && $notifiable->routes['mail'] === ['ada@example.com' => 'Ada Lovelace']);
     }
@@ -193,7 +197,7 @@ class CheckoutTest extends TestCase
 
         $this->getJson("/api/checkout/{$order->stripe_session_id}")
             ->assertOk()
-            ->assertExactJson(['data' => ['reference' => $order->reference, 'item_name' => 'Standard package', 'amount' => 1200, 'status' => 'pending']]);
+            ->assertExactJson(['data' => ['reference' => $order->reference, 'item_name' => 'Standard package', 'amount' => 1200, 'status' => 'pending', 'tracking_url' => null]]);
         $this->getJson('/api/checkout/cs_unknown')->assertNotFound();
     }
 

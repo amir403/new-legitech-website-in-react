@@ -27,7 +27,9 @@ class OrderPaid extends Notification
                 ->greeting("Thank you, {$o->customer_name}.")
                 ->line("We have received your payment of {$amount} for: {$o->item_name}.")
                 ->line("Your order reference is **{$o->reference}**.")
-                ->line('We will be in touch by email to plan the next steps.');
+                ->line('Your order page shows what is included, where the work is and the expected delivery date. We will also email you at each step.')
+                ->action('View your order', $o->trackingUrl())
+                ->line('Keep this email: anyone with the link can see your order.');
         }
 
         return (new MailMessage)

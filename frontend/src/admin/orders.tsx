@@ -1,3 +1,4 @@
+import { CopyIcon, ExternalLinkIcon } from 'lucide-react'
 import { Fragment, useState, type FormEvent } from 'react'
 import { useLoaderData, useOutletContext, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
@@ -5,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -28,12 +30,19 @@ type Order = {
   paid_at: string | null
   created_at: string
   updated_at: string
+  stage: keyof typeof STAGES
+  due_date: string | null
+  updates: { id: number; stage: string | null; body: string | null; created_at: string; user: { name: string } | null }[]
+  /** The customer's private order page. */
+  tracking_url: string
 }
 type OrderOption = { id: number; type: string; name: string; min_price: string }
 
 // Same keys as App\Models\Order::STATUSES.
 const STATUSES = { pending: 'Awaiting payment', paid: 'Paid', failed: 'Failed', expired: 'Expired', refunded: 'Refunded' } as const
 const ALL = 'all'
+// Same keys and order as App\Models\Order::STAGES.
+const STAGES = { received: 'Order received', kickoff: 'Kickoff', design: 'Design', build: 'Build', review: 'Your review', delivered: 'Delivered', support: 'Aftercare and support' } as const
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const params = new URL(request.url).searchParams
@@ -225,6 +234,7 @@ export function Orders() {
                       </ol>
                       {o.status === 'paid' && o.stripe_payment_intent && <p className="mt-3 text-sm text-muted-foreground">Refunds are made in Stripe; the order is marked as refunded here automatically.</p>}
                       {o.notes && <p className="mt-4 max-w-3xl whitespace-pre-line">{o.notes}</p>}
+                      {(o.status === 'paid' || o.source === 'manual') && <Progress order={o} write={write} onSaved={revalidate} />}
                     </TableCell>
                   </TableRow>
                 )}
@@ -236,5 +246,108 @@ export function Orders() {
       <p className="mt-3 text-sm text-muted-foreground">Stripe payments and refunds are managed in Stripe. Manual orders are saved here as unpaid records.</p>
       <TablePagination page={page} />
     </>
+  )
+}
+
+/** Project progress the customer sees on their order page: stage, due date and notes (emailed unless unticked). */
+function Progress({ order, write, onSaved }: { order: Order; write: boolean; onSaved: () => void }) {
+  const [stage, setStage] = useState<string>(order.stage)
+  const [due, setDue] = useState(order.due_date ?? '')
+  const [body, setBody] = useState('')
+  const [notify, setNotify] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const changed = stage !== order.stage || due !== (order.due_date ?? '') || body.trim() !== ''
+  const emails = stage !== order.stage || body.trim() !== ''
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      await adminFetch('POST', `/orders/${order.id}/progress`, { stage, due_date: due || null, body: body.trim() || null, notify })
+      toast.success(notify && emails ? 'Saved and emailed to the customer.' : 'Saved.')
+      setBody('')
+      onSaved()
+    } catch (err) {
+      toast.error(apiError(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(order.tracking_url)
+      toast.success('Customer link copied.')
+    } catch {
+      window.prompt('Copy the customer link:', order.tracking_url)
+    }
+  }
+
+  return (
+    <section className="mt-6 max-w-3xl rounded-lg border bg-background p-4" aria-label="Project progress">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">Project progress</h3>
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => void copyLink()}>
+            <CopyIcon aria-hidden="true" /> Copy customer link
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <a href={order.tracking_url} target="_blank" rel="noreferrer">
+              Open <ExternalLinkIcon aria-hidden="true" />
+              <span className="sr-only">the customer page in a new tab</span>
+            </a>
+          </Button>
+        </div>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">Only send the link to the customer: anyone who has it can see this order.</p>
+      {write && (
+        <form onSubmit={(e) => void save(e)} className="mt-4 grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor={`stage-${order.id}`}>Stage</Label>
+              <Select value={stage} onValueChange={setStage}>
+                <SelectTrigger id={`stage-${order.id}`} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(STAGES).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`due-${order.id}`}>Expected delivery</Label>
+              <Input id={`due-${order.id}`} type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+            </div>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor={`note-${order.id}`}>Update for the customer (optional)</Label>
+            <Textarea id={`note-${order.id}`} rows={3} maxLength={3000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="e.g. The first design drafts are ready for your review." />
+          </div>
+          <Label className="font-normal">
+            <Checkbox checked={notify} onCheckedChange={(c) => setNotify(c === true)} /> Email the customer about a new stage or update
+          </Label>
+          <Button type="submit" className="justify-self-start" disabled={!changed || saving}>
+            {saving ? 'Saving…' : 'Save progress'}
+          </Button>
+        </form>
+      )}
+      {order.updates.length > 0 && (
+        <ol className="mt-4 grid gap-2 border-l pl-4 text-sm" aria-label="Updates sent">
+          {order.updates.map((u) => (
+            <li key={u.id}>
+              <span className="text-muted-foreground">
+                {new Date(u.created_at).toLocaleString()} · {u.user?.name ?? 'Former user'}
+              </span>
+              {u.stage && <strong className="block">Moved to {STAGES[u.stage as keyof typeof STAGES] ?? u.stage}</strong>}
+              {u.body && <p className="whitespace-pre-line">{u.body}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   )
 }

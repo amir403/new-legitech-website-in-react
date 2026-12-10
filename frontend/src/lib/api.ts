@@ -128,7 +128,28 @@ export type ItemType = 'package' | 'bundle' | 'addon'
 
 export type CheckoutRequest = { items: { type: ItemType; id: number }[]; name: string; email: string; company: string; notes: string; accept_terms: boolean; website: string }
 
-export type OrderStatus = { reference: string; item_name: string; amount: number; status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded' }
+export type OrderStatus = { reference: string; item_name: string; amount: number; status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded'; tracking_url: string | null }
+
+/** Api\OrderController@show: the customer's private order page. details is what an item included when it was bought (empty on older orders). */
+export type CustomerOrder = {
+  reference: string
+  customer_name: string
+  status: OrderStatus['status']
+  stage: string
+  /** Stage key => label, in timeline order. */
+  stages: Record<string, string>
+  due_date: string | null
+  amount: number
+  created_at: string
+  paid_at: string | null
+  items: {
+    name: string
+    type: 'package' | 'bundle' | 'addon'
+    amount: number
+    details: { description?: string | null; delivery_time?: string | null; revisions?: string | null; support_period?: string | null; features?: { label: string; value: string }[]; includes?: string[] } | null
+  }[]
+  updates: { stage: string | null; body: string | null; created_at: string }[]
+}
 
 /** £1,200 or £3.50: pence only when there are some. */
 export const gbp = (n: number) => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })
@@ -157,4 +178,12 @@ export async function postEnquiry(enquiry: Enquiry): Promise<void> {
   if (res.status === 422) throw new ValidationError((await res.json()).errors)
   if (res.status === 429) throw new Error('Too many enquiries from this connection. Please try again in a minute.')
   if (!res.ok) throw new Error('We could not send your enquiry. Please try again or download the brief instead.')
+}
+
+/** Emails the customer their order links. The answer is the same whether or not the email has orders. */
+export async function resendOrderLinks(email: string): Promise<string> {
+  const res = await fetch(base + '/orders/resend', { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(res.status === 429 ? 'Too many tries. Please wait a minute.' : (body.message ?? 'Something went wrong. Please try again.'))
+  return body.message
 }

@@ -20,6 +20,7 @@ The LegiTech.io marketing website is being rebuilt from a static site into a Rea
   - Site settings (enquiry email, contact details, WhatsApp, social links) are in `App\Models\Setting::FIELDS`, edited in Admin → Site settings, and reach the site through `GET /api/settings` (public fields only). Enquiry and order emails go to `Setting::enquiryEmail()`. See `ADMIN-PLAN.md` for what the admin does and what is still to build.
   - Uploaded images (Admin → Media library, `Admin\MediaController`) are re-encoded as WebP on the `public` disk and referenced by root-relative URLs (`/storage/media/…webp`). They need `php artisan storage:link` once per environment; Vite proxies `/storage` to Laravel in dev, and in production the web server must send `/storage` to Laravel's `public/` like `/api`. Columns that may hold an image URL are listed in `Media::USES`, so an image in use cannot be deleted.
   - Pricing (`/api/pricing*`, `/api/admin/pricing/*`) uses API Resources and Form Requests, unlike the content endpoints. `GET /api/pricing` is cached; pricing models flush it on save/delete via `FlushesPricingCache`. Only `is_active` rows are public. See `PRICING-CHECKOUT-PLAN.md`.
+  - Customers follow a paid order at `/order/{reference}?key=…` (`Api\OrderController`; no account, the random `access_key` in the emailed link is the proof, so never show it elsewhere). The team sets its stage, due date and updates in Admin → Orders, which emails the customer (`OrderProgress`). Each item keeps a `details` snapshot of what it included when bought.
   - Checkout (`POST /api/checkout`, `POST /api/stripe/webhook`) charges each cart item's `min_price` from the DB, never an amount from the browser. The cart itself is only item references in localStorage (`legitech-cart`, `frontend/src/lib/cart.ts`). Orders become paid only through the signature-verified webhook. All Stripe calls go through `App\Services\StripeCheckout`, so tests mock it.
   - Only published content is returned. Each model has a `published` scope; always use it in public endpoints.
   - Seed content lives in `database/seeders/content.json`. It was extracted from `legacy-static/`. The seeder never overwrites admin edits.
@@ -45,7 +46,7 @@ The PHP CLI is `C:\php-8.3.35`, not XAMPP's PHP. `intl`, `zip`, `pdo_sqlite`, `s
 
 ## Verification
 
-- Backend: `cd backend && php artisan test` (feature tests in `tests/Feature/`: `ApiTest`, `AdminApiTest`, `AdminExtrasTest`, `AdminWorkflowTest`, `PortalTest`, `PricingApiTest`, `CheckoutTest`, `SitemapTest`; unit tests in `tests/Unit/`).
+- Backend: `cd backend && php artisan test` (feature tests in `tests/Feature/`: `ApiTest`, `AdminApiTest`, `AdminExtrasTest`, `AdminWorkflowTest`, `OrderPageTest`, `PortalTest`, `PricingApiTest`, `CheckoutTest`, `SitemapTest`; unit tests in `tests/Unit/`).
 - Frontend: `cd frontend && npm run build` (type-check plus build) and `npm run lint`.
 - In the browser, check desktop and mobile widths (about 1180px, 900px and 680px), light and dark themes, the mobile menu, and the console for errors. Compare public pages against `legacy-static/` (open it at http://localhost/legitech-new/legacy-static/).
 - Report which checks were performed and any behavior that could not be verified.

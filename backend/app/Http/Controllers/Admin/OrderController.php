@@ -4,14 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Notifications\OrderProgress;
 use App\Support\Csv;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class OrderController extends Controller
 {
@@ -20,8 +24,38 @@ class OrderController extends Controller
         $filters = $this->filters($request);
 
         return response()->json(
-            $this->query($filters)->with('items')->paginate((int) ($filters['per_page'] ?? 25)),
+            $this->query($filters)->with(['items', 'updates.user:id,name'])->paginate((int) ($filters['per_page'] ?? 25))
+                ->through(fn (Order $o) => [...$o->toArray(), 'tracking_url' => $o->trackingUrl()]),
         );
+    }
+
+    /** Moves the project on: stage, due date and an optional note, which the customer sees and (by default) is emailed. */
+    public function progress(Request $request, Order $order): JsonResponse
+    {
+        abort_unless($order->status === 'paid' || $order->source === 'manual', 409, 'Only paid orders (or manual ones) have project progress.');
+        $data = $request->validate([
+            'stage' => ['required', Rule::in(array_keys(Order::STAGES))],
+            'due_date' => ['nullable', 'date'],
+            'body' => ['nullable', 'string', 'max:3000'],
+            'notify' => ['boolean'],
+        ]);
+
+        $stageChanged = $data['stage'] !== $order->stage;
+        $order->update(['stage' => $data['stage'], 'due_date' => $data['due_date'] ?? null]);
+        $update = null;
+        if ($stageChanged || filled($data['body'] ?? null)) {
+            $update = $order->updates()->create(['user_id' => $request->user()->id, 'stage' => $stageChanged ? $data['stage'] : null, 'body' => $data['body'] ?? null]);
+        }
+
+        if ($update && ($data['notify'] ?? true)) {
+            try {
+                Notification::route('mail', [$order->customer_email => $order->customer_name])->notify(new OrderProgress($order, $update));
+            } catch (Throwable $e) {
+                report($e); // the update is saved and visible on the order page either way
+            }
+        }
+
+        return response()->json(['data' => $order->load(['items', 'updates.user:id,name'])]);
     }
 
     /** For the accountant: one row per order, amounts in GBP. */
@@ -125,13 +159,13 @@ class OrderController extends Controller
                     throw ValidationException::withMessages(["items.{$index}" => 'Each pricing item can be included once.']);
                 }
                 if ($saved = $previous->get($key)) {
-                    $item = $saved->only('item_type', 'item_id', 'name', 'amount');
+                    $item = $saved->only('item_type', 'item_id', 'name', 'amount', 'details');
                 } else {
                     $product = Order::ITEMS[$type]::active()->find($input['id']);
                     if (! $product) {
                         throw ValidationException::withMessages(["items.{$index}" => 'This pricing item is unavailable.']);
                     }
-                    $item = ['item_type' => $type, 'item_id' => $product->id, 'name' => $product->name, 'amount' => $product->min_price];
+                    $item = ['item_type' => $type, 'item_id' => $product->id, 'name' => $product->name, 'amount' => $product->min_price, 'details' => OrderItem::detailsFor($product)];
                 }
                 $cents += (int) str_replace('.', '', $item['amount']);
                 $items[$key] = $item;

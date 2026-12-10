@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Setting;
 use App\Notifications\OrderPaid;
 use App\Services\StripeCheckout;
@@ -55,7 +56,7 @@ class CheckoutController extends Controller
                 throw ValidationException::withMessages(['items' => 'Something in your cart is no longer available. Please remove it and try again.']);
             }
 
-            return ['item_type' => $i['type'], 'item_id' => $item->id, 'name' => $i['type'] === 'package' ? "{$item->name} package" : $item->name, 'amount' => $item->min_price];
+            return ['item_type' => $i['type'], 'item_id' => $item->id, 'name' => $i['type'] === 'package' ? "{$item->name} package" : $item->name, 'amount' => $item->min_price, 'details' => OrderItem::detailsFor($item)];
         })->values();
 
         $order = DB::transaction(function () use ($data, $lines) {
@@ -96,6 +97,8 @@ class CheckoutController extends Controller
             'item_name' => $order->item_name,
             'amount' => (float) $order->amount,
             'status' => $order->status,
+            // Whoever holds the Checkout Session id is the buyer, so they can go straight to the order page.
+            'tracking_url' => $order->status === 'paid' ? $order->trackingUrl() : null,
         ]]);
     }
 
@@ -138,7 +141,10 @@ class CheckoutController extends Controller
             return;
         }
 
-        $order->update(['status' => 'paid', 'paid_at' => now(), 'stripe_payment_intent' => $session->payment_intent]);
+        $order->update([
+            'status' => 'paid', 'paid_at' => now(), 'stripe_payment_intent' => $session->payment_intent,
+            'due_date' => $order->due_date ?? $order->estimateDueDate(now()),
+        ]);
 
         // The payment is already recorded and visible in /admin, so a mail outage must not fail the webhook.
         try {
