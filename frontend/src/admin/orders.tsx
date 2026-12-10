@@ -1,17 +1,23 @@
-import { Fragment, useState } from 'react'
-import { Link, useLoaderData, useSearchParams, type LoaderFunctionArgs } from 'react-router'
+import { Fragment, useState, type FormEvent } from 'react'
+import { useLoaderData, useOutletContext, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router'
+import { toast } from 'sonner'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { gbp } from '@/lib/api'
-import { adminFetch } from './api'
+import { TablePagination, fetchTablePage } from './table-pagination'
+import { adminFetch, apiError, canAccess, getMe, type Admin } from './api'
 
 type Order = {
   id: number
   reference: string
+  source: 'stripe' | 'manual'
   item_name: string
-  items: { id: number; item_type: string; name: string; amount: string }[]
+  items: { id: number; item_type: string; item_id: number; name: string; amount: string }[]
   amount: string
   customer_name: string
   customer_email: string
@@ -22,30 +28,76 @@ type Order = {
   paid_at: string | null
   created_at: string
 }
-type Page = { data: Order[]; current_page: number; last_page: number; total: number }
+type OrderOption = { id: number; type: string; name: string; min_price: string }
 
 // Same keys as App\Models\Order::STATUSES.
 const STATUSES = { pending: 'Awaiting payment', paid: 'Paid', failed: 'Failed', expired: 'Expired', refunded: 'Refunded' } as const
 const ALL = 'all'
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const url = new URL(request.url)
-  const qs = new URLSearchParams({ page: url.searchParams.get('page') ?? '1' })
-  const status = url.searchParams.get('status')
-  if (status) qs.set('status', status)
-  return adminFetch<Page>('GET', `/orders?${qs}`)
+  const params = new URL(request.url).searchParams
+  const [page, me] = await Promise.all([fetchTablePage<Order>('/orders', params), getMe()])
+  const options = me && canAccess(me, 'orders', true)
+    ? (await adminFetch<{ data: OrderOption[] }>('GET', '/order-options')).data
+    : []
+  return { page, options }
 }
 
-/** Read-only: payments are changed in the Stripe Dashboard (refunds arrive here through the webhook). */
+
 export function Orders() {
-  const page = useLoaderData<typeof loader>()
+  const { page, options } = useLoaderData<typeof loader>()
+  const write = canAccess(useOutletContext<Admin>(), 'orders', true)
+  const { revalidate } = useRevalidator()
   const [params, setParams] = useSearchParams()
   const [open, setOpen] = useState<number | null>(null)
+  const [editing, setEditing] = useState<Order | 'new' | null>(null)
+  const [pending, setPending] = useState(false)
+  const [formError, setFormError] = useState('')
+  const row = editing === 'new' ? null : editing
+  const choices = new Map(options.map((item) => [item.type + ':' + item.id, item]))
+  for (const item of row?.items ?? []) {
+    choices.set(item.item_type + ':' + item.item_id, { id: item.item_id, type: item.item_type, name: item.name, min_price: item.amount })
+  }
 
-  const pageLink = (n: number) => {
-    const p = new URLSearchParams(params)
-    p.set('page', String(n))
-    return `?${p}`
+  function edit(order: Order | 'new' | null) {
+    setFormError('')
+    setEditing(order)
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const items = form.getAll('items').map((key) => {
+      const item = choices.get(String(key))!
+      return { type: item.type, id: item.id }
+    })
+    setPending(true)
+    setFormError('')
+    try {
+      await adminFetch(row ? 'PUT' : 'POST', row ? '/orders/' + row.id : '/orders', { ...Object.fromEntries(form), items })
+      edit(null)
+      toast.success('Manual order saved')
+      revalidate()
+    } catch (error) {
+      setFormError(apiError(error))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function remove(order: Order) {
+    if (!window.confirm('Delete manual order ' + order.reference + '?')) return
+    setPending(true)
+    try {
+      await adminFetch('DELETE', '/orders/' + order.id)
+      if (row?.id === order.id) edit(null)
+      toast.success('Manual order deleted')
+      revalidate()
+    } catch (error) {
+      toast.error(apiError(error))
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -54,7 +106,13 @@ export function Orders() {
         <h1 className="text-2xl font-bold">
           Orders <span className="text-base font-normal text-muted-foreground">({page.total})</span>
         </h1>
-        <Select value={params.get('status') ?? ALL} onValueChange={(s) => setParams(s === ALL ? {} : { status: s })}>
+        <Select value={params.get('status') ?? ALL} onValueChange={(s) => setParams((current) => {
+          const next = new URLSearchParams(current)
+          next.delete('page')
+          if (s === ALL) next.delete('status')
+          else next.set('status', s)
+          return next
+        })}>
           <SelectTrigger className="w-44" aria-label="Filter by status">
             <SelectValue />
           </SelectTrigger>
@@ -68,6 +126,25 @@ export function Orders() {
           </SelectContent>
         </Select>
       </div>
+      {write && <Button className="mb-4" disabled={pending} onClick={() => edit('new')}>Add manual order</Button>}
+      {write && editing && <form key={row?.id ?? 'new'} onSubmit={submit} className="mb-5 grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2">
+        <h2 className="font-heading font-bold sm:col-span-2">{row ? 'Edit manual order' : 'Add manual order'}</h2>
+        <div className="grid gap-2"><Label htmlFor="order-name">Customer name</Label><Input id="order-name" name="customer_name" defaultValue={row?.customer_name} required /></div>
+        <div className="grid gap-2"><Label htmlFor="order-email">Customer email</Label><Input id="order-email" name="customer_email" type="email" defaultValue={row?.customer_email} required /></div>
+        <div className="grid gap-2"><Label htmlFor="order-company">Company</Label><Input id="order-company" name="company" defaultValue={row?.company ?? ''} /></div>
+        <div className="grid gap-2"><Label htmlFor="order-notes">Notes</Label><Textarea id="order-notes" name="notes" defaultValue={row?.notes ?? ''} /></div>
+        <fieldset className="grid gap-2 sm:col-span-2">
+          <legend className="mb-2 text-sm font-medium">Pricing items</legend>
+          <div className="grid max-h-56 gap-2 overflow-y-auto rounded-md border p-3 sm:grid-cols-2">
+            {Array.from(choices, ([key, item]) => <label key={key} className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1 accent-[#789b22]" name="items" value={key} defaultChecked={row?.items.some((saved) => saved.item_type === item.type && saved.item_id === item.id)} />
+              <span>{item.name} <span className="text-muted-foreground">({item.type}, {gbp(Number(item.min_price))})</span></span>
+            </label>)}
+          </div>
+        </fieldset>
+        {formError && <p role="alert" className="text-sm text-destructive sm:col-span-2">{formError}</p>}
+        <div className="flex gap-2 sm:col-span-2"><Button disabled={pending}>Save order</Button><Button type="button" variant="outline" disabled={pending} onClick={() => edit(null)}>Cancel</Button></div>
+      </form>}
       <div className="rounded-lg border">
         <Table>
           <TableHeader>
@@ -100,13 +177,14 @@ export function Orders() {
                   <TableCell className="hidden max-w-56 truncate md:table-cell">{o.item_name}</TableCell>
                   <TableCell className="text-right tabular-nums">{gbp(Number(o.amount))}</TableCell>
                   <TableCell>
-                    <Badge variant={o.status === 'paid' ? 'default' : o.status === 'pending' ? 'outline' : 'secondary'}>{STATUSES[o.status]}</Badge>
+                    <Badge variant={o.status === 'paid' ? 'default' : o.status === 'pending' ? 'outline' : 'secondary'}>{o.source === 'manual' && o.status === 'pending' ? 'Manual · unpaid' : STATUSES[o.status]}</Badge>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground sm:table-cell">{new Date(o.created_at).toLocaleString()}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="space-x-2 text-right">
                     <Button variant="outline" size="sm" aria-expanded={open === o.id} onClick={() => setOpen(open === o.id ? null : o.id)}>
                       {open === o.id ? 'Hide' : 'View'}
                     </Button>
+                    {write && o.source === 'manual' && o.status === 'pending' && <><Button variant="outline" size="sm" disabled={pending} onClick={() => edit(o)}>Edit</Button><Button variant="destructive" size="sm" disabled={pending} onClick={() => void remove(o)}>Delete</Button></>}
                   </TableCell>
                 </TableRow>
                 {open === o.id && (
@@ -141,24 +219,8 @@ export function Orders() {
           </TableBody>
         </Table>
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">Refunds are made in the Stripe Dashboard and show up here automatically.</p>
-      {page.last_page > 1 && (
-        <div className="mt-4 flex items-center justify-end gap-2 text-sm">
-          <span className="text-muted-foreground">
-            Page {page.current_page} of {page.last_page}
-          </span>
-          {page.current_page > 1 && (
-            <Button asChild variant="outline" size="sm">
-              <Link to={pageLink(page.current_page - 1)}>Previous</Link>
-            </Button>
-          )}
-          {page.current_page < page.last_page && (
-            <Button asChild variant="outline" size="sm">
-              <Link to={pageLink(page.current_page + 1)}>Next</Link>
-            </Button>
-          )}
-        </div>
-      )}
+      <p className="mt-3 text-sm text-muted-foreground">Stripe payments and refunds are managed in Stripe. Manual orders are saved here as unpaid records.</p>
+      <TablePagination page={page} />
     </>
   )
 }

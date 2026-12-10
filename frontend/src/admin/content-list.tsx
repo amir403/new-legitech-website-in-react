@@ -1,4 +1,4 @@
-import { Link, useLoaderData, useRevalidator, type LoaderFunctionArgs } from 'react-router'
+import { Link, useLoaderData, useOutletContext, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -14,7 +14,8 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { adminFetch } from './api'
+import { adminFetch, apiError, canAccess, type Admin } from './api'
+import { TablePagination, useTablePage } from './table-pagination'
 import { apiPath, findType } from './content-types'
 
 export type Row = { id: number; slug: string; is_published?: boolean; is_active?: boolean; published_at?: string | null; sort_order?: number } & Record<string, unknown>
@@ -26,6 +27,7 @@ export async function loader({ params }: LoaderFunctionArgs) {
 }
 
 function status(row: Row) {
+  if (!('published_at' in row) && !('is_published' in row) && !('is_active' in row)) return '—'
   if ('is_published' in row) return row.is_published ? 'Published' : 'Hidden'
   if ('is_active' in row) return row.is_active ? 'Published' : 'Hidden'
   if (!row.published_at) return 'Draft'
@@ -34,7 +36,9 @@ function status(row: Row) {
 
 export function ContentList() {
   const { typeKey, rows } = useLoaderData<typeof loader>()
+  const page = useTablePage(rows)
   const type = findType(typeKey)!
+  const write = canAccess(useOutletContext<Admin>(), typeKey, true)
   const { revalidate } = useRevalidator()
 
   async function remove(row: Row) {
@@ -43,7 +47,7 @@ export function ContentList() {
       toast.success(`Deleted “${String(row[type.title])}”.`)
       revalidate()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Delete failed.')
+      toast.error(apiError(e))
     }
   }
 
@@ -51,9 +55,10 @@ export function ContentList() {
     <>
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{type.label}</h1>
-        <Button asChild>
+        {write && <Button asChild>
           <Link to={`/admin/${type.key}/new`}>New {type.singular}</Link>
-        </Button>
+        </Button>}
+
       </div>
       <div className="rounded-lg border">
         <Table>
@@ -73,7 +78,7 @@ export function ContentList() {
                 </TableCell>
               </TableRow>
             )}
-            {rows.map((row) => (
+            {page.data.map((row) => (
               <TableRow key={row.id}>
                 <TableCell className="font-medium">
                   <Link to={`/admin/${type.key}/${row.id}`} className="hover:underline">
@@ -86,9 +91,9 @@ export function ContentList() {
                 </TableCell>
                 <TableCell className="space-x-2 text-right">
                   <Button asChild variant="outline" size="sm">
-                    <Link to={`/admin/${type.key}/${row.id}`}>Edit</Link>
+                    <Link to={`/admin/${type.key}/${row.id}`}>{write ? 'Edit' : 'View'}</Link>
                   </Button>
-                  <AlertDialog>
+                  {write && <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button variant="destructive" size="sm">
                         Delete
@@ -108,13 +113,14 @@ export function ContentList() {
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
-                  </AlertDialog>
+                  </AlertDialog>}
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
+      <TablePagination page={page} />
     </>
   )
 }

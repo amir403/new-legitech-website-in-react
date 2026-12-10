@@ -1,26 +1,42 @@
 import { createElement } from 'react'
-import { redirect, type RouteObject } from 'react-router'
+import { Outlet, redirect, useOutletContext, type RouteObject } from 'react-router'
 
-// One dynamic import for the whole admin, so public visitors never download it.
+function AdminPageOutlet() {
+  return createElement(Outlet, { context: useOutletContext() })
+}
+
 const admin = () => import('./modules')
+export const loginRoute: RouteObject = {
+  path: 'login',
+  lazy: async () => { const { login } = await admin(); return { loader: login.loader, Component: login.Login } },
+}
 
 export const adminRoute: RouteObject = {
   path: 'admin',
   children: [
-    { path: 'login', lazy: async () => { const { login } = await admin(); return { loader: login.loader, Component: login.Login } } },
+    { path: 'login', loader: () => redirect('/login') },
     {
       lazy: async () => {
         const { layout } = await admin()
         return { loader: layout.loader, Component: layout.AdminLayout, errorElement: createElement(layout.AdminError) }
       },
-      children: [
-        { index: true, loader: () => redirect('/admin/enquiries') },
-        { path: 'enquiries', lazy: async () => { const { enquiries } = await admin(); return { loader: enquiries.loader, Component: enquiries.Enquiries } } },
-        { path: 'orders', lazy: async () => { const { orders } = await admin(); return { loader: orders.loader, Component: orders.Orders } } },
-        { path: ':type', lazy: async () => { const { contentList } = await admin(); return { loader: contentList.loader, Component: contentList.ContentList } } },
-        { path: ':type/new', lazy: async () => { const { contentForm } = await admin(); return { loader: contentForm.loader, Component: contentForm.ContentForm } } },
-        { path: ':type/:id', lazy: async () => { const { contentForm } = await admin(); return { loader: contentForm.loader, Component: contentForm.ContentForm } } },
-      ],
+      children: [{
+        Component: AdminPageOutlet,
+        lazy: async () => ({ errorElement: createElement((await admin()).layout.AdminError) }),
+        children: [
+          { index: true, loader: () => redirect('/admin/dashboard') },
+          { path: 'dashboard', lazy: async () => { const { dashboard } = await admin(); return { loader: dashboard.loader, Component: dashboard.Dashboard } } },
+          { path: 'users', lazy: async () => { const { access } = await admin(); return { loader: access.usersLoader, Component: access.Users } } },
+          { path: 'roles', lazy: async () => { const { access } = await admin(); return { loader: access.rolesLoader, Component: access.Roles } } },
+          { path: 'profile', lazy: async () => ({ Component: (await admin()).account.Account }) },
+          { path: 'password', lazy: async () => ({ Component: (await admin()).account.Account }) },
+          { path: 'enquiries', lazy: async () => { const { enquiries } = await admin(); return { loader: enquiries.loader, Component: enquiries.Enquiries } } },
+          { path: 'orders', lazy: async () => { const { orders } = await admin(); return { loader: orders.loader, Component: orders.Orders } } },
+          { path: ':type', lazy: async () => { const { contentList } = await admin(); return { loader: contentList.loader, Component: contentList.ContentList } } },
+          { path: ':type/new', lazy: async () => { const { contentForm } = await admin(); return { loader: contentForm.loader, Component: contentForm.ContentForm } } },
+          { path: ':type/:id', lazy: async () => { const { contentForm } = await admin(); return { loader: contentForm.loader, Component: contentForm.ContentForm } } },
+        ],
+      }],
     },
   ],
 }

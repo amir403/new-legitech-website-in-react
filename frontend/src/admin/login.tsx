@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { AdminValidationError, adminFetch, getMe } from './api'
+import { PasswordInput } from './password-input'
+import { adminFetch, apiError, getMe } from './api'
 
 export async function loader() {
   if (await getMe()) throw redirect('/admin')
@@ -26,20 +27,20 @@ export function Login() {
       await adminFetch('POST', '/login', { email: d.get('email'), password: d.get('password'), remember: d.get('remember') === 'on' })
       navigate('/admin')
     } catch (err) {
-      setError(err instanceof AdminValidationError ? Object.values(err.errors)[0]?.[0] ?? err.message : err instanceof Error ? err.message : 'Login failed.')
+      setError(apiError(err))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="grid min-h-screen place-items-center bg-background p-4 text-foreground">
+    <div className="grid min-h-screen place-items-center portal-login p-4 text-foreground">
       <title>Admin login | LegiTech.io</title>
       <meta name="robots" content="noindex" />
-      <Card className="w-full max-w-sm">
+      <Card className="w-full max-w-sm rounded-2xl shadow-xl">
         <CardHeader>
-          <CardTitle className="text-xl">LegiTech.io admin</CardTitle>
-          <CardDescription>Sign in to manage enquiries and site content.</CardDescription>
+          <CardTitle className="text-xl">LegiTech.io</CardTitle>
+          <CardDescription>Sign in to the admin portal.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="grid gap-4">
@@ -49,7 +50,7 @@ export function Login() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" name="password" type="password" autoComplete="current-password" required />
+              <PasswordInput id="password" name="password" autoComplete="current-password" required />
             </div>
             <div className="flex items-center gap-2">
               <Checkbox id="remember" name="remember" />

@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Enquiry;
+use App\Models\Order;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class DashboardController extends Controller
+{
+    private const TABLES = [
+        'services' => 'services', 'insights' => 'insights', 'work-concepts' => 'work_concepts',
+        'industries' => 'industries', 'team' => 'team_members', 'enquiries' => 'enquiries',
+        'orders' => 'orders', 'pricing-packages' => 'packages', 'pricing-addons' => 'addons',
+        'pricing-bundles' => 'bundles', 'pricing-categories' => 'pricing_categories',
+        'users' => 'users', 'roles' => 'roles',
+    ];
+
+    public function index()
+    {
+        $stats = [];
+        foreach (self::TABLES as $module => $table) {
+            $stats[] = ['module' => $module, 'label' => AccessController::MODULES[$module], 'value' => DB::table($table)->count()];
+        }
+        $today = now()->startOfDay();
+        $start = $today->copy()->subDays(6);
+        $daily = fn (string $table) => DB::table($table)
+            ->selectRaw('DATE(created_at) AS day, COUNT(*) AS total')
+            ->whereBetween('created_at', [$start, $today->copy()->endOfDay()])
+            ->groupByRaw('DATE(created_at)')->pluck('total', 'day');
+
+        $orders = $daily('orders');
+        $enquiries = $daily('enquiries');
+        $activity = [];
+        for ($day = $start->copy(); $day <= $today; $day->addDay()) {
+            $date = $day->toDateString();
+            $activity[] = ['label' => $day->format('D j'), 'orders' => (int) ($orders[$date] ?? 0), 'enquiries' => (int) ($enquiries[$date] ?? 0)];
+        }
+
+        $statusCounts = Order::query()->selectRaw('status, COUNT(*) AS total')->groupBy('status')->pluck('total', 'status');
+        $orderStatuses = [];
+        foreach (Order::STATUSES as $key => $label) {
+            $orderStatuses[] = ['label' => $label, 'value' => (int) ($statusCounts[$key] ?? 0)];
+        }
+
+        return compact('stats', 'activity', 'orderStatuses');
+    }
+
+    public function notifications(Request $request)
+    {
+        $items = collect();
+        if ($request->user()->hasModule('enquiries')) {
+            $items = $items->concat(Enquiry::where('status', 'new')->latest()->limit(5)->get()
+                ->map(fn (Enquiry $item) => ['label' => 'New enquiry #'.$item->id, 'to' => '/admin/enquiries', 'date' => $item->created_at]));
+        }
+        if ($request->user()->hasModule('orders')) {
+            $items = $items->concat(Order::where('status', 'paid')->where('paid_at', '>=', now()->subDays(7))
+                ->latest('paid_at')->limit(5)->get()->map(fn (Order $item) => [
+                    'label' => 'Paid order '.$item->reference, 'to' => '/admin/orders', 'date' => $item->paid_at,
+                ]));
+        }
+
+        return ['data' => $items->sortByDesc('date')->take(5)->values()];
+    }
+}

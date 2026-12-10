@@ -1,5 +1,5 @@
-import { Fragment, useState } from 'react'
-import { Link, useLoaderData, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router'
+import { Fragment, useState, type FormEvent } from 'react'
+import { useLoaderData, useOutletContext, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -15,28 +15,59 @@ import {
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { adminFetch } from './api'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { get } from '@/lib/api'
+import { TablePagination, fetchTablePage } from './table-pagination'
+import { adminFetch, apiError, canAccess, type Admin } from './api'
 
 type Enquiry = { id: number; name: string; email: string; company: string | null; service: string; budget: string; timeline: string; idea: string; status: string; created_at: string }
-type Page = { data: Enquiry[]; current_page: number; last_page: number; total: number }
 
 // Same keys as App\Models\Enquiry::STATUSES.
 const STATUSES = { new: 'New', contacted: 'Contacted', closed: 'Closed' } as const
 const ALL = 'all'
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const url = new URL(request.url)
-  const qs = new URLSearchParams({ page: url.searchParams.get('page') ?? '1' })
-  const status = url.searchParams.get('status')
-  if (status) qs.set('status', status)
-  return adminFetch<Page>('GET', `/enquiries?${qs}`)
+  const params = new URL(request.url).searchParams
+  const [page, options] = await Promise.all([
+    fetchTablePage<Enquiry>('/enquiries', params),
+    get<{ services: string[]; budgets: string[]; timelines: string[] }>('/enquiry-options', request.signal),
+  ])
+  return { page, options }
 }
 
 export function Enquiries() {
-  const page = useLoaderData<typeof loader>()
+  const { page, options } = useLoaderData<typeof loader>()
+  const write = canAccess(useOutletContext<Admin>(), 'enquiries', true)
   const [params, setParams] = useSearchParams()
   const { revalidate } = useRevalidator()
   const [open, setOpen] = useState<number | null>(null)
+  const [editing, setEditing] = useState<Enquiry | 'new' | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
+
+  const row = editing === 'new' ? null : editing
+  function edit(item: Enquiry | 'new' | null) {
+    setFormError('')
+    setEditing(item)
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFormError('')
+    setSaving(true)
+    try {
+      await adminFetch(row ? 'PUT' : 'POST', row ? '/enquiries/' + row.id : '/enquiries', Object.fromEntries(new FormData(event.currentTarget)))
+      edit(null)
+      toast.success('Enquiry saved')
+      revalidate()
+    } catch (error) {
+      setFormError(apiError(error))
+    } finally {
+      setSaving(false)
+    }
+  }
 
   async function setStatus(e: Enquiry, status: string) {
     try {
@@ -44,7 +75,7 @@ export function Enquiries() {
       toast.success(`Marked as ${STATUSES[status as keyof typeof STATUSES].toLowerCase()}.`)
       revalidate()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Update failed.')
+      toast.error(apiError(err))
     }
   }
 
@@ -54,14 +85,8 @@ export function Enquiries() {
       toast.success('Enquiry deleted.')
       revalidate()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Delete failed.')
+      toast.error(apiError(err))
     }
-  }
-
-  const pageLink = (n: number) => {
-    const p = new URLSearchParams(params)
-    p.set('page', String(n))
-    return `?${p}`
   }
 
   return (
@@ -70,7 +95,13 @@ export function Enquiries() {
         <h1 className="text-2xl font-bold">
           Enquiries <span className="text-base font-normal text-muted-foreground">({page.total})</span>
         </h1>
-        <Select value={params.get('status') ?? ALL} onValueChange={(s) => setParams(s === ALL ? {} : { status: s })}>
+        <Select value={params.get('status') ?? ALL} onValueChange={(s) => setParams((current) => {
+          const next = new URLSearchParams(current)
+          next.delete('page')
+          if (s === ALL) next.delete('status')
+          else next.set('status', s)
+          return next
+        })}>
           <SelectTrigger className="w-44" aria-label="Filter by status">
             <SelectValue />
           </SelectTrigger>
@@ -84,6 +115,26 @@ export function Enquiries() {
           </SelectContent>
         </Select>
       </div>
+      {write && <Button className="mb-4" disabled={saving} onClick={() => edit('new')}>Add enquiry</Button>}
+      {write && editing && <form key={row?.id ?? 'new'} onSubmit={submit} className="mb-5 grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2">
+        <h2 className="font-heading font-bold sm:col-span-2">{row ? 'Edit enquiry' : 'Add enquiry'}</h2>
+        {(['name', 'email', 'company'] as const).map((key) => <div className="grid gap-2" key={key}>
+          <Label htmlFor={'enquiry-' + key} className="capitalize">{key}</Label>
+          <Input id={'enquiry-' + key} name={key} type={key === 'email' ? 'email' : 'text'} defaultValue={row?.[key] ?? ''} required={key !== 'company'} />
+        </div>)}
+        {([['service', options.services], ['budget', options.budgets], ['timeline', options.timelines]] as const).map(([key, choices]) => <div className="grid gap-2" key={key}>
+          <Label htmlFor={'enquiry-' + key} className="capitalize">{key}</Label>
+          <select id={'enquiry-' + key} name={key} defaultValue={row?.[key] ?? ''} required className="h-9 rounded-md border border-input bg-background px-2 text-sm">
+            <option value="" disabled>Select {key}</option>
+            {row?.[key] && !choices.includes(row[key]) && <option value={row[key]}>{row[key]}</option>}
+            {choices.map((choice) => <option key={choice}>{choice}</option>)}
+          </select>
+        </div>)}
+        <div className="grid gap-2"><Label htmlFor="enquiry-status">Status</Label><select id="enquiry-status" name="status" defaultValue={row?.status ?? 'new'} className="h-9 rounded-md border border-input bg-background px-2 text-sm">{Object.entries(STATUSES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
+        <div className="grid gap-2 sm:col-span-2"><Label htmlFor="enquiry-idea">Project details</Label><Textarea id="enquiry-idea" name="idea" defaultValue={row?.idea} minLength={10} maxLength={5000} required /></div>
+        {formError && <p role="alert" className="text-sm text-destructive sm:col-span-2">{formError}</p>}
+        <div className="flex gap-2 sm:col-span-2"><Button disabled={saving}>Save enquiry</Button><Button type="button" variant="outline" disabled={saving} onClick={() => edit(null)}>Cancel</Button></div>
+      </form>}
       <div className="rounded-lg border">
         <Table>
           <TableHeader>
@@ -115,7 +166,7 @@ export function Enquiries() {
                   <TableCell className="hidden max-w-56 truncate md:table-cell">{e.service}</TableCell>
                   <TableCell className="hidden text-muted-foreground sm:table-cell">{new Date(e.created_at).toLocaleString()}</TableCell>
                   <TableCell>
-                    <Select value={e.status} onValueChange={(s) => setStatus(e, s)}>
+                    {write ? <Select value={e.status} onValueChange={(s) => setStatus(e, s)}>
                       <SelectTrigger size="sm" className="w-32" aria-label={`Status for ${e.name}`}>
                         <SelectValue />
                       </SelectTrigger>
@@ -126,13 +177,14 @@ export function Enquiries() {
                           </SelectItem>
                         ))}
                       </SelectContent>
-                    </Select>
+                    </Select> : STATUSES[e.status as keyof typeof STATUSES]}
                   </TableCell>
                   <TableCell className="space-x-2 text-right whitespace-nowrap">
                     <Button variant="outline" size="sm" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
                       {open === e.id ? 'Hide' : 'View'}
                     </Button>
-                    <AlertDialog>
+                    {write && <Button variant="outline" size="sm" disabled={saving} onClick={() => edit(e)}>Edit</Button>}
+                    {write && <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="destructive" size="sm">
                           Delete
@@ -150,7 +202,7 @@ export function Enquiries() {
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
-                    </AlertDialog>
+                    </AlertDialog>}
                   </TableCell>
                 </TableRow>
                 {open === e.id && (
@@ -169,29 +221,14 @@ export function Enquiries() {
                       <p className="mt-4 max-w-3xl whitespace-pre-line">{e.idea}</p>
                     </TableCell>
                   </TableRow>
+
                 )}
               </Fragment>
             ))}
           </TableBody>
         </Table>
       </div>
-      {page.last_page > 1 && (
-        <div className="mt-4 flex items-center justify-end gap-2 text-sm">
-          <span className="text-muted-foreground">
-            Page {page.current_page} of {page.last_page}
-          </span>
-          {page.current_page > 1 && (
-            <Button asChild variant="outline" size="sm">
-              <Link to={pageLink(page.current_page - 1)}>Previous</Link>
-            </Button>
-          )}
-          {page.current_page < page.last_page && (
-            <Button asChild variant="outline" size="sm">
-              <Link to={pageLink(page.current_page + 1)}>Next</Link>
-            </Button>
-          )}
-        </div>
-      )}
+      <TablePagination page={page} />
     </>
   )
 }
