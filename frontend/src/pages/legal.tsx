@@ -1,4 +1,8 @@
-type Notice = { title: string; description: string; intro: string; sections: [string, string][] }
+import { useEffect, useRef } from 'react'
+import { Link } from 'react-router'
+import { useSiteSettings } from '@/lib/site-settings'
+
+type Notice = { title: string; description: string; intro: string; updated: string; other: { to: string; label: string }; sections: [string, string][] }
 
 // Copy updated from legacy-static/ because the form now sends enquiries to our database and email.
 // TODO(owner): review before launch, and add a retention period and a contact address for data requests.
@@ -6,6 +10,8 @@ const privacy: Notice = {
   title: 'Privacy notice',
   description: 'How the LegiTech.io website handles the information you send through the contact and checkout forms.',
   intro: 'How this website handles the information you send us.',
+  updated: '2026-12-11',
+  other: { to: '/terms', label: 'Website terms' },
   sections: [
     ['About this notice', 'This notice describes this website and its contact form. It does not describe data processing in a client project, which is covered by its own agreed documentation.'],
     ['What we collect', 'When you send the contact form we receive your name, email address, company (if given), the service you are interested in, your budget and timeline choices, and your project description.'],
@@ -13,7 +19,7 @@ const privacy: Notice = {
     ['Online payments', 'When you buy a package, bundle or add-on we record your name, email address, company (if given), any notes and the order. Payment is handled by Stripe: card details, and Klarna details if you choose Klarna, go directly to them and are never sent to or stored by us. We receive confirmation of the payment and its reference.'],
     ['How long we keep it', 'We keep enquiries only as long as we need them to respond and to manage any project that follows. You can ask us to delete your enquiry at any time. Order and payment records are kept for six years, as UK tax rules require.'],
     ['Copying and downloading', 'Copy brief places the text on your device clipboard, and Download brief saves a text file to your device. Neither sends anything to us.'],
-    ['Website services', 'Fonts are served from this website, not from a third party. Your light or dark theme choice and the contents of your cart are saved in your browser’s local storage. The website does not use analytics or advertising trackers. Our hosting provider may keep standard technical logs.'],
+    ['Website services', 'Fonts are served from this website, not from a third party. Your light or dark theme choice and the contents of your cart are saved in your browser’s local storage. The website does not use analytics or advertising trackers. Our hosting provider may keep standard technical logs. If you use the WhatsApp button, your chat is handled by WhatsApp under its own privacy terms.'],
     ['Your choices', 'You can ask to see, correct or delete the information you sent us. Please leave passwords, payment details and other sensitive information out of your enquiry.'],
   ],
 }
@@ -22,6 +28,8 @@ const terms: Notice = {
   title: 'Website terms',
   description: 'Information about using the LegiTech.io website and its illustrative content.',
   intro: 'Information about using this website and its illustrative content.',
+  updated: '2026-12-10',
+  other: { to: '/privacy', label: 'Privacy notice' },
   sections: [
     ['Website information', 'This website introduces the services and working approach of LegiTech.io. Descriptions are general information; project scope, fees, timelines, ownership and support are agreed separately before work begins.'],
     ['Illustrative concepts', 'The solution concepts and interface examples are demonstrations. They are not client endorsements, completed-project case studies or claims of measured results. Example data in these interfaces is fictional.'],
@@ -36,7 +44,15 @@ const terms: Notice = {
   ],
 }
 
+const pad = (n: number) => String(n).padStart(2, '0')
+
 function NoticePage({ notice }: { notice: Notice }) {
+  const { contact_email: email } = useSiteSettings()
+  const toc = useRef<HTMLDetailsElement>(null)
+  // Folded on phones, where the list would push the text down.
+  useEffect(() => {
+    if (toc.current) toc.current.open = !window.matchMedia('(max-width: 900px)').matches
+  }, [notice])
   return (
     <>
       <title>{`${notice.title} | LegiTech.io`}</title>
@@ -45,15 +61,59 @@ function NoticePage({ notice }: { notice: Notice }) {
         <p className="eyebrow">WEBSITE INFORMATION</p>
         <h1>{notice.title}</h1>
         <p className="intro">{notice.intro}</p>
+        <p className="article-meta">
+          Last updated <time dateTime={notice.updated}>{new Date(notice.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</time>
+        </p>
       </section>
-      <section className="section prose notice">
-        {notice.sections.map(([heading, body]) => (
-          <section key={heading}>
-            <h2>{heading}</h2>
-            <p>{body}</p>
-          </section>
-        ))}
-      </section>
+      <div className="article-layout section notice">
+        <aside>
+          <details ref={toc} className="article-toc" open>
+            <summary className="eyebrow">Contents ({notice.sections.length})</summary>
+            <nav aria-label="Contents">
+              <ol>
+                {notice.sections.map(([heading], i) => (
+                  <li key={heading}>
+                    <a href={`#part-${i}`}>
+                      <span>{pad(i + 1)}</span> {heading}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </details>
+        </aside>
+        <article className="prose">
+          {notice.sections.map(([heading, body], i) => (
+            <section key={heading} id={`part-${i}`}>
+              <span className="prose-number" aria-hidden="true">
+                {pad(i + 1)}
+              </span>
+              <h2>{heading}</h2>
+              <p>{body}</p>
+            </section>
+          ))}
+          <div className="article-end">
+            <div className="article-cta">
+              <h2>Questions about this?</h2>
+              <p>
+                {email ? (
+                  <>
+                    Email us at <a href={`mailto:${email}`}>{email}</a>, or send a message through the contact page. We reply by email.
+                  </>
+                ) : (
+                  'Send us a message through the contact page and we will reply by email.'
+                )}
+              </p>
+              <Link className="pill" to="/contact">
+                Contact us <span aria-hidden="true">↗</span>
+              </Link>
+            </div>
+            <Link className="under-link" to={notice.other.to}>
+              Read the {notice.other.label.toLowerCase()} ↗
+            </Link>
+          </div>
+        </article>
+      </div>
     </>
   )
 }

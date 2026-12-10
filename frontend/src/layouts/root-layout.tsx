@@ -53,6 +53,14 @@ export function LoadingShell() {
   )
 }
 
+const lostLinks = [
+  ['/services', 'Services', 'Websites, apps, custom software and automation.'],
+  ['/pricing', 'Pricing', 'Fixed-price website and online store packages.'],
+  ['/work', 'Our work', 'Product concepts and how we approach them.'],
+  ['/insights', 'Insights', 'Practical guides for planning a project.'],
+  ['/contact', 'Start a project', 'Tell us what you need and we will reply by email.'],
+] as const
+
 export function RouteError() {
   const error = useRouteError()
   const notFound = isRouteErrorResponse(error) && error.status === 404
@@ -75,6 +83,21 @@ export function RouteError() {
           </Link>
         </div>
       </section>
+      {notFound && (
+        <section className="section">
+          <p className="eyebrow">YOU MIGHT BE LOOKING FOR</p>
+          <ul className="lost-links">
+            {lostLinks.map(([to, title, body]) => (
+              <li key={to}>
+                <Link to={to}>
+                  <b>{title} ↗</b>
+                  <span>{body}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </Shell>
   )
 }

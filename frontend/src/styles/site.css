@@ -535,6 +535,14 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .article-cta h2{margin:0 0 10px;font-size:clamp(1.5rem,2.6vw,2.2rem)}
 .article-cta p{margin-bottom:20px}
 @media (max-width:900px){.article-toc{padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius)}.article-toc summary{min-height:28px;display:flex;align-items:center}}
+/* 404: helpful next steps. */
+.lost-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
+.lost-links a{height:100%;display:grid;gap:6px;padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);transition:border-color .18s ease,transform .18s ease}
+.lost-links a:hover{border-color:rgba(212,250,69,.65);transform:translateY(-3px)}
+.lost-links b{color:var(--ink)}
+.lost-links span{color:var(--muted);font-size:.92rem}
+:root:not(.dark) & .lost-links a{background:rgba(255,255,255,.66)}
+.article-cta a:not(.pill){color:var(--ink);font-weight:800;text-decoration:underline;text-underline-offset:3px}
 /* Service illustrations (src/assets/services/*.svg): line art in the text colour, accents in lime. */
 .service-art{display:block;margin:18px 0 20px;color:var(--soft)}
 .service-art svg{display:block;width:100%;height:auto;max-height:130px}
