@@ -2,6 +2,9 @@ import { Compass, LifeBuoy, Package } from 'lucide-react'
 import { Link, useLoaderData } from 'react-router'
 import { ProcessGrid, ServiceArt, ServiceCards } from '@/components/blocks'
 import { gbp, get, type Pricing, type Service } from '@/lib/api'
+import { HeroRotator, Marquee } from '@/components/live'
+
+const rotator = ['next idea needs.', 'customers will use.', 'business can grow on.']
 
 export async function loader({ request }: { request: Request }) {
   const [services, pricing] = await Promise.all([
@@ -64,11 +67,14 @@ export default function Services() {
         <h1>
           Everything your
           <br />
-          <span>next idea needs.</span>
+          <span>
+            <HeroRotator lines={rotator} />
+          </span>
         </h1>
         <p className="intro">From a single website to a connected software platform, we bring the right skills together around your goals.</p>
       </section>
 
+      <Marquee items={services.map((s) => s.name)} />
       <section className="section expertise">
         <ServiceCards services={services} />
       </section>

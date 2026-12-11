@@ -3,6 +3,54 @@ import { ShoppingBag } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useCart } from '@/lib/cart'
+import { useNavServices } from '@/lib/site-settings'
+
+/**
+ * Desktop "Services" menu: opens on hover or keyboard focus (CSS :hover / :focus-within) and lists every service
+ * with its one-line summary. The Services link itself still goes to /services; phones get the plain link.
+ */
+function ServicesMenu() {
+  const services = useNavServices()
+  // After a click the pointer is still over the menu; keep it shut until the pointer leaves.
+  const [held, setHeld] = useState(false)
+  const close = () => {
+    setHeld(true)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+  }
+  return (
+    <div className={held ? 'nav-services is-held' : 'nav-services'} onMouseLeave={() => setHeld(false)}>
+      <NavLink to="/services">Services</NavLink>
+      {services.length > 0 && (
+        <div className="mega" onClick={(e) => (e.target as HTMLElement).closest('a') && close()}>
+          <ul>
+            {services.map((s) => (
+              <li key={s.slug}>
+                <Link to={`/services/${s.slug}`}>
+                  <span aria-hidden="true">{s.number}</span>
+                  <b>{s.name}</b>
+                  <small>{s.summary}</small>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="mega-aside">
+            <p>Not sure which you need?</p>
+            <small>Tell us the problem and we will suggest the simplest way to solve it.</small>
+            <Link className="pill" to="/contact">
+              Start a project <span aria-hidden="true">↗</span>
+            </Link>
+            <Link className="under-link" to="/services">
+              All services ↗
+            </Link>
+            <Link className="under-link" to="/pricing">
+              Fixed-price packages ↗
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
 
 /** Shown only once something is in the cart, so the header stays as designed for everyone else. */
 function CartLink() {
@@ -71,11 +119,15 @@ export function SiteHeader() {
         <Logo />
       </Link>
       <nav id="main-nav" aria-label="Main navigation" className={open ? 'is-open' : undefined} onClick={(e) => (e.target as HTMLElement).closest('a') && setOpen(false)}>
-        {navLinks.map((l) => (
-          <NavLink key={l.to} to={l.to}>
-            {l.label}
-          </NavLink>
-        ))}
+        {navLinks.map((l) =>
+          l.to === '/services' ? (
+            <ServicesMenu key={l.to} />
+          ) : (
+            <NavLink key={l.to} to={l.to}>
+              {l.label}
+            </NavLink>
+          ),
+        )}
         <Link className="mobile-contact" to="/contact">
           Start a project ↗
         </Link>

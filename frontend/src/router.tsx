@@ -38,7 +38,7 @@ export const router = createBrowserRouter([
     HydrateFallback: LoadingShell,
     errorElement: <RouteError />,
     children: [
-      { index: true, Component: home.default, loader: home.loader },
+      { index: true, Component: home.default, loader: home.loader, handle: noBand },
       { path: 'services', Component: services.default, loader: services.loader },
       { path: 'services/:slug', Component: serviceDetail.default, loader: serviceDetail.loader },
       { path: 'pricing', Component: pricing.default, loader: pricing.loader },

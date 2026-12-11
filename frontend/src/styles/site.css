@@ -570,6 +570,112 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .preview-notice{position:sticky;top:82px;z-index:20;width:min(var(--max),calc(100% - (var(--pad) * 2)));margin:12px auto 0;padding:12px 16px;border:1px dashed var(--lime-text);border-radius:var(--radius);background:var(--paper,#10120e);color:var(--ink);font-weight:700;font-size:.95rem}
 .prose ul,.detail-intro ul{max-width:860px;margin:0 0 18px;padding-left:22px;color:var(--soft);font-size:1.08rem}.prose li,.detail-intro li{margin-bottom:6px}.prose li::marker,.detail-intro li::marker{color:var(--lime-text)}.prose strong,.large-copy strong{color:var(--ink)}
 
+/* ===== Home extras: rotating hero, marquee, sticky industries, home enquiry form; header Services menu; back to top ===== */
+
+/* Hero: the second line rotates (phrases stacked in one grid cell, so the heading never changes size). */
+.hero-rotator{display:inline-grid}
+.hero-rotator>span{grid-area:1/1;transition:opacity 450ms var(--ease-out),transform 600ms var(--ease-out)}
+.hero-rotator>span:not(.is-on){opacity:0;transform:translateY(.3em)}
+.hero-steps{position:absolute;left:16px;right:16px;top:16px;display:flex;gap:12px;align-items:flex-start}
+.hero-steps ol{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.hero-steps li{display:grid;gap:8px;color:rgba(238,247,210,.55);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;transition:color 300ms ease}
+.hero-steps li b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-steps li.is-on{color:#eef7d2}
+.hero-steps i{display:block;height:3px;border-radius:3px;background:rgba(238,247,210,.22);overflow:hidden}
+.hero-steps i::after{content:"";display:block;height:100%;background:var(--lime);transform:scaleX(0);transform-origin:left}
+.hero-steps li.is-done i::after,.hero-steps.is-paused li.is-on i::after{transform:none}
+.hero-steps li.is-on i::after{animation:step-fill 3200ms linear forwards}
+.hero-steps.is-paused li.is-on i::after{animation:none}
+.hero-steps button{flex:none;width:32px;height:32px;margin-top:-8px;border:1px solid rgba(238,247,210,.35);border-radius:50%;background:rgba(8,9,7,.55);color:#eef7d2;font-size:.66rem;cursor:pointer}
+.hero-steps button:hover{border-color:var(--lime)}
+/* One glass card per step over the sculpture (stacked in one grid cell; the current one slides in). */
+.hero-cards{position:absolute;right:20px;bottom:20px;display:grid;width:min(470px,calc(100% - 40px))}
+.hero-card{grid-area:1/1;display:grid;grid-template-columns:130px minmax(0,1fr);gap:18px;align-items:center;padding:18px 20px;border:1px solid rgba(212,250,69,.45);border-radius:var(--radius);background:rgba(8,9,7,.72);backdrop-filter:blur(14px);color:#eef7d2;box-shadow:0 20px 50px rgba(0,0,0,.4);opacity:0;transform:translateY(14px) scale(.97);transition:opacity 450ms var(--ease-out),transform 600ms var(--ease-out)}
+.hero-card.is-on{opacity:1;transform:none}
+.hero-art .hero-card-art{position:static;display:block;color:#eef7d2;font-size:inherit}
+.hero-card-art svg{display:block;width:100%;height:auto}
+.hero-card em{display:flex;align-items:center;gap:6px;color:var(--lime);font-size:.68rem;font-style:normal;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.hero-card strong{display:block;margin-top:6px;font-size:1.35rem;line-height:1.15}
+.hero-card small{display:block;margin-top:5px;color:rgba(238,247,210,.72);font-size:.9rem;line-height:1.35;text-transform:none;letter-spacing:0;font-weight:500}
+@media (max-width:680px){.hero-cards{right:10px;bottom:10px;width:calc(100% - 20px)}.hero-card{grid-template-columns:56px minmax(0,1fr);padding:10px 12px}.hero-card small{display:none}}
+/* The caption moves to the top-left under the steps so it never sits behind the card. */
+.hero-art:has(.hero-cards)>span{top:56px;bottom:auto}
+.hero-art img{transition:transform 1.6s var(--ease-out)}
+.hero-art[data-step="1"] img{transform:scale(1.06) rotate(-2deg)}
+.hero-art[data-step="2"] img{transform:scale(1.03) rotate(2deg)}
+.hero-art[data-step="3"] img{transform:scale(1.08)}
+
+/* Discipline strip: a slow marquee that pauses under the pointer. */
+.discipline{gap:0}
+.discipline-track{flex:none;display:flex;align-items:center;gap:26px;padding-right:26px;animation:marquee 30s linear infinite}
+.discipline-track span{display:inline-flex;align-items:center;gap:26px}
+.discipline:hover .discipline-track{animation-play-state:paused}
+
+/* Industries: sticky heading and illustration beside a list; the row in the middle of the screen lights up. */
+.industry-sticky{display:grid;grid-template-columns:minmax(280px,.8fr) minmax(0,1fr);gap:clamp(32px,7vw,100px);align-items:start}
+.industry-sticky-panel{position:sticky;top:110px}
+.industry-sticky-panel>p:not(.eyebrow){color:var(--muted)}
+.industry-now{position:relative;display:grid;place-items:center;max-width:420px;aspect-ratio:4/3;margin:28px 0 10px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(135deg,rgba(212,250,69,.14),transparent 45%),rgba(255,255,255,.03);overflow:hidden}
+.industry-now-art{display:block;width:58%;color:var(--ink);animation:mock-pop 600ms var(--ease-out)}
+.industry-now-art svg{display:block;width:100%;height:auto}
+.industry-now b{position:absolute;left:16px;top:12px;color:var(--lime-text);font-size:2.4rem;font-weight:800;line-height:1}
+.industry-rows{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.industry-rows li{border-bottom:1px solid var(--line)}
+.industry-rows a{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:16px;align-items:center;padding:clamp(22px,3vw,34px) 6px;opacity:.5;transition:opacity 300ms var(--ease-out)}
+.industry-rows .is-active a,.industry-rows a:hover,.industry-rows a:focus-visible{opacity:1}
+.industry-row-num{color:var(--lime-text);font-weight:800}
+.industry-row-text b{display:block;color:var(--ink);font-size:clamp(1.5rem,2.6vw,2.4rem);font-weight:800;line-height:1.05}
+.industry-row-text small{display:block;max-width:560px;margin-top:8px;color:var(--muted);font-size:1rem;font-weight:500;letter-spacing:0;text-transform:none;line-height:1.45}
+.industry-row-go{color:var(--lime-text);font-size:1.6rem;font-weight:800;opacity:0;transform:translate(-8px,8px);transition:opacity 300ms var(--ease-out),transform 300ms var(--ease-out)}
+.industry-rows .is-active .industry-row-go,.industry-rows a:hover .industry-row-go{opacity:1;transform:none}
+@media (max-width:900px){.industry-sticky{grid-template-columns:1fr}.industry-sticky-panel{position:static}.industry-now{display:none}.industry-rows a{opacity:1}.industry-row-go{opacity:1;transform:none}}
+@media (max-width:680px){.industry-rows a{grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:20px 0}.industry-row-num{padding-top:5px;font-size:.85rem}.industry-row-text b{font-size:1.35rem}.industry-row-text small{font-size:.92rem}.industry-row-go{font-size:1.2rem}.hero-steps{left:12px;right:12px;top:12px;gap:8px}.hero-steps ol{gap:6px}.hero-steps li b{font-size:.56rem;letter-spacing:.02em;text-overflow:clip}}
+
+/* Home enquiry: the lime band with the real form beside it. */
+.home-contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,5vw,72px);align-items:start;margin-top:48px;padding:clamp(60px,8vw,110px) var(--pad);background:#d4fa45;color:#10120e}
+.home-contact .eyebrow{color:#303720}
+.home-contact h2{color:#10120e}
+.home-contact-pitch>p:not(.eyebrow){max-width:520px;color:#252a20;font-size:1.1rem}
+.home-contact ul{display:grid;gap:10px;margin:26px 0 0;padding:0;list-style:none;color:#252a20;font-weight:700}
+.home-contact li::before{content:"✳  ";color:#10120e}
+.home-contact form{margin:0;background:#10120e;box-shadow:0 30px 80px rgba(16,18,14,.25)}
+:root:not(.dark) & .home-contact form{background:#fff}
+@media (max-width:900px){.home-contact{grid-template-columns:1fr}}
+
+/* Header Services menu (desktop): opens on hover or keyboard focus. */
+@media (min-width:901px){
+.nav-services{display:flex}
+.mega{position:absolute;left:var(--pad);right:var(--pad);top:calc(100% - 1px);display:grid;grid-template-columns:minmax(0,3fr) minmax(220px,1fr);gap:18px;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(8,9,7,.97);box-shadow:0 30px 80px rgba(0,0,0,.45);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity 180ms var(--ease-out),transform 180ms var(--ease-out),visibility 0s linear 180ms}
+.mega::before{content:"";position:absolute;left:0;right:0;top:-24px;height:24px}
+.nav-services:hover .mega,.nav-services:focus-within .mega{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.nav-services.is-held .mega{opacity:0;visibility:hidden}
+.mega ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none}
+.nav nav .mega ul a{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:10px;row-gap:3px;align-items:start;justify-content:stretch;width:100%;min-height:0;padding:14px;border-radius:var(--radius);white-space:normal;color:var(--ink)}
+.nav nav .mega ul a span{grid-row:1 / 3;padding-top:2px;color:var(--lime-text);font-size:.85rem;font-weight:800}
+.nav nav .mega ul a b{font-weight:800}
+.nav nav .mega ul a small{color:var(--muted);font-size:.84rem;font-weight:500;letter-spacing:0;text-transform:none;line-height:1.35}
+.nav nav .mega ul a:hover{background:rgba(212,250,69,.09)}
+.mega-aside{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px;border:1px solid rgba(212,250,69,.28);border-radius:var(--radius);background:rgba(212,250,69,.07)}
+.mega-aside p{margin:0;color:var(--ink);font-size:1.15rem;font-weight:800}
+.mega-aside small{margin-bottom:12px;color:var(--muted);font-size:.88rem;font-weight:500;letter-spacing:0;text-transform:none}
+.nav nav .mega-aside a{min-height:40px;padding:8px 16px;white-space:nowrap}
+.nav nav .mega-aside .under-link{padding-inline:0;margin-top:0}
+.nav nav .mega-aside .under-link:hover{background:none}
+:root:not(.dark) & .mega{background:rgba(250,252,246,.98);box-shadow:0 30px 80px rgba(16,18,14,.16)}
+}
+@media (max-width:900px){.nav-services{display:contents}.mega{display:none}}
+
+/* Cards: a soft lime light follows the pointer (components/live.tsx sets --mx/--my). Mouse only. */
+@media (hover:hover){
+:is(.service-card,.article-card,.project-card,.industry-grid a,.related-links a,.principles article,.process-grid article,.feature-grid article,.deliverables article,.values-grid article,.stack-grid article,.package-card,.team-grid article,.featured-insight):hover{background-image:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(212,250,69,.14),transparent 45%)!important}
+}
+
+/* Back to top: fades in once the page has scrolled, above the WhatsApp button. */
+.back-to-top{position:fixed;right:24px;bottom:88px;z-index:59;display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(212,250,69,.5);border-radius:50%;background:rgba(8,9,7,.85);color:var(--lime);font-size:1.3rem;font-weight:800;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+.back-to-top.is-shown{opacity:1;transform:none;pointer-events:auto}
+:root:not(.dark) & .back-to-top{background:#fff;color:#10120e;border-color:rgba(16,18,14,.2)}
+@media (max-width:680px){.back-to-top{right:18px;bottom:76px;width:44px;height:44px}}
+
 /* ===== Motion =====
    Curves from the animation guidelines. Only transform and opacity move, so nothing shifts layout.
    Every movement has a reduced-motion version (fade only) at the end of this block. */
@@ -589,6 +695,31 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 /* Scroll reveal (lib/reveal.ts adds these only to content below the fold, once per page). */
 .reveal-pending{opacity:0;transform:translateY(24px)}
 .reveal-pending.reveal-in{opacity:1;transform:none;transition:opacity 600ms var(--ease-out),transform 600ms var(--ease-out);transition-delay:var(--reveal-delay,0ms)}
+
+/* Live mockups (useLiveMockup in blocks.tsx): parts assemble once in order, then live details pulse while on screen. */
+.mock-waiting :is(.mini-stats>div,.mini-row,.lesson,.catalogue>div,.slot-days>span,.slot-grid>span,.chat-q,.chat-a,.shop-line){opacity:0}
+.mock-in :is(.mini-stats>div,.mini-row,.lesson,.catalogue>div,.slot-days>span,.slot-grid>span,.chat-q,.chat-a,.shop-line){animation:mock-part 650ms var(--ease-out) calc(var(--i,0) * 90ms + 200ms) backwards}
+.mock-in .chat-a{animation-delay:calc(var(--i,0) * 90ms + 750ms)}
+/* Floating stat card: pops in after the parts, then drifts gently while on screen. */
+.project-visual{position:relative}
+.mock-toast{position:absolute;right:clamp(8px,3%,30px);top:10px;display:grid;gap:2px;min-width:150px;padding:14px 18px;border:1px solid rgba(212,250,69,.55);border-radius:var(--radius);background:rgba(12,14,10,.94);box-shadow:0 18px 50px rgba(0,0,0,.45);color:var(--ink)}
+.mock-toast b{color:var(--lime-text);font-size:2rem;line-height:1;font-weight:800}
+.mock-toast small{color:var(--muted);font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+@media (max-width:680px){.mock-toast{min-width:0;padding:8px 12px}.mock-toast b{font-size:1.35rem}.mock-toast small{font-size:.6rem}}
+:root:not(.dark) & .mock-toast{background:#fff;border-color:rgba(16,18,14,.14);box-shadow:0 18px 50px rgba(16,18,14,.18)}
+.mock-waiting .mock-toast{opacity:0}
+.mock-in .mock-toast{animation:mock-pop 700ms cubic-bezier(.34,1.56,.64,1) 1100ms backwards}
+.is-live.mock-in .mock-toast{animation:mock-pop 700ms cubic-bezier(.34,1.56,.64,1) 1100ms backwards,mock-float 4s ease-in-out 1800ms infinite}
+/* Operations: each project's progress bar fills along the top of its row. */
+.visual-operations .mini-row{position:relative}
+.visual-operations .mini-row::after{content:"";position:absolute;left:0;top:-1px;height:2px;width:var(--p);background:var(--lime-text);border-radius:2px;transform-origin:left}
+.visual-operations .mini-row:nth-of-type(2){--p:64%}
+.visual-operations .mini-row:nth-of-type(3){--p:88%}
+.visual-operations .mini-row:nth-of-type(4){--p:18%}
+.mock-in.visual-operations .mini-row::after{animation:mock-fill 1200ms var(--ease-out) calc(var(--i,0) * 90ms + 500ms) backwards}
+:is(.mini-stats,h4)+.mini-row b::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:currentColor;vertical-align:.08em}
+.is-live :is(.mini-stats,h4)+.mini-row b::before{animation:mock-dot 1.8s ease-in-out infinite}
+.is-live :is(.slot-days,.slot-grid) .is-on{animation:mock-pick 2.4s ease-in-out infinite}
 
 /* Press feedback: anything you click gives a small physical press. */
 .pill,.outline-button,.nav-cta,.footer-cta,.cart-link,.theme-toggle,.topic-filter button,.round-cta{transition:transform 160ms var(--ease-out),background-color .18s ease,border-color .18s ease,color .18s ease}
@@ -618,6 +749,10 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 @media (prefers-reduced-motion:reduce){
 .page-enter,.hero .hero-top,.hero .hero-copy>*,.hero .hero-bottom,.hero .hero-art{animation-name:fade}
 .reveal-pending{transform:none}
+.discipline-track,.industry-now-art,.hero-steps li.is-on i::after{animation:none}
+.hero-rotator>span,.hero-art img,.back-to-top,.hero-card{transition:none}
+.hero-steps button{display:none}
+.is-live :is(.mini-stats,h4)+.mini-row b::before,.is-live :is(.slot-days,.slot-grid) .is-on,.is-live.mock-in .mock-toast{animation:none}
 .pill:active,.outline-button:active,.nav-cta:active,.footer-cta:active,.cart-link:active,.theme-toggle:active,.topic-filter button:active,.round-cta:active,.whatsapp-button:active{transform:none}
 .nav nav{transform:none}
 }
@@ -688,6 +823,9 @@ button.package-cta{font:inherit;font-weight:800}
 textarea[data-slot=textarea]{field-sizing:fixed}
 [data-slot=select-trigger]{width:100%;min-height:54px;border:1px solid rgba(255,255,255,.16);border-radius:var(--radius);padding:14px 15px;background:rgba(0,0,0,.24);color:var(--ink);font-size:inherit}
 :root:not(.dark) & [data-slot=select-trigger]{background:rgba(255,255,255,.82)}
+/* Light theme: the dark theme's white field border disappears on a white form, so use a dark one. */
+:root:not(.dark) & :is(input,select,textarea,[data-slot=select-trigger]){border-color:rgba(16,18,14,.22)}
+:root:not(.dark) & :is(input,select,textarea,[data-slot=select-trigger]):hover{border-color:rgba(16,18,14,.4)}
 [data-slot=select-trigger]:focus-visible{outline:2px solid var(--lime-text);outline-offset:2px}
 :is(input,textarea,[data-slot=select-trigger]):focus-visible{box-shadow:none}
 select[aria-hidden=true]{min-height:0}
@@ -708,3 +846,11 @@ select[aria-hidden=true]{min-height:0}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 @keyframes settle{from{opacity:0;transform:scale(.96)}}
 @keyframes fade{from{opacity:0}}
+@keyframes step-fill{to{transform:none}}
+@keyframes marquee{to{transform:translateX(-100%)}}
+@keyframes mock-part{from{opacity:0;transform:translateY(16px) scale(.97)}}
+@keyframes mock-pop{from{opacity:0;transform:translateY(20px) scale(.85)}}
+@keyframes mock-float{50%{transform:translateY(-8px)}}
+@keyframes mock-fill{from{transform:scaleX(0)}}
+@keyframes mock-dot{50%{opacity:.25;transform:scale(.7)}}
+@keyframes mock-pick{50%{box-shadow:0 0 0 5px rgba(212,250,69,.22)}}

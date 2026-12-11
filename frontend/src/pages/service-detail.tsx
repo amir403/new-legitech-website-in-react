@@ -3,6 +3,7 @@ import { lines, NumberedTiles, ServiceArt } from '@/components/blocks'
 import { get, type Service } from '@/lib/api'
 import { PreviewNotice, contentPath, isPreview } from '@/components/preview-notice'
 import { RichText } from '@/components/rich-text'
+import { Marquee } from '@/components/live'
 
 export const loader = async ({ params, request }: LoaderFunctionArgs) => ({ ...(await get<Service>(contentPath(request, 'services', params.slug), request.signal)), preview: isPreview(request) })
 
@@ -36,6 +37,7 @@ export default function ServiceDetail() {
           )}
         </div>
       </section>
+      <Marquee items={s.features.map((f) => f.heading)} />
       <section className="section detail-intro">
         <div>
           <p className="eyebrow">{s.name}</p>

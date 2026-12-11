@@ -2,8 +2,11 @@ import { Map as MapIcon, MessagesSquare, UsersRound } from 'lucide-react'
 import { Link, useLoaderData, useSearchParams } from 'react-router'
 import { IndustryGrid, ServiceArt } from '@/components/blocks'
 import { get, type Industry } from '@/lib/api'
+import { HeroRotator, Marquee } from '@/components/live'
 
 export const loader = ({ request }: { request: Request }) => get<Industry[]>('/industries', request.signal)
+
+const rotator = ['Better connected.', 'Simpler to run.', 'Ready to grow.']
 
 const approach = [
   [MessagesSquare, 'Listen to your team', 'We start with the people who do the work: what slows them down, what customers ask for, and what must not change.'],
@@ -28,10 +31,13 @@ export default function Industries() {
         <h1>
           Your world.
           <br />
-          <span>Better connected.</span>
+          <span>
+            <HeroRotator lines={rotator} />
+          </span>
         </h1>
         <p className="intro">We shape software around your users, workflows and operational needs. Explore where our services can help.</p>
       </section>
+      <Marquee items={industries.map((i) => i.name)} />
       <section className="section expertise industries-list">
         <div className="section-heading">
           <p className="eyebrow">WHERE WE HELP</p>

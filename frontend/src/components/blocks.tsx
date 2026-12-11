@@ -1,8 +1,9 @@
 import { Code, PenTool, RefreshCw, Rocket, Search, type LucideIcon } from 'lucide-react'
-import { Fragment } from 'react'
+import { Fragment, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import type { Industry, Insight, Service, Tile, WorkConcept } from '@/lib/api'
 import { tileIcons } from '@/lib/tile-icons'
+import { countUp } from '@/components/live'
 
 /** Renders "\n" in API text as <br>, the way the original headings break. */
 export const lines = (text: string) =>
@@ -130,14 +131,69 @@ const mockups: Record<string, React.ReactNode> = {
   ),
 }
 
+/** The small floating stat card that pops onto each mockup, like a live notification. */
+const toasts: Record<string, [value: string, label: string]> = {
+  operations: ['+3', 'Tasks done today'],
+  learning: ['62%', 'Course complete'],
+  commerce: ['✓', 'Added to basket'],
+  booking: ['✓', 'Slot held for you'],
+  field: ['4/4', 'Photos uploaded'],
+  assistant: ['1', 'Mismatch flagged'],
+}
+
+/** The parts of a mockup that assemble one after another when it first scrolls into view. */
+const MOCK_PARTS = '.mini-stats>div,.mini-row,.lesson,.catalogue>div,.slot-days>span,.slot-grid>span,.chat-q,.chat-a,.shop-line'
+
+/**
+ * Makes a mockup feel live: the first time it scrolls into view its parts assemble and its numbers count up;
+ * while on screen its "live" details (status dots, the picked slot) pulse. Reduced motion keeps it still.
+ */
+function useLiveMockup() {
+  const ref = useRef<HTMLDivElement>(null)
+  // Layout effect: hide the parts before first paint, so nothing flashes before it assembles.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || !('IntersectionObserver' in window) || document.visibilityState === 'hidden') return
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!still) {
+      el.querySelectorAll<HTMLElement>(MOCK_PARTS).forEach((part, i) => part.style.setProperty('--i', String(i)))
+      el.classList.add('mock-waiting')
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        el.classList.toggle('is-live', entry.isIntersecting)
+        if (entry.isIntersecting && el.classList.contains('mock-waiting')) {
+          el.classList.replace('mock-waiting', 'mock-in')
+          el.querySelectorAll('.mini-stats>div,.mock-toast b').forEach((stat) => countUp(stat))
+        }
+      },
+      { threshold: 0.35 },
+    )
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      el.classList.remove('mock-waiting', 'is-live')
+    }
+  }, [])
+  return ref
+}
+
 /** On Home the visual is decorative (the card caption names it); on Work it is labelled. */
 export function ProjectVisual({ concept, decorative }: { concept: Pick<WorkConcept, 'slug' | 'name'>; decorative?: boolean }) {
+  const ref = useLiveMockup()
   return (
     <div
+      ref={ref}
       className={`project-visual visual-${concept.slug}`}
       {...(decorative ? { 'aria-hidden': true } : { 'aria-label': `Illustrative ${concept.name} interface`, role: 'img' })}
     >
       {mockups[concept.slug]}
+      {toasts[concept.slug] && (
+        <div className="mock-toast">
+          <b>{toasts[concept.slug][0]}</b>
+          <small>{toasts[concept.slug][1]}</small>
+        </div>
+      )}
     </div>
   )
 }
