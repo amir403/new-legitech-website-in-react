@@ -12,9 +12,13 @@ export class AdminValidationError extends Error {
 // Laravel sets XSRF-TOKEN on every web response; sending it back as a header satisfies CSRF protection.
 const xsrf = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '')
 
+// The API may be on another subdomain (VITE_API_URL); its session cookie is shared through SESSION_DOMAIN.
+export const adminBase = (import.meta.env.VITE_API_URL ?? '/api') + '/admin'
+
 export async function adminFetch<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch('/api/admin' + path, {
+  const res = await fetch(adminBase + path, {
     method,
+    credentials: 'include',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
@@ -30,7 +34,7 @@ export async function adminFetch<T = unknown>(method: string, path: string, body
 
 /** Multipart upload (the browser sets the Content-Type boundary). Same error handling as adminFetch. */
 export async function adminUpload<T = unknown>(path: string, body: FormData): Promise<T> {
-  const res = await fetch('/api/admin' + path, { method: 'POST', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() }, body })
+  const res = await fetch(adminBase + path, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() }, body })
   if (res.status === 401 || res.status === 419) throw redirect('/login')
   const json = await res.json().catch(() => ({}))
   if (res.status === 422) throw new AdminValidationError(json.message, json.errors ?? {})
