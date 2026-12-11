@@ -33,7 +33,7 @@ cd backend  && php artisan serve          # http://127.0.0.1:8000  (API)
 cd frontend && npm run dev                # http://localhost:5173  (site + /admin; proxies /api to :8000)
 ```
 
-The PHP CLI is `C:\php-8.3.35`, not XAMPP's PHP. `intl`, `zip`, `pdo_sqlite`, `sqlite3` and OPcache were enabled in its `php.ini` (backup: `php.ini.bak-legitech`). MySQL comes from XAMPP and must be running.
+The PHP CLI is XAMPP's (`D:\xampp\php`, PHP 8.5). `gd` (needed by the media tests), `zip`, `pdo_sqlite` and OPcache are enabled in its `php.ini` (backup before enabling `gd`: `php.ini.bak-gd`). MySQL comes from XAMPP and must be running.
 
 ## Editing conventions
 
