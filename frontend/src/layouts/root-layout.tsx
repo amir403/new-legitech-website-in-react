@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { isRouteErrorResponse, Link, Outlet, ScrollRestoration, useLocation, useMatches, useRouteError } from 'react-router'
 import { useReveal } from '@/lib/reveal'
+import { useLiveEffects } from '@/components/live'
 import { whatsappLink } from '@/lib/api'
 import { useSiteSettings } from '@/lib/site-settings'
 import { ContactBand, SiteFooter } from '@/components/site-footer'
@@ -17,6 +19,22 @@ function WhatsAppButton() {
   )
 }
 
+/** Appears once the page has scrolled a screen or so; jumps back to the top (smooth scrolling comes from site.css). */
+function BackToTop() {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setShown(window.scrollY > 700)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  return (
+    <a className={shown ? 'back-to-top is-shown' : 'back-to-top'} href="#top" aria-label="Back to top" tabIndex={shown ? undefined : -1}>
+      ↑
+    </a>
+  )
+}
+
 /** Routes set `handle: { contactBand: false }` to hide the lime band (contact, privacy, terms). */
 function Shell({ children, band = true }: { children: React.ReactNode; band?: boolean }) {
   return (
@@ -30,6 +48,7 @@ function Shell({ children, band = true }: { children: React.ReactNode; band?: bo
       {band && <ContactBand />}
       <SiteFooter />
       <WhatsAppButton />
+      <BackToTop />
       <ScrollRestoration />
     </div>
   )
@@ -40,6 +59,7 @@ export function RootLayout() {
   const { pathname } = useLocation()
   const band = !matches.some((m) => (m.handle as { contactBand?: boolean } | undefined)?.contactBand === false)
   useReveal(pathname)
+  useLiveEffects()
   return (
     <Shell band={band}>
       {/* Keyed by path so each page plays its entrance once; the home hero has its own (see site.css, Motion). */}

@@ -1,24 +1,111 @@
-import { Bot, Cloud, Database, Eye, Gem, Monitor, Rocket, Server, Smartphone, Target } from 'lucide-react'
+import { Bot, Cloud, Code, Database, Eye, Gem, Monitor, PenTool, RefreshCw, Rocket, Search, Server, Smartphone, Target } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLoaderData } from 'react-router'
-import { ArticleCards, IndustryGrid, ProcessGrid, ProjectCards, ServiceArt, ServiceCards } from '@/components/blocks'
+import { ArticleCards, ProcessGrid, ProjectCards, ServiceArt, ServiceCards } from '@/components/blocks'
+import { Marquee } from '@/components/live'
+import { ProjectForm, type EnquiryOptions } from '@/components/project-form'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { get, type Industry, type Insight, type Pricing, type Service, type WorkConcept } from '@/lib/api'
 
 export async function loader({ request }: { request: Request }) {
-  const [services, concepts, industries, insights, pricing] = await Promise.all([
+  const [services, concepts, industries, insights, pricing, enquiryOptions] = await Promise.all([
     get<Service[]>('/services', request.signal),
     get<WorkConcept[]>('/work-concepts', request.signal),
     get<Industry[]>('/industries', request.signal),
     get<Insight[]>('/insights', request.signal),
-    // Optional: the home page still renders without the pricing band.
+    // Optional: the home page still renders without the pricing band or the enquiry form.
     get<Pricing>('/pricing', request.signal).catch(() => null),
+    get<EnquiryOptions>('/enquiry-options', request.signal).catch(() => null),
   ])
   const startingPrices = (pricing?.categories ?? [])
     .filter((c) => c.packages.length)
     .map((c) => ({ slug: c.slug, name: c.name, from: Math.min(...c.packages.map((p) => p.min_price)) }))
-  return { services, concepts, industries, insights: insights.slice(0, 3), startingPrices }
+  return { services, concepts, industries, insights: insights.slice(0, 3), startingPrices, enquiryOptions }
 }
+
+/** The hero's second line rotates through the studio's four steps; screen readers always get "Made simple." */
+const heroLines = ['Made simple.', 'Thought through.', 'Built with care.', 'Made to last.']
+/** Each step gets its own glass card over the sculpture, with one of our service illustrations. */
+const heroSteps = [
+  { name: 'Think', art: 'custom-software', title: 'Understand the problem', body: 'Goals, users and constraints before any code.', Icon: Search },
+  { name: 'Design', art: 'product-design', title: 'Shape the experience', body: 'Flows and screens people find easy to use.', Icon: PenTool },
+  { name: 'Build', art: 'web-development', title: 'Engineer it properly', body: 'Fast, secure and built to be maintained.', Icon: Code },
+  { name: 'Evolve', art: 'cloud-support', title: 'Launch and improve', body: 'Real feedback guides what comes next.', Icon: RefreshCw },
+] as const
+const HERO_STEP_MS = 3200
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Hero rotation with a pause button (moving content needs one). Reduced motion stays on the first line. */
+function useHeroStep() {
+  const [step, setStep] = useState(0)
+  const [paused, setPaused] = useState(false)
+  useEffect(() => {
+    if (paused || reducedMotion()) return
+    const timer = setInterval(() => setStep((s) => (s + 1) % heroLines.length), HERO_STEP_MS)
+    return () => clearInterval(timer)
+  }, [paused])
+  return { step, paused, togglePause: () => setPaused((p) => !p) }
+}
+
+/**
+ * Industries as a list beside a sticky heading: the item crossing the middle of the screen lights up,
+ * and its illustration shows in the sticky panel. Phones get a plain list.
+ */
+function IndustryList({ industries }: { industries: Industry[] }) {
+  const [active, setActive] = useState(0)
+  const listRef = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    const items = [...(listRef.current?.children ?? [])] as HTMLElement[]
+    if (!items.length || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(items.indexOf(e.target as HTMLElement))),
+      { rootMargin: '-45% 0px -45% 0px' },
+    )
+    items.forEach((item) => observer.observe(item))
+    return () => observer.disconnect()
+  }, [industries])
+  const current = industries[active]
+  return (
+    <div className="industry-sticky">
+      <div className="industry-sticky-panel">
+        <p className="eyebrow">05 / BUILT AROUND YOUR WORLD</p>
+        <h2>
+          Different industries.
+          <br />
+          Shared ambition.
+        </h2>
+        <p>Solutions shaped around the way your organisation actually works.</p>
+        {current && (
+          <div className="industry-now" aria-hidden="true">
+            <ServiceArt key={current.slug} slug={current.slug} set="industries" className="service-art industry-now-art" />
+            <b>{String(active + 1).padStart(2, '0')}</b>
+          </div>
+        )}
+        <Link className="under-link" to="/industries">
+          See all {industries.length} industries ↗
+        </Link>
+      </div>
+      <ol ref={listRef} className="industry-rows">
+        {industries.map((ind, i) => (
+          <li key={ind.slug} className={i === active ? 'is-active' : undefined}>
+            <Link to={ind.service_slug ? `/services/${ind.service_slug}` : '/contact'}>
+              <span className="industry-row-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <span className="industry-row-text">
+                <b>{ind.name}</b>
+                <small>{ind.summary}</small>
+              </span>
+              <span className="industry-row-go" aria-hidden="true">↗</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+const disciplines = ['Think clearly.', 'Design thoughtfully.', 'Build beautifully.', 'Keep evolving.']
 
 const principles = [
   ['Your goals come first.', 'We connect design and development decisions to the problem you need to solve.', Target],
@@ -46,7 +133,8 @@ const faqs = [
 ]
 
 export default function Home() {
-  const { services, concepts, industries, insights, startingPrices } = useLoaderData<typeof loader>()
+  const { services, concepts, industries, insights, startingPrices, enquiryOptions } = useLoaderData<typeof loader>()
+  const hero = useHeroStep()
   return (
     <>
       <title>LegiTech.io | Complexity. Made simple.</title>
@@ -67,7 +155,14 @@ export default function Home() {
             <h1>
               Complexity.
               <br />
-              <span>Made simple.</span>
+              <span className="sr-only">Made simple.</span>
+              <span className="hero-rotator" aria-hidden="true">
+                {heroLines.map((line, i) => (
+                  <span key={line} className={i === hero.step ? 'is-on' : undefined}>
+                    {line}
+                  </span>
+                ))}
+              </span>
             </h1>
             <p className="intro">
               We turn ambitious ideas into websites, apps and software that move your business forward. Thoughtfully designed. Built around you.
@@ -83,8 +178,37 @@ export default function Home() {
               </Link>
             </div>
           </div>
-          <div className="hero-art">
+          <div className="hero-art" data-step={hero.step}>
             <img src="/hero-sculpture.png" alt="" width={1024} height={1024} fetchPriority="high" />
+            <div className={hero.paused ? 'hero-steps is-paused' : 'hero-steps'}>
+              <ol aria-hidden="true">
+                {heroSteps.map((s, i) => (
+                  <li key={s.name} className={i === hero.step ? 'is-on' : i < hero.step ? 'is-done' : undefined}>
+                    <i />
+                    <b>
+                      {String(i + 1).padStart(2, '0')} {s.name}
+                    </b>
+                  </li>
+                ))}
+              </ol>
+              <button type="button" onClick={hero.togglePause} aria-label={hero.paused ? 'Play the headline animation' : 'Pause the headline animation'}>
+                {hero.paused ? '▶' : '❚❚'}
+              </button>
+            </div>
+            <div className="hero-cards" aria-hidden="true">
+              {heroSteps.map(({ name, art, title, body, Icon }, i) => (
+                <div key={name} className={i === hero.step ? 'hero-card is-on' : 'hero-card'}>
+                  <ServiceArt slug={art} className="service-art hero-card-art" />
+                  <div>
+                    <em>
+                      <Icon size={14} strokeWidth={2} /> {String(i + 1).padStart(2, '0')} / {name}
+                    </em>
+                    <strong>{title}</strong>
+                    <small>{body}</small>
+                  </div>
+                </div>
+              ))}
+            </div>
             <span>
               CONNECTED THINKING.
               <br />
@@ -98,15 +222,7 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="discipline">
-        <span>Think clearly.</span>
-        <b>✳</b>
-        <span>Design thoughtfully.</span>
-        <b>✳</b>
-        <span>Build beautifully.</span>
-        <b>✳</b>
-        <span>Keep evolving.</span>
-      </div>
+      <Marquee items={disciplines} />
 
       <section className="section expertise" id="expertise">
         <div className="section-heading">
@@ -135,7 +251,7 @@ export default function Home() {
                 <li key={c.slug}>
                   <Link to="/pricing">
                     <span>{c.name} packages</span>
-                    <b>from £{c.from.toLocaleString('en-GB')}</b>
+                    <b data-count>from £{c.from.toLocaleString('en-GB')}</b>
                   </Link>
                 </li>
               ))}
@@ -209,24 +325,8 @@ export default function Home() {
         <ProcessGrid />
       </section>
 
-      <section className="section expertise">
-        <div className="section-heading">
-          <p className="eyebrow">05 / BUILT AROUND YOUR WORLD</p>
-          <div>
-            <h2>
-              Different industries.
-              <br />
-              Shared ambition.
-            </h2>
-            <p>Solutions shaped around the way your organisation actually works.</p>
-          </div>
-        </div>
-        <IndustryGrid industries={industries.slice(0, 6)} />
-        {industries.length > 6 && (
-          <Link className="under-link section-more" to="/industries">
-            See all {industries.length} industries ↗
-          </Link>
-        )}
+      <section className="section">
+        <IndustryList industries={industries.slice(0, 8)} />
       </section>
 
       <section className="section">
@@ -303,6 +403,31 @@ export default function Home() {
             </AccordionItem>
           ))}
         </Accordion>
+      </section>
+
+      {/* Replaces the site-wide lime band on Home (router: handle contactBand false): the form is right here. */}
+      <section className="home-contact" id="start">
+        <div className="home-contact-pitch">
+          <p className="eyebrow">HAVE SOMETHING IN MIND?</p>
+          <h2>
+            Let’s make
+            <br />
+            your next move.
+          </h2>
+          <p>Tell us what you are building. We read every brief and reply by email with clear next steps.</p>
+          <ul>
+            <li>A reply from the team, not a sales script.</li>
+            <li>Scope, timeline and price agreed before work starts.</li>
+            <li>Leave out passwords and payment details.</li>
+          </ul>
+        </div>
+        {enquiryOptions ? (
+          <ProjectForm options={enquiryOptions} ideaRows={4} />
+        ) : (
+          <Link className="round-cta" to="/contact" aria-label="Start a project enquiry">
+            ↗
+          </Link>
+        )}
       </section>
     </>
   )

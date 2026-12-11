@@ -17,7 +17,7 @@ cd frontend && npx tsc -b                                   # type-check only
 ```
 
 - Tests run on in-memory SQLite (`backend/phpunit.xml`), so they don't need MySQL running and never touch the `legitech` database.
-- Use the PHP at `C:\php-8.3.35` for `php`/`composer`, not XAMPP's bundled PHP.
+- `php`/`composer` use XAMPP's PHP 8.5 (`D:\xampp\php`); it needs the `gd` extension for the media tests.
 - Frontend lint is `oxlint` (not ESLint).
 - The Vite dev server proxies `/api` to `http://127.0.0.1:8000`, so the admin's session cookie and CSRF work only when the site is opened through `localhost:5173`, not by hitting `:8000` directly.
 

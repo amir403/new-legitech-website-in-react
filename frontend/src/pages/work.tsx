@@ -2,8 +2,11 @@ import { Check } from 'lucide-react'
 import { Link, useLoaderData } from 'react-router'
 import { ProcessGrid, ProjectVisual } from '@/components/blocks'
 import { get, type WorkConcept } from '@/lib/api'
+import { HeroRotator } from '@/components/live'
 
 export const loader = ({ request }: { request: Request }) => get<WorkConcept[]>('/work-concepts', request.signal)
+
+const rotator = ['tangible.', 'interactive.', 'useful.']
 
 export default function Work() {
   const concepts = useLoaderData<typeof loader>()
@@ -16,7 +19,9 @@ export default function Work() {
         <h1>
           Ideas made
           <br />
-          <span>tangible.</span>
+          <span>
+            <HeroRotator lines={rotator} />
+          </span>
         </h1>
         <p className="intro">Explore illustrative product concepts. These are design examples, not completed client projects or performance claims.</p>
         <nav className="concept-index" aria-label="Concepts on this page">

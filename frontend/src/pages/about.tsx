@@ -2,6 +2,7 @@ import { Check, ExternalLink, MessagesSquare, RefreshCw, Search, Users } from 'l
 import { Link, useLoaderData } from 'react-router'
 import { ProcessGrid, ServiceArt } from '@/components/blocks'
 import { get, type Industry, type Service, type TeamMember } from '@/lib/api'
+import { HeroRotator, Marquee } from '@/components/live'
 
 export async function loader({ request }: { request: Request }) {
   const [services, industries, team] = await Promise.all([
@@ -12,6 +13,8 @@ export async function loader({ request }: { request: Request }) {
   ])
   return { services, industries, team }
 }
+
+const rotator = ['Purposeful technology.', 'Honest advice.', 'Lasting partnerships.']
 
 const values = [
   ['Understand first', 'We ask questions and make space for the context behind a brief.', Search],
@@ -55,11 +58,14 @@ export default function About() {
         <h1>
           Thoughtful people.
           <br />
-          <span>Purposeful technology.</span>
+          <span>
+            <HeroRotator lines={rotator} />
+          </span>
         </h1>
         <p className="intro">We bring strategy, design and engineering together to help businesses turn ambitious ideas into useful digital products.</p>
       </section>
 
+      <Marquee items={services.map((s) => s.name)} />
       <section className="section detail-intro about-statement">
         <div>
           <p className="eyebrow">OUR POINT OF VIEW</p>

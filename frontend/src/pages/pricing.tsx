@@ -5,9 +5,12 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { gbp, get, type Bundle, type Package, type PricedItem, type Pricing as PricingData } from '@/lib/api'
 import { cart, useCart, type CartItem } from '@/lib/cart'
+import { HeroRotator } from '@/components/live'
 
 /** One request for every tab, so switching categories never refetches. */
 export const loader = ({ request }: { request: Request }) => get<PricingData>('/pricing', request.signal)
+
+const rotator = ['Honest ranges.', 'No surprises.', 'Fixed quotes.']
 
 const pricingNote = 'Prices in GBP, no VAT. Checkout charges the starting price; if your project needs more, we agree the extra scope and cost with you first.'
 
@@ -66,7 +69,11 @@ const contactLink = (item: string, price: string, category?: string) =>
 const mid = (p: PricedItem) => (p.min_price + p.max_price) / 2
 
 function PriceRange({ display }: { display: string | null }) {
-  return display ? <span className="price-range">{display}</span> : null
+  return display ? (
+    <span className="price-range" data-count>
+      {display}
+    </span>
+  ) : null
 }
 
 /** Values starting with ✅ / ❌ render as icons with a text label for screen readers; any text after the mark is kept. */
@@ -247,7 +254,9 @@ export default function Pricing() {
         <h1>
           Clear packages.
           <br />
-          <span>Honest ranges.</span>
+          <span>
+            <HeroRotator lines={rotator} />
+          </span>
         </h1>
         <p className="intro">Pick a starting point for your website or online store. Every project gets a fixed quote once we understand the scope.</p>
         <ul className="trust-row">
