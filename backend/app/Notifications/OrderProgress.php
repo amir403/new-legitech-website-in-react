@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\Setting;
 use App\Models\Order;
 use App\Models\OrderUpdate;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -23,6 +24,7 @@ class OrderProgress extends Notification
         $stage = $this->update->stage ? Order::STAGES[$this->update->stage] : null;
         $mail = (new MailMessage)
             ->subject(($stage ? "Your project is now at: {$stage}" : 'An update on your project')." ({$o->reference})")
+            ->replyTo(Setting::enquiryEmail())
             ->greeting("Hello {$o->customer_name},");
 
         if ($stage) {

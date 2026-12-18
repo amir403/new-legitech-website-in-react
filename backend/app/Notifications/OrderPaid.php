@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\Setting;
 use App\Models\Order;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -24,6 +25,7 @@ class OrderPaid extends Notification
         if ($this->forCustomer) {
             return (new MailMessage)
                 ->subject("Payment received: {$o->item_name} ({$o->reference})")
+                ->replyTo(Setting::enquiryEmail())
                 ->greeting("Thank you, {$o->customer_name}.")
                 ->line("We have received your payment of {$amount} for: {$o->item_name}.")
                 ->line("Your order reference is **{$o->reference}**.")

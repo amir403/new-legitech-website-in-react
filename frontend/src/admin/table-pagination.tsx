@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { adminFetch } from './api'
+import { adminBase, adminFetch } from './api'
 
 const pageSizes = [5, 10, 25, 50]
 
@@ -106,7 +106,7 @@ export function ListFilters({ exportPath, placeholder }: { exportPath: string; p
       )}
       {/* A plain link: the browser downloads the file with the session cookie. */}
       <Button asChild variant="outline" className="ml-auto">
-        <a href={'/api/admin' + exportPath + (exportQuery.size ? '?' + exportQuery : '')} download>Export CSV</a>
+        <a href={adminBase + exportPath + (exportQuery.size ? '?' + exportQuery : '')} download>Export CSV</a>
       </Button>
     </form>
   )

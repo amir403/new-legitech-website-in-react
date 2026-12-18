@@ -30,6 +30,6 @@ class NewEnquiry extends Notification
             ->line("**Timeline:** {$e->timeline}")
             ->line('**Project idea:**')
             ->line($e->idea)
-            ->action('Open in admin', url("/admin/enquiries/{$e->id}"));
+            ->action('Open in admin', config('app.site_url')."/admin/enquiries/{$e->id}");
     }
 }
