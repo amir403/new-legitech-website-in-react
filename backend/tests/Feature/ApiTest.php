@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Enquiry;
 use App\Models\Insight;
 use App\Models\Service;
+use App\Notifications\EnquiryReceived;
 use App\Notifications\NewEnquiry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -92,6 +93,7 @@ class ApiTest extends TestCase
         $this->assertSame('new', $enquiry->fresh()->status);
         $this->assertNull($enquiry->company);
         Notification::assertSentOnDemand(NewEnquiry::class);
+        Notification::assertSentOnDemand(EnquiryReceived::class, fn ($n, $channels, $notifiable) => array_key_exists($enquiry->email, $notifiable->routes['mail']));
     }
 
     public function test_invalid_enquiry_returns_field_errors(): void

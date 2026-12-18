@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\Setting;
 use App\Models\Order;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -20,7 +21,7 @@ class OrderLinks extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = (new MailMessage)->subject('Your LegiTech.io orders')->line('Here are the links to your orders:');
+        $mail = (new MailMessage)->subject('Your LegiTech.io orders')->replyTo(Setting::enquiryEmail())->line('Here are the links to your orders:');
         foreach ($this->orders as $order) {
             $mail->line("[{$order->reference} · {$order->item_name}]({$order->trackingUrl()})");
         }
