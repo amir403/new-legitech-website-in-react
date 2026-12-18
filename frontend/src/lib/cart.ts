@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { ItemType } from '@/lib/api'
+import type { ItemType, Pricing } from '@/lib/api'
 
 /** The cart is only a list of item references kept in this browser; names and prices always come from the API. */
 export type CartItem = { type: ItemType; id: number }
@@ -39,10 +39,32 @@ function write(items: CartItem[]) {
 
 const same = (a: CartItem, b: CartItem) => a.type === b.type && a.id === b.id
 
+/** The pricing category an item belongs to; null for items that fit any order (general add-ons, general bundles). */
+export function categoryOf(pricing: Pricing, item: CartItem): string | null {
+  if (item.type === 'bundle') return pricing.bundles.find((b) => b.id === item.id)?.category ?? null
+  const key = item.type === 'package' ? 'packages' : 'addons'
+  return pricing.categories.find((c) => c[key].some((x) => x.id === item.id))?.slug ?? null
+}
+
+/** An order is one project (one stage, one due date): one package or bundle, and items of one category. The API checks the same. */
+export function conflicts(pricing: Pricing, item: CartItem, other: CartItem) {
+  if (same(item, other)) return false
+  if (item.type !== 'addon' && other.type !== 'addon') return true
+  const a = categoryOf(pricing, item)
+  const b = categoryOf(pricing, other)
+  return a !== null && b !== null && a !== b
+}
+
 export const cart = {
   items: read,
   has: (item: CartItem) => read().some((i) => same(i, item)),
-  add: (item: CartItem) => !cart.has(item) && write([...read(), { type: item.type, id: item.id }]),
+  /** Adds the item and drops what it conflicts with; returns the dropped items. */
+  add: (item: CartItem, pricing: Pricing): CartItem[] => {
+    if (cart.has(item)) return []
+    const dropped = read().filter((i) => conflicts(pricing, item, i))
+    write([...read().filter((i) => !dropped.includes(i)), { type: item.type, id: item.id }])
+    return dropped
+  },
   remove: (item: CartItem) => write(read().filter((i) => !same(i, item))),
   clear: () => write([]),
 }

@@ -777,6 +777,7 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 button.package-cta{font:inherit;font-weight:800}
 .addon-add{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:.88rem;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .addon-add:hover{color:var(--lime-text)}
+.addon-add:disabled{opacity:.4;cursor:not-allowed;color:var(--ink)}
 .checkout-summary .cart-list{margin:0;padding:0;list-style:none}
 .cart-list li{padding:14px 0;border-top:1px solid var(--line)}
 .cart-list li:first-child{padding-top:0;border-top:0}
@@ -785,6 +786,7 @@ button.package-cta{font:inherit;font-weight:800}
 .cart-price{font-weight:800;white-space:nowrap}
 .cart-list .small-copy{margin:4px 0 0}
 .cart-remove{margin-top:6px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:.85rem;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.cart-replaced{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:rgba(212,250,69,.16);font-size:.88rem;line-height:1.45}
 .cart-remove:hover{color:var(--ink)}
 .checkout-terms{display:flex;align-items:flex-start;gap:12px;margin-top:22px}
 .checkout-terms label{margin:0;font-weight:600}

@@ -112,6 +112,21 @@ class CheckoutTest extends TestCase
         $this->assertEquals([['Standard package', 1200], ['Logo design', 120]], $order->items->map(fn ($i) => [$i->name, (float) $i->amount])->all());
     }
 
+    public function test_an_order_holds_one_package_or_bundle_for_one_type_of_project(): void
+    {
+        $this->fakeStripeSession();
+        $package = fn (string $name) => ['type' => 'package', 'id' => Package::where('name', $name)->value('id')];
+        $storeAddon = ['type' => 'addon', 'id' => Addon::where('name', 'Logo + brand kit')->value('id')];
+        $bundle = ['type' => 'bundle', 'id' => Bundle::where('name', 'Brand Starter Bundle')->value('id')];
+
+        $this->checkout(['items' => [$package('Standard'), $package('Premium')]])->assertUnprocessable()->assertJsonValidationErrors('items');
+        $this->checkout(['items' => [$package('Standard'), $bundle]])->assertUnprocessable()->assertJsonValidationErrors('items');
+        $this->checkout(['items' => [$package('Standard'), $storeAddon]])->assertUnprocessable()->assertJsonValidationErrors('items');
+        $this->assertSame(0, Order::count());
+
+        $this->checkout(['items' => [$package('Starter Store'), $storeAddon]])->assertCreated();
+    }
+
     public function test_checkout_is_off_without_stripe_keys(): void
     {
         config(['services.stripe.secret' => null]);

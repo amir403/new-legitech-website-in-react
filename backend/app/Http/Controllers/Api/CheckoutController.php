@@ -50,14 +50,24 @@ class CheckoutController extends Controller
             return response()->json(['message' => 'Online payment is not available yet. Please get in touch and we will send you a payment link.'], 503);
         }
 
-        $lines = collect($data['items'])->unique(fn ($i) => $i['type'].'-'.$i['id'])->map(function ($i) {
+        $items = collect($data['items'])->unique(fn ($i) => $i['type'].'-'.$i['id'])->map(function ($i) {
             $item = Order::ITEMS[$i['type']]::active()->find($i['id']);
             if (! $item) {
                 throw ValidationException::withMessages(['items' => 'Something in your cart is no longer available. Please remove it and try again.']);
             }
 
-            return ['item_type' => $i['type'], 'item_id' => $item->id, 'name' => $i['type'] === 'package' ? "{$item->name} package" : $item->name, 'amount' => $item->min_price, 'details' => OrderItem::detailsFor($item)];
+            return [$i['type'], $item];
         })->values();
+
+        // An order is one project: it has one stage and one due date.
+        if ($items->filter(fn ($i) => $i[0] !== 'addon')->count() > 1) {
+            throw ValidationException::withMessages(['items' => 'You can buy one package or bundle per order. For another project, please place a separate order.']);
+        }
+        if ($items->pluck('1.pricing_category_id')->filter()->unique()->count() > 1) {
+            throw ValidationException::withMessages(['items' => 'Everything in one order must be for the same type of project. Please place a separate order for the rest.']);
+        }
+
+        $lines = $items->map(fn ($i) => ['item_type' => $i[0], 'item_id' => $i[1]->id, 'name' => $i[0] === 'package' ? "{$i[1]->name} package" : $i[1]->name, 'amount' => $i[1]->min_price, 'details' => OrderItem::detailsFor($i[1])]);
 
         $order = DB::transaction(function () use ($data, $lines) {
             $order = Order::create([

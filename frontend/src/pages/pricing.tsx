@@ -1,10 +1,10 @@
 import { CalendarCheck, Check, Clock, CreditCard, Minus, PenTool, PoundSterling, Rocket, ShieldCheck, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useLoaderData } from 'react-router'
+import { Link, useLoaderData, useNavigate } from 'react-router'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { gbp, get, type Bundle, type Package, type PricedItem, type Pricing as PricingData } from '@/lib/api'
-import { cart, useCart, type CartItem } from '@/lib/cart'
+import { cart, conflicts, useCart, type CartItem } from '@/lib/cart'
 import { HeroRotator } from '@/components/live'
 
 /** One request for every tab, so switching categories never refetches. */
@@ -22,7 +22,7 @@ const trust = [
 ] as const
 
 const afterOrder = [
-  [ShoppingBag, 'Order and pay', 'Add a package, bundle or add-ons to your cart and pay securely. You get an email confirmation with your order reference.'],
+  [ShoppingBag, 'Order and pay', 'Choose a package or bundle, add any extras and pay securely. You get an email confirmation with your order reference.'],
   [CalendarCheck, 'Kick-off call', 'We get in touch to book a short call, confirm the details of your project and agree what we need from you.'],
   [PenTool, 'Design and build', 'We design first, share it with you for feedback, then build. Your revisions are included as listed in the package.'],
   [Rocket, 'Launch and support', 'We launch together, hand everything over and stay on hand for the support period included with your package.'],
@@ -42,20 +42,39 @@ const pricingFaqs: [string, React.ReactNode][] = [
   ['How long will it take?', 'Each package shows its usual delivery time. The clock starts after the kick-off call, once we have your content and any logins we need.'],
 ]
 
-/** Adds the item to the cart; once it is in, the same spot links to the cart instead. */
+/**
+ * A package or bundle is the order's one project: choosing it replaces any other one and opens checkout.
+ * An add-on is added in place, unless the cart holds a different type of project.
+ */
 function AddToCart({ item, name, price, className, compact }: { item: CartItem; name: string; price: number; className?: string; compact?: boolean }) {
-  const inCart = useCart().some((i) => i.type === item.type && i.id === item.id)
+  const pricing = useLoaderData<typeof loader>()
+  const navigate = useNavigate()
+  const items = useCart()
+  const inCart = items.some((i) => i.type === item.type && i.id === item.id)
   // The button is replaced by the link, so move keyboard focus onto it instead of losing it.
   const [added, setAdded] = useState(false)
   if (inCart)
     return (
-      <Link autoFocus={added} className={compact ? undefined : className} to="/checkout" aria-label={`${name} is in your cart. View cart`}>
-        {compact ? 'In cart ✓' : <>In cart ✓ · View cart</>}
+      <Link autoFocus={added} className={compact ? undefined : className} to="/checkout" aria-label={`${name} is in your cart. Go to checkout`}>
+        {compact ? 'In cart ✓' : <>Selected ✓ · Go to checkout</>}
       </Link>
     )
+  if (compact) {
+    if (items.some((i) => conflicts(pricing, item, i)))
+      return (
+        <button type="button" className="addon-add" disabled aria-label={`${name}: your cart is for another type of project`}>
+          Add
+        </button>
+      )
+    return (
+      <button type="button" className="addon-add" onClick={() => (setAdded(true), cart.add(item, pricing))} aria-label={`Add ${name} to cart, ${gbp(price)}`}>
+        Add
+      </button>
+    )
+  }
   return (
-    <button type="button" className={compact ? 'addon-add' : className} onClick={() => (setAdded(true), cart.add(item))} aria-label={`Add ${name} to cart, ${gbp(price)}`}>
-      {compact ? 'Add' : <>Add to cart · {gbp(price)}</>}
+    <button type="button" className={className} onClick={() => navigate('/checkout', { state: { replaced: cart.add(item, pricing) } })} aria-label={`Choose ${name}, ${gbp(price)}`}>
+      Choose this {item.type} · {gbp(price)}
     </button>
   )
 }
@@ -189,6 +208,9 @@ function PackageComparisonTable({ packages, comparison, categoryName }: { packag
 }
 
 function AddonsSection({ addons }: { addons: PricedItem[] }) {
+  const pricing = useLoaderData<typeof loader>()
+  const items = useCart()
+  const blocked = addons.some((a) => items.some((i) => conflicts(pricing, { type: 'addon', id: a.id }, i)))
   if (!addons.length) return null
   return (
     <div className="pricing-block">
@@ -196,6 +218,7 @@ function AddonsSection({ addons }: { addons: PricedItem[] }) {
         <h2 className="pricing-subhead">Add-ons</h2>
         <p>Add any of these to a package, or order them on their own.</p>
       </div>
+      {blocked && <p className="pricing-note">Your cart is for another type of project, so some of these need a separate order.</p>}
       <ul className="addon-list">
         {addons.map((a) => (
           <li key={a.id}>

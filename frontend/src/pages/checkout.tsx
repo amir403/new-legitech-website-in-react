@@ -1,13 +1,13 @@
 import { Lock } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { data, Link, redirect, useLoaderData, useRevalidator, type LoaderFunctionArgs } from 'react-router'
+import { data, Link, redirect, useLoaderData, useLocation, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { gbp, get, startCheckout, ValidationError, type ItemType, type OrderStatus, type Pricing } from '@/lib/api'
-import { cart, useCart } from '@/lib/cart'
+import { cart, useCart, type CartItem } from '@/lib/cart'
 
 type Item = { type: ItemType; id: number; name: string; description: string | null; amount: number; range: string; includes: string[] }
 
@@ -39,9 +39,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 /** Old "Buy now" links (/checkout/package/2): put the item in the cart and show the cart. */
 export async function addLoader({ params, request }: LoaderFunctionArgs) {
-  const item = findItem(await get<Pricing>('/pricing', request.signal), params.type ?? '', Number(params.id))
+  const pricing = await get<Pricing>('/pricing', request.signal)
+  const item = findItem(pricing, params.type ?? '', Number(params.id))
   if (!item) throw data(null, { status: 404 })
-  cart.add(item)
+  cart.add(item, pricing)
   return redirect('/checkout')
 }
 
@@ -74,6 +75,8 @@ export default function Checkout() {
   // Items that were switched off since they were added simply drop out; the API rejects them anyway.
   const items = refs.map((r) => findItem(pricing, r.type, r.id)).filter((i) => i !== undefined)
   const total = items.reduce((sum, i) => sum + i.amount, 0)
+  // Set by the pricing page when choosing a package or bundle took another one out of the cart.
+  const replaced = ((useLocation().state as { replaced?: CartItem[] } | null)?.replaced ?? []).map((r) => findItem(pricing, r.type, r.id)?.name).filter(Boolean)
   // The removed line's button disappears, so keep keyboard focus in the cart instead of dropping it to the page.
   const cartHeading = useRef<HTMLHeadingElement>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -146,7 +149,7 @@ export default function Checkout() {
                   <h3>{p.name} package</h3>
                   {p.description && <p>{p.description}</p>}
                   <p className="price-range">{p.price_display}</p>
-                  <button type="button" className="pill" onClick={() => cart.add({ type: 'package', id: p.id })}>
+                  <button type="button" className="pill" onClick={() => cart.add({ type: 'package', id: p.id }, pricing)}>
                     Add to cart · {gbp(p.min_price)}
                   </button>
                 </article>
@@ -173,6 +176,11 @@ export default function Checkout() {
             <h2 ref={cartHeading} tabIndex={-1}>
               Your cart
             </h2>
+            {replaced.length > 0 && (
+              <p className="cart-replaced" role="status">
+                Removed {replaced.join(', ')}: an order covers one project. For another project, please place a separate order.
+              </p>
+            )}
             <ul className="cart-list">
               {items.map((item) => (
                 <li key={`${item.type}-${item.id}`}>
@@ -192,12 +200,12 @@ export default function Checkout() {
               <dd className="price-range">{gbp(total)}</dd>
             </dl>
             <p className="small-copy">
-              Each item is charged at the starting price of its range. If your project needs more than this covers, we agree the extra scope and cost with you before
+              One package or bundle per order. Each item is charged at the starting price of its range. If your project needs more than this covers, we agree the extra scope and cost with you before
               anything else is charged.
             </p>
           </div>
           <Link className="under-link checkout-more" to="/pricing">
-            + Add more from pricing
+            + Add extras from pricing
           </Link>
         </aside>
         <form onSubmit={onSubmit}>
