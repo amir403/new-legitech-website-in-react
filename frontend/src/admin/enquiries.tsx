@@ -21,6 +21,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { get } from '@/lib/api'
 import { ListFilters, TablePagination, fetchTablePage } from './table-pagination'
 import { adminFetch, apiError, canAccess, type Admin } from './api'
+import { DetailsShell, Fact, Facts, card, cardTitle } from './details'
 
 type Enquiry = { id: number; name: string; email: string; company: string | null; service: string; budget: string; timeline: string; idea: string; status: string; created_at: string }
 
@@ -79,8 +80,8 @@ function EnquiryNotes({ enquiry, me, write }: { enquiry: Enquiry; me: Admin; wri
   }
 
   return (
-    <section className="mt-6 max-w-3xl border-t pt-4" aria-label={`Notes on the enquiry from ${enquiry.name}`}>
-      <h3 className="mb-3 text-sm font-semibold">Internal notes</h3>
+    <section className={card} aria-labelledby={`notes-${enquiry.id}`}>
+      <h3 id={`notes-${enquiry.id}`} className={cardTitle + ' mb-3'}>Internal notes</h3>
       {write && (
         <form onSubmit={add} className="mb-4 grid gap-2">
           <Label htmlFor={`note-${enquiry.id}`} className="sr-only">Add a note</Label>
@@ -280,22 +281,27 @@ export function Enquiries() {
                 </TableRow>
                 {open === e.id && (
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableCell colSpan={5} className="whitespace-normal">
-                      <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-                        <dt className="text-muted-foreground">Company</dt>
-                        <dd>{e.company || 'Not provided'}</dd>
-                        <dt className="text-muted-foreground">Service</dt>
-                        <dd>{e.service}</dd>
-                        <dt className="text-muted-foreground">Budget</dt>
-                        <dd>{e.budget}</dd>
-                        <dt className="text-muted-foreground">Timeline</dt>
-                        <dd>{e.timeline}</dd>
-                      </dl>
-                      <p className="mt-4 max-w-3xl whitespace-pre-line">{e.idea}</p>
-                      <Button asChild variant="outline" size="sm" className="mt-4">
-                        <a href={`mailto:${e.email}?subject=${encodeURIComponent('Your enquiry to LegiTech.io')}`}>Reply by email</a>
-                      </Button>
-                      <EnquiryNotes enquiry={e} me={me} write={write} />
+                    <TableCell colSpan={5} className="whitespace-normal p-3 sm:p-4">
+                      <DetailsShell>
+                        <Facts>
+                          <Fact label="Email"><a className="underline underline-offset-2" href={`mailto:${e.email}`}>{e.email}</a></Fact>
+                          <Fact label="Company">{e.company || 'Not provided'}</Fact>
+                          <Fact label="Service">{e.service}</Fact>
+                          <Fact label="Budget">{e.budget}</Fact>
+                          <Fact label="Timeline">{e.timeline}</Fact>
+                          <Fact label="Received">{new Date(e.created_at).toLocaleDateString()}</Fact>
+                        </Facts>
+                        <div className="grid items-start gap-3 @3xl:grid-cols-2">
+                          <section className={card} aria-labelledby={`idea-${e.id}`}>
+                            <h3 id={`idea-${e.id}`} className={cardTitle}>Their idea</h3>
+                            <p className="mt-3 text-sm whitespace-pre-line">{e.idea}</p>
+                            <Button asChild variant="outline" size="sm" className="mt-4 self-start">
+                              <a href={`mailto:${e.email}?subject=${encodeURIComponent('Your enquiry to LegiTech.io')}`}>Reply by email</a>
+                            </Button>
+                          </section>
+                          <EnquiryNotes enquiry={e} me={me} write={write} />
+                        </div>
+                      </DetailsShell>
                     </TableCell>
                   </TableRow>
 

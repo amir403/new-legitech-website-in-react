@@ -31,6 +31,11 @@ export type ContentType = {
   meta?: (row: Record<string, unknown>) => string
   /** Heading of the second list column, when meta isn't a category and price. */
   metaLabel?: string
+  /**
+   * Lays the form out as cards: main ones on the left, `side` ones in a narrower right column.
+   * `half` fields sit two to a row. Every field must be in one section. Without it the form is one column.
+   */
+  sections?: { title: string; fields: string[]; half?: string[]; side?: boolean }[]
 }
 
 const gbp = (n: unknown) => `£${Number(n).toLocaleString('en-GB', { maximumFractionDigits: 2 })}`
@@ -255,6 +260,14 @@ export const contentTypes: ContentType[] = [
       { name: 'sort_order', label: 'Order', kind: 'number', help: 'Lower numbers show first.' },
       { name: 'is_featured', label: 'Featured', kind: 'switch' },
       { name: 'is_active', label: 'Shown in the shop', kind: 'switch' },
+    ],
+    sections: [
+      { title: 'Product', fields: ['name', 'category', 'summary', 'description'], half: ['name', 'category'] },
+      { title: 'Options and prices', fields: ['options'] },
+      { title: 'Brief questions', fields: ['brief_fields'] },
+      { title: 'Visibility', fields: ['is_active', 'is_featured', 'sort_order'], side: true },
+      { title: 'Image', fields: ['image'], side: true },
+      { title: 'What you get', fields: ['includes'], side: true },
     ],
     empty: {
       name: '', category: 'Logo & brand', summary: '', description: '', image: null, includes: [],

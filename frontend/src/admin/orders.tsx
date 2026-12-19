@@ -1,5 +1,5 @@
 import { CopyIcon, ExternalLinkIcon } from 'lucide-react'
-import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useState, type FormEvent } from 'react'
 import { useLoaderData, useOutletContext, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ import { fileSize, gbp, type OrderFile } from '@/lib/api'
 import { ListFilters, TablePagination, fetchTablePage } from './table-pagination'
 import { adminBase, adminFetch, adminUpload, apiError, canAccess, getMe, type Admin } from './api'
 import { ConfirmButton } from './confirm-button'
+import { DetailsShell, Fact, Facts, card, cardTitle } from './details'
 
 type Order = {
   id: number
@@ -221,28 +222,14 @@ export function Orders() {
   )
 }
 
-const card = 'flex min-w-0 flex-col rounded-lg border bg-background p-4'
-const cardTitle = 'text-xs font-semibold tracking-wide text-muted-foreground uppercase'
-
-/** One fact in the summary strip at the top of an open order. */
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0 rounded-lg border bg-background px-3 py-2">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="truncate text-sm font-medium">{children}</dd>
-    </div>
-  )
-}
-
 /** An open order: a summary strip, then the order and brief, files and progress side by side. */
 function OrderDetails({ order: o, write, onSaved }: { order: Order; write: boolean; onSaved: () => void }) {
   const shop = o.status === 'paid' && !!o.delivery_method
   const progress = o.status === 'paid' || o.source === 'manual'
 
   return (
-    // Sticky and capped to the screen, so a table wider than a phone does not push the details off-screen.
-    <div className="@container sticky left-0 grid max-w-[calc(100vw-3.5rem)] gap-3 md:max-w-none">
-      <dl className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @4xl:grid-cols-6">
+    <DetailsShell>
+      <Facts>
         <Fact label="Reference"><span className="font-mono">{o.reference}</span></Fact>
         <Fact label="Total">
           {gbp(Number(o.amount))}
@@ -258,7 +245,7 @@ function OrderDetails({ order: o, write, onSaved }: { order: Order; write: boole
             </a>
           ) : '—'}
         </Fact>
-      </dl>
+      </Facts>
 
       {/* Order and files on the left, progress on the right, so a wide screen shows the whole order. */}
       <div className={'grid items-start gap-3 ' + (progress ? '@3xl:grid-cols-2' : '')}>
@@ -305,7 +292,7 @@ function OrderDetails({ order: o, write, onSaved }: { order: Order; write: boole
         </div>
         {progress && <Progress key={`${o.stage}-${o.due_date}`} order={o} write={write} onSaved={onSaved} />}
       </div>
-    </div>
+    </DetailsShell>
   )
 }
 

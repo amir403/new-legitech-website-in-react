@@ -18,6 +18,7 @@ import { ImageField } from './media'
 import { apiPath, findType, type Field } from './content-types'
 import type { Row } from './content-list'
 import { ConfirmButton } from './confirm-button'
+import { card, cardTitle } from './details'
 
 export async function loader({ params, request }: LoaderFunctionArgs) {
   const type = findType(params.type)
@@ -470,8 +471,39 @@ export function ContentForm() {
     }
   }
 
+  const slugField = type.slug !== false && (
+    <div className="grid gap-2">
+          <Label htmlFor="f-slug">URL slug</Label>
+        {row ? (
+          <p className="text-sm text-muted-foreground">
+            <code>{row.slug}</code> (fixed after creation, because site links depend on it)
+          </p>
+        ) : (
+          <>
+            <Input id="f-slug" value={String(values.slug)} onChange={(e) => set('slug', e.target.value)} placeholder="e.g. data-engineering" aria-invalid={errors.slug ? true : undefined} />
+            <p className="text-sm text-muted-foreground">Lowercase letters, numbers and dashes. It cannot be changed later.</p>
+          </>
+        )}
+          {errors.slug && <p className="text-sm text-destructive">{errors.slug}</p>}
+    </div>
+  )
+
+  function fieldBlock(f: Field, className = '', label = true) {
+    return (
+      <div key={f.name} className={'grid content-start gap-2 ' + className}>
+        <Label htmlFor={`f-${f.name}`} className={label ? undefined : 'sr-only'}>
+          {f.label}
+          {'optional' in f && f.optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
+        </Label>
+        {input(f)}
+        {'help' in f && f.help && <p className="text-sm text-muted-foreground">{f.help}</p>}
+        {errorFor(f.name) && <p className="text-sm text-destructive">{errorFor(f.name)}</p>}
+      </div>
+    )
+  }
+
   return (
-    <form onSubmit={onSubmit} className="grid max-w-3xl gap-6">
+    <form onSubmit={onSubmit} className={'grid gap-6 ' + (type.sections ? 'max-w-7xl' : 'max-w-3xl')}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{row ? (write ? `Edit ${type.singular}` : `View ${type.singular}`) : copy ? `Copy of ${String(copy[type.title])}` : `New ${type.singular}`}</h1>
         <div className="flex gap-2">
@@ -502,36 +534,31 @@ export function ContentForm() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {type.slug !== false && (
-        <div className="grid gap-2">
-          <Label htmlFor="f-slug">URL slug</Label>
-        {row ? (
-          <p className="text-sm text-muted-foreground">
-            <code>{row.slug}</code> (fixed after creation, because site links depend on it)
-          </p>
-        ) : (
-          <>
-            <Input id="f-slug" value={String(values.slug)} onChange={(e) => set('slug', e.target.value)} placeholder="e.g. data-engineering" aria-invalid={errors.slug ? true : undefined} />
-            <p className="text-sm text-muted-foreground">Lowercase letters, numbers and dashes. It cannot be changed later.</p>
-          </>
-        )}
-          {errors.slug && <p className="text-sm text-destructive">{errors.slug}</p>}
-        </div>
-      )}
-      <fieldset disabled={!write} className="grid gap-6">
-        {type.fields.map((f) => (
-          <div key={f.name} className="grid gap-2">
-            <Label htmlFor={`f-${f.name}`}>
-              {f.label}
-              {'optional' in f && f.optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
-            </Label>
-            {input(f)}
-            {'help' in f && f.help && <p className="text-sm text-muted-foreground">{f.help}</p>}
-            {errorFor(f.name) && <p className="text-sm text-destructive">{errorFor(f.name)}</p>}
+      {!type.sections && slugField}
+      {type.sections ? (
+        <fieldset disabled={!write} className="@container min-w-0">
+          <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_20rem] @6xl:grid-cols-[minmax(0,1fr)_24rem]">
+            {[false, true].map((side) => (
+              <div key={String(side)} className="grid min-w-0 gap-4">
+                {type.sections!.filter((sec) => !!sec.side === side).map((sec, i) => (
+                  <section key={sec.title} className={card} aria-labelledby={`sec-${sec.title}`}>
+                    <h2 id={`sec-${sec.title}`} className={cardTitle}>{sec.title}</h2>
+                    <div className="mt-3 grid gap-4 @xl:grid-cols-2">
+                      {!side && i === 0 && slugField && <div className="@xl:col-span-2">{slugField}</div>}
+                      {type.fields.filter((f) => sec.fields.includes(f.name)).map((f) => fieldBlock(f, sec.half?.includes(f.name) ? '' : '@xl:col-span-2', sec.fields.length > 1 || f.label !== sec.title))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            ))}
           </div>
-        ))}
+        </fieldset>
+      ) : (
+      <fieldset disabled={!write} className="grid gap-6">
+        {type.fields.map((f) => fieldBlock(f))}
       </fieldset>
-      <div className="flex gap-3">
+      )}
+      <div className={'flex gap-3' + (type.sections ? ' sticky bottom-0 z-10 -mx-1 border-t bg-background/95 px-1 py-3 backdrop-blur' : '')}>
         {write && <Button type="submit" disabled={saving}>
           {saving ? 'Saving…' : row ? 'Save changes' : `Create ${type.singular}`}
         </Button>}
