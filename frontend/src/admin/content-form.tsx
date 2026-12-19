@@ -471,6 +471,7 @@ export function ContentForm() {
     }
   }
 
+  const hasSide = !!type.sections?.some((sec) => sec.side)
   const slugField = type.slug !== false && (
     <div className="grid gap-2">
           <Label htmlFor="f-slug">URL slug</Label>
@@ -503,7 +504,7 @@ export function ContentForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className={'grid gap-6 ' + (type.sections ? 'max-w-7xl' : 'max-w-3xl')}>
+    <form onSubmit={onSubmit} className={'grid gap-6 ' + (hasSide ? 'max-w-7xl' : 'max-w-3xl')}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{row ? (write ? `Edit ${type.singular}` : `View ${type.singular}`) : copy ? `Copy of ${String(copy[type.title])}` : `New ${type.singular}`}</h1>
         <div className="flex gap-2">
@@ -537,15 +538,16 @@ export function ContentForm() {
       {!type.sections && slugField}
       {type.sections ? (
         <fieldset disabled={!write} className="@container min-w-0">
-          <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_20rem] @6xl:grid-cols-[minmax(0,1fr)_24rem]">
-            {[false, true].map((side) => (
+          <div className={'grid items-start gap-4 ' + (hasSide ? '@4xl:grid-cols-[minmax(0,1fr)_20rem] @6xl:grid-cols-[minmax(0,1fr)_24rem]' : '')}>
+            {(hasSide ? [false, true] : [false]).map((side) => (
               <div key={String(side)} className="grid min-w-0 gap-4">
-                {type.sections!.filter((sec) => !!sec.side === side).map((sec, i) => (
-                  <section key={sec.title} className={card} aria-labelledby={`sec-${sec.title}`}>
-                    <h2 id={`sec-${sec.title}`} className={cardTitle}>{sec.title}</h2>
-                    <div className="mt-3 grid gap-4 @xl:grid-cols-2">
-                      {!side && i === 0 && slugField && <div className="@xl:col-span-2">{slugField}</div>}
-                      {type.fields.filter((f) => sec.fields.includes(f.name)).map((f) => fieldBlock(f, sec.half?.includes(f.name) ? '' : '@xl:col-span-2', sec.fields.length > 1 || f.label !== sec.title))}
+                {type.sections!.map((sec, n) => ({ sec, n })).filter(({ sec }) => !!sec.side === side).map(({ sec, n }) => (
+                  // Each card is its own container, so "half" fields pair up in a wide card and stack in the narrow side column.
+                  <section key={sec.title} className={card + ' @container'} aria-labelledby={`sec-${n}`}>
+                    <h2 id={`sec-${n}`} className={cardTitle}>{sec.title}</h2>
+                    <div className="mt-3 grid gap-4 @md:grid-cols-2">
+                      {n === 0 && slugField && <div className="@md:col-span-2">{slugField}</div>}
+                      {sec.fields.flatMap((name) => type.fields.filter((f) => f.name === name)).map((f) => fieldBlock(f, sec.half?.includes(f.name) ? '' : '@md:col-span-2', sec.fields.length > 1 || f.label !== sec.title))}
                     </div>
                   </section>
                 ))}

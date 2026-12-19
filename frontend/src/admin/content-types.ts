@@ -88,6 +88,15 @@ export const contentTypes: ContentType[] = [
       ...seo,
       ...publish,
     ],
+    sections: [
+      { title: 'Service', fields: ['name', 'icon', 'hero_title', 'summary'], half: ['name', 'icon'] },
+      { title: 'Page intro', fields: ['heading', 'body'] },
+      { title: 'What we can build', fields: ['features'] },
+      { title: 'What to expect', fields: ['deliverables'] },
+      { title: 'Publishing', fields: ['is_published', 'sort_order'], side: true },
+      { title: 'Keep exploring', fields: ['related_slugs'], side: true },
+      { title: 'Search engines', fields: ['seo_title', 'seo_description'], side: true },
+    ],
     empty: { icon: '', name: '', summary: '', hero_title: '', heading: '', body: '', features: [{ heading: '', body: '' }], deliverables: [{ heading: '', body: '' }], related_slugs: [], seo_title: null, seo_description: null, sort_order: 0, is_published: false },
   },
   {
@@ -106,6 +115,13 @@ export const contentTypes: ContentType[] = [
       { name: 'published_at', label: 'Publish date', kind: 'datetime', optional: true, help: 'Empty = draft. A future date schedules it.' },
       ...seo,
     ],
+    sections: [
+      { title: 'Article', fields: ['title', 'category', 'read_minutes', 'intro', 'teaser_art'], half: ['category', 'read_minutes'] },
+      { title: 'Sections', fields: ['sections'] },
+      { title: 'Publishing', fields: ['published_at'], side: true },
+      { title: 'Cover image', fields: ['cover_image'], side: true },
+      { title: 'Search engines', fields: ['seo_title', 'seo_description'], side: true },
+    ],
     empty: { title: '', category: '', read_minutes: 4, intro: '', teaser_art: '', cover_image: null, sections: [{ heading: '', body: '' }], published_at: null, seo_title: null, seo_description: null },
   },
   {
@@ -122,6 +138,11 @@ export const contentTypes: ContentType[] = [
       { name: 'includes', label: 'What a real build could include', kind: 'list', help: 'One per line.' },
       ...publish,
     ],
+    sections: [
+      { title: 'Concept', fields: ['name', 'tags', 'title', 'summary'], half: ['name', 'tags'] },
+      { title: 'Details', fields: ['opportunity', 'includes'] },
+      { title: 'Publishing', fields: ['is_published', 'sort_order'], side: true },
+    ],
     empty: { name: '', tags: '', title: '', summary: '', opportunity: '', includes: [], sort_order: 0, is_published: false },
   },
   {
@@ -134,6 +155,10 @@ export const contentTypes: ContentType[] = [
       { name: 'summary', label: 'Summary', kind: 'textarea' },
       { name: 'service_slug', label: 'Links to service', kind: 'service', help: 'Empty = links to the contact page.' },
       ...publish,
+    ],
+    sections: [
+      { title: 'Industry', fields: ['name', 'summary', 'service_slug'] },
+      { title: 'Publishing', fields: ['is_published', 'sort_order'], side: true },
     ],
     empty: { name: '', summary: '', service_slug: null, sort_order: 0, is_published: false },
   },
@@ -150,6 +175,11 @@ export const contentTypes: ContentType[] = [
       { name: 'linkedin_url', label: 'LinkedIn link', kind: 'text', optional: true },
       ...publish,
     ],
+    sections: [
+      { title: 'Person', fields: ['name', 'role', 'bio', 'linkedin_url'], half: ['name', 'role'] },
+      { title: 'Photo', fields: ['photo_url'], side: true },
+      { title: 'Publishing', fields: ['is_published', 'sort_order'], side: true },
+    ],
     empty: { name: '', role: '', bio: null, photo_url: null, linkedin_url: null, sort_order: 0, is_published: true },
   },
   {
@@ -164,6 +194,9 @@ export const contentTypes: ContentType[] = [
       { name: 'name', label: 'Name', kind: 'text' },
       { name: 'slug', label: 'Slug', kind: 'text' },
       { name: 'sort_order', label: 'Order', kind: 'number' },
+    ],
+    sections: [
+      { title: 'Category', fields: ['name', 'slug', 'sort_order'], half: ['name', 'slug'] },
     ],
     empty: { name: '', slug: '', sort_order: 0 },
   },
@@ -198,6 +231,13 @@ export const contentTypes: ContentType[] = [
       { name: 'features', label: 'Comparison rows', kind: 'features', help: 'Use the same row labels, in the same order, for every package in a category. Start a value with ✅ or ❌ to show a tick or a dash.' },
       ...active,
     ],
+    sections: [
+      { title: 'Package', fields: ['pricing_category_id', 'tier', 'name', 'description'], half: ['pricing_category_id', 'tier'] },
+      { title: 'Comparison rows', fields: ['features'] },
+      { title: 'Price', fields: ['min_price', 'max_price', 'monthly_maintenance_min', 'monthly_maintenance_max'], side: true },
+      { title: 'What is included', fields: ['delivery_time', 'revisions', 'support_period'], side: true },
+      { title: 'Visibility', fields: ['is_active', 'sort_order'], side: true },
+    ],
     empty: {
       pricing_category_id: null, name: '', tier: 'starter', description: '', min_price: 0, max_price: 0, delivery_time: '', revisions: '', support_period: '',
       monthly_maintenance_min: null, monthly_maintenance_max: null, features: [{ label: '', value: '' }], sort_order: 0, is_active: false,
@@ -217,6 +257,11 @@ export const contentTypes: ContentType[] = [
       ...priced,
       ...active,
     ],
+    sections: [
+      { title: 'Add-on', fields: ['pricing_category_id', 'name', 'description'] },
+      { title: 'Price', fields: ['min_price', 'max_price'], side: true },
+      { title: 'Visibility', fields: ['is_active', 'sort_order'], side: true },
+    ],
     empty: { pricing_category_id: null, name: '', description: '', min_price: 0, max_price: 0, sort_order: 0, is_active: false },
   },
   {
@@ -234,6 +279,12 @@ export const contentTypes: ContentType[] = [
       { name: 'package_id', label: 'Includes package', kind: 'package', optional: true },
       { name: 'addon_ids', label: 'Includes add-ons', kind: 'addons', help: 'A “Save about £…” badge appears when the bundle costs less than these parts bought separately.' },
       ...active,
+    ],
+    sections: [
+      { title: 'Bundle', fields: ['pricing_category_id', 'name', 'description'] },
+      { title: 'What is in it', fields: ['package_id', 'addon_ids'] },
+      { title: 'Price', fields: ['min_price', 'max_price'], side: true },
+      { title: 'Visibility', fields: ['is_active', 'sort_order'], side: true },
     ],
     empty: { pricing_category_id: null, package_id: null, name: '', description: '', min_price: 0, max_price: 0, addon_ids: [], sort_order: 0, is_active: false },
   },
@@ -306,6 +357,12 @@ export const contentTypes: ContentType[] = [
       { name: 'max_uses', label: 'Maximum uses', kind: 'number', help: '0 = no limit. Only paid orders count.' },
       { name: 'is_active', label: 'Active', kind: 'switch' },
     ],
+    sections: [
+      { title: 'Code', fields: ['code', 'type', 'value', 'applies_to'], half: ['code', 'type', 'value', 'applies_to'] },
+      { title: 'Status', fields: ['is_active'], side: true },
+      { title: 'Dates', fields: ['starts_at', 'ends_at'], side: true },
+      { title: 'Limits', fields: ['min_order', 'max_uses'], side: true },
+    ],
     empty: { code: '', type: 'percent', value: 10, applies_to: 'all', min_order: null, starts_at: null, ends_at: null, max_uses: 0, is_active: false },
   },
 ]
@@ -313,3 +370,15 @@ export const contentTypes: ContentType[] = [
 export const apiPath = (type: ContentType) => type.api ?? `/${type.key}`
 
 export const findType = (key: string | undefined) => contentTypes.find((t) => t.key === key)
+
+// Dev check: a field missing from every section would silently vanish from its form.
+if (import.meta.env.DEV) {
+  for (const type of contentTypes) {
+    if (!type.sections) continue
+    const placed = type.sections.flatMap((sec) => sec.fields)
+    for (const f of type.fields) {
+      if (placed.filter((name) => name === f.name).length !== 1) console.error(`content-types: ${type.key}.${f.name} must be in exactly one section`)
+    }
+    for (const name of placed) if (!type.fields.some((f) => f.name === name)) console.error(`content-types: ${type.key} section names unknown field ${name}`)
+  }
+}

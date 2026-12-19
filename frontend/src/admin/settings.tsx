@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { AdminValidationError, adminFetch, apiError, canAccess, type Admin } from './api'
+import { card, cardTitle } from './details'
 
 type Field = { key: string; label: string; group: string; public: boolean }
 type Settings = { values: Record<string, string | null>; fields: Field[] }
@@ -43,13 +44,14 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-7xl">
       <h1 className="mb-2 text-2xl font-bold">Site settings</h1>
       <p className="mb-6 text-muted-foreground">Contact details and links used across the website. Leave a field empty to hide it.</p>
-      <form onSubmit={submit} className="grid gap-6">
+      <form onSubmit={submit} className="grid gap-4">
+        <div className="grid items-start gap-4 xl:grid-cols-2">
         {groups.map((group) => (
-          <fieldset key={group} disabled={!write} className="grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2">
-            <legend className="px-1 font-heading font-bold">{group}</legend>
+          <fieldset key={group} disabled={!write} className={card + ' grid gap-4 sm:grid-cols-2'}>
+            <legend className={cardTitle + ' float-left mb-1 w-full sm:col-span-2'}>{group}</legend>
             {fields.filter((f) => f.group === group).map((f) => (
               <div key={f.key} className="grid content-start gap-2">
                 <Label htmlFor={'setting-' + f.key}>
@@ -74,7 +76,12 @@ export function SettingsPage() {
             ))}
           </fieldset>
         ))}
-        {write && <Button disabled={saving} className="justify-self-start">{saving ? 'Saving…' : 'Save settings'}</Button>}
+        </div>
+        {write && (
+          <div className="sticky bottom-0 z-10 -mx-1 border-t bg-background/95 px-1 py-3 backdrop-blur">
+            <Button disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</Button>
+          </div>
+        )}
       </form>
     </div>
   )

@@ -9,6 +9,7 @@ import { PasswordInput } from './password-input'
 import { TablePagination, useTablePage } from './table-pagination'
 import { adminFetch, apiError, canAccess, type Admin, type Permissions } from './api'
 import { ConfirmButton } from './confirm-button'
+import { card, cardTitle } from './details'
 
 type Role = { id: number; name: string; permissions: Permissions }
 type User = Pick<Admin, 'id' | 'name' | 'email' | 'role_id'> & { role_name: string | null }
@@ -85,12 +86,12 @@ export function Users() {
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="font-heading text-2xl font-bold">Users</h1>{write && <Button disabled={editor.pending} onClick={() => editor.edit('new')}>Add user</Button>}</div>
-    {write && editor.editing && <form key={row?.id ?? 'new'} onSubmit={submit} className="grid gap-4 rounded-xl border bg-card p-5">
-      <h2 className="font-heading font-bold">{row ? 'Edit user' : 'Add user'}</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
+    {write && editor.editing && <form key={row?.id ?? 'new'} onSubmit={submit} className={card + ' gap-4'} aria-labelledby="user-form-title">
+      <h2 id="user-form-title" className={cardTitle}>{row ? 'Edit user' : 'Add user'}</h2>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="grid gap-2"><Label htmlFor="user-name">Name</Label><Input id="user-name" name="name" defaultValue={row?.name} required /></div>
         <div className="grid gap-2"><Label htmlFor="user-email">Email</Label><Input id="user-email" name="email" type="email" defaultValue={row?.email} required /></div>
-        {!row && <label className="flex items-start gap-2 text-sm sm:col-span-2">
+        {!row && <label className="order-last flex items-start gap-2 text-sm sm:col-span-2 xl:col-span-4">
           <input type="checkbox" checked={invite} onChange={(e) => setInvite(e.target.checked)} className="mt-0.5 size-4 accent-primary" />
           <span>Email them an invite to set their own password <span className="text-muted-foreground">(the link works for 3 days)</span></span>
         </label>}
@@ -129,9 +130,11 @@ export function Roles() {
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="font-heading text-2xl font-bold">Roles &amp; Rights</h1>{write && <Button disabled={editor.pending} onClick={() => editor.edit('new')}>Add role</Button>}</div>
     <p className="text-sm text-muted-foreground">Every signed-in user can access the dashboard. View allows access to module records, and Manage also enables the available changes.</p>
-    {write && editor.editing && <form key={row?.id ?? 'new'} onSubmit={submit} className="grid gap-4 rounded-xl border bg-card p-5">
+    {write && editor.editing && <form key={row?.id ?? 'new'} onSubmit={submit} className={card + ' gap-4'} aria-labelledby="role-form-title">
+      <h2 id="role-form-title" className={cardTitle}>{row ? 'Edit role' : 'Add role'}</h2>
       <div className="grid max-w-sm gap-2"><Label htmlFor="role-name">Role name</Label><Input id="role-name" name="name" defaultValue={row?.name} required /></div>
-      <div className="grid gap-2 md:grid-cols-2">
+      <h3 className="text-sm font-medium">Rights per module</h3>
+      <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {Object.entries(modules).filter(([module]) => canAccess(me, module)).map(([module, label]) => <div key={module} className="flex items-center justify-between gap-2 rounded-lg border p-2 pl-3">
           <Label htmlFor={'right-' + module}>{label}</Label>
           <select id={'right-' + module} name={module} className={selectStyle} defaultValue={row?.permissions[module] ?? ''}>
