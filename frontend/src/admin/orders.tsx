@@ -1,5 +1,5 @@
 import { CopyIcon, ExternalLinkIcon } from 'lucide-react'
-import { Fragment, useState, type FormEvent } from 'react'
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
 import { useLoaderData, useOutletContext, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { fileSize, gbp, type OrderFile } from '@/lib/api'
 import { ListFilters, TablePagination, fetchTablePage } from './table-pagination'
 import { adminBase, adminFetch, adminUpload, apiError, canAccess, getMe, type Admin } from './api'
+import { ConfirmButton } from './confirm-button'
 
 type Order = {
   id: number
@@ -101,7 +102,6 @@ export function Orders() {
   }
 
   async function remove(order: Order) {
-    if (!window.confirm('Delete manual order ' + order.reference + '?')) return
     setPending(true)
     try {
       await adminFetch('DELETE', '/orders/' + order.id)
@@ -200,72 +200,13 @@ export function Orders() {
                     <Button variant="outline" size="sm" aria-expanded={open === o.id} onClick={() => setOpen(open === o.id ? null : o.id)}>
                       {open === o.id ? 'Hide' : 'View'}
                     </Button>
-                    {write && o.source === 'manual' && o.status === 'pending' && <><Button variant="outline" size="sm" disabled={pending} onClick={() => edit(o)}>Edit</Button><Button variant="destructive" size="sm" disabled={pending} onClick={() => void remove(o)}>Delete</Button></>}
+                    {write && o.source === 'manual' && o.status === 'pending' && <><Button variant="outline" size="sm" disabled={pending} onClick={() => edit(o)}>Edit</Button><ConfirmButton variant="destructive" size="sm" disabled={pending} title={`Delete manual order ${o.reference}?`} confirmLabel="Delete" onConfirm={() => void remove(o)}>Delete</ConfirmButton></>}
                   </TableCell>
                 </TableRow>
                 {open === o.id && (
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableCell colSpan={6} className="whitespace-normal">
-                      <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-                        <dt className="text-muted-foreground">Reference</dt>
-                        <dd className="font-mono">{o.reference}</dd>
-                        <dt className="text-muted-foreground">Items</dt>
-                        <dd>
-                          <ul>
-                            {o.items.map((i) => (
-                              <li key={i.id}>
-                                {i.quantity > 1 && `${i.quantity} × `}
-                                {i.name} <span className="text-muted-foreground tabular-nums">· {gbp(Number(i.amount))}</span>
-                                {i.details?.answers && i.details.answers.length > 0 && (
-                                  <dl className="mt-1 mb-2 grid gap-x-4 border-l pl-3 sm:grid-cols-[max-content_1fr]">
-                                    {i.details.answers.map((a) => (
-                                      <Fragment key={a.label}>
-                                        <dt className="text-muted-foreground">{a.label}</dt>
-                                        <dd className="whitespace-pre-line">{a.answer || '—'}</dd>
-                                      </Fragment>
-                                    ))}
-                                  </dl>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        </dd>
-                        {o.discount_code && (
-                          <>
-                            <dt className="text-muted-foreground">Discount</dt>
-                            <dd>
-                              {o.discount_code} · −{gbp(Number(o.discount_amount))}
-                            </dd>
-                          </>
-                        )}
-                        {o.delivery_method && (
-                          <>
-                            <dt className="text-muted-foreground">Files by</dt>
-                            <dd>{o.delivery_method === 'email' ? 'Email attachment' : 'Download link'}</dd>
-                          </>
-                        )}
-                        <dt className="text-muted-foreground">Company</dt>
-                        <dd>{o.company || 'Not provided'}</dd>
-                        <dt className="text-muted-foreground">Source</dt>
-                        <dd>{o.source === 'manual' ? 'Added in the admin' : 'Online checkout (Stripe)'}</dd>
-                        <dt className="text-muted-foreground">Stripe payment</dt>
-                        <dd>
-                          {o.stripe_payment_intent ? (
-                            <a className="font-mono underline underline-offset-2" href={`https://dashboard.stripe.com/payments/${encodeURIComponent(o.stripe_payment_intent)}`} target="_blank" rel="noreferrer">
-                              {o.stripe_payment_intent} ↗<span className="sr-only"> (opens Stripe in a new tab)</span>
-                            </a>
-                          ) : '—'}
-                        </dd>
-                      </dl>
-                      <ol className="mt-4 grid max-w-xl gap-2 border-l pl-4 text-sm" aria-label="Order timeline">
-                        <li><span className="text-muted-foreground">{new Date(o.created_at).toLocaleString()}</span> · Order created</li>
-                        {o.paid_at && <li><span className="text-muted-foreground">{new Date(o.paid_at).toLocaleString()}</span> · Payment received</li>}
-                        {['failed', 'expired', 'refunded'].includes(o.status) && <li><span className="text-muted-foreground">{new Date(o.updated_at).toLocaleString()}</span> · {STATUSES[o.status]}</li>}
-                      </ol>
-                      {o.status === 'paid' && o.stripe_payment_intent && <p className="mt-3 text-sm text-muted-foreground">Refunds are made in Stripe; the order is marked as refunded here automatically.</p>}
-                      {o.notes && <p className="mt-4 max-w-3xl whitespace-pre-line">{o.notes}</p>}
-                      {o.status === 'paid' && o.delivery_method && <Files order={o} write={write} onSaved={revalidate} />}
-                      {(o.status === 'paid' || o.source === 'manual') && <Progress key={`${o.stage}-${o.due_date}`} order={o} write={write} onSaved={revalidate} />}
+                    <TableCell colSpan={6} className="whitespace-normal p-3 sm:p-4">
+                      <OrderDetails order={o} write={write} onSaved={revalidate} />
                     </TableCell>
                   </TableRow>
                 )}
@@ -277,6 +218,94 @@ export function Orders() {
       <p className="mt-3 text-sm text-muted-foreground">Stripe payments and refunds are managed in Stripe. Manual orders are saved here as unpaid records.</p>
       <TablePagination page={page} />
     </>
+  )
+}
+
+const card = 'flex min-w-0 flex-col rounded-lg border bg-background p-4'
+const cardTitle = 'text-xs font-semibold tracking-wide text-muted-foreground uppercase'
+
+/** One fact in the summary strip at the top of an open order. */
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-lg border bg-background px-3 py-2">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="truncate text-sm font-medium">{children}</dd>
+    </div>
+  )
+}
+
+/** An open order: a summary strip, then the order and brief, files and progress side by side. */
+function OrderDetails({ order: o, write, onSaved }: { order: Order; write: boolean; onSaved: () => void }) {
+  const shop = o.status === 'paid' && !!o.delivery_method
+  const progress = o.status === 'paid' || o.source === 'manual'
+
+  return (
+    // Sticky and capped to the screen, so a table wider than a phone does not push the details off-screen.
+    <div className="@container sticky left-0 grid max-w-[calc(100vw-3.5rem)] gap-3 md:max-w-none">
+      <dl className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @4xl:grid-cols-6">
+        <Fact label="Reference"><span className="font-mono">{o.reference}</span></Fact>
+        <Fact label="Total">
+          {gbp(Number(o.amount))}
+          {o.discount_code && <span className="font-normal text-muted-foreground"> · {o.discount_code} −{gbp(Number(o.discount_amount))}</span>}
+        </Fact>
+        <Fact label="Paid">{o.paid_at ? new Date(o.paid_at).toLocaleDateString() : STATUSES[o.status]}</Fact>
+        <Fact label="Company">{o.company || 'Not provided'}</Fact>
+        <Fact label="Source">{o.source === 'manual' ? 'Added in the admin' : 'Online checkout'}</Fact>
+        <Fact label={o.delivery_method ? 'Files by' : 'Stripe payment'}>
+          {o.delivery_method ? (o.delivery_method === 'email' ? 'Email attachment' : 'Download link') : o.stripe_payment_intent ? (
+            <a className="font-mono underline underline-offset-2" href={`https://dashboard.stripe.com/payments/${encodeURIComponent(o.stripe_payment_intent)}`} target="_blank" rel="noreferrer">
+              {o.stripe_payment_intent} ↗<span className="sr-only"> (opens Stripe in a new tab)</span>
+            </a>
+          ) : '—'}
+        </Fact>
+      </dl>
+
+      {/* Order and files on the left, progress on the right, so a wide screen shows the whole order. */}
+      <div className={'grid items-start gap-3 ' + (progress ? '@3xl:grid-cols-2' : '')}>
+        <div className="grid gap-3">
+        <section className={card} aria-labelledby={`order-${o.id}`}>
+          <h3 id={`order-${o.id}`} className={cardTitle}>Order</h3>
+          <ul className="mt-3 grid gap-3 text-sm">
+            {o.items.map((i) => (
+              <li key={i.id}>
+                <div className="flex justify-between gap-3 font-medium">
+                  <span>{i.quantity > 1 && `${i.quantity} × `}{i.name}</span>
+                  <span className="tabular-nums">{gbp(Number(i.amount))}</span>
+                </div>
+                {i.details?.answers && i.details.answers.length > 0 && (
+                  <dl className="mt-2 grid gap-x-4 gap-y-1 rounded-md bg-muted/50 p-3 sm:grid-cols-[max-content_1fr]">
+                    {i.details.answers.map((a) => (
+                      <Fragment key={a.label}>
+                        <dt className="text-muted-foreground">{a.label}</dt>
+                        <dd className="whitespace-pre-line">{a.answer || '—'}</dd>
+                      </Fragment>
+                    ))}
+                  </dl>
+                )}
+              </li>
+            ))}
+          </ul>
+          {o.notes && <p className="mt-3 rounded-md bg-muted/50 p-3 text-sm whitespace-pre-line">{o.notes}</p>}
+          {o.delivery_method && o.stripe_payment_intent && (
+            <p className="mt-3 text-sm">
+              <span className="text-muted-foreground">Stripe payment: </span>
+              <a className="font-mono underline underline-offset-2" href={`https://dashboard.stripe.com/payments/${encodeURIComponent(o.stripe_payment_intent)}`} target="_blank" rel="noreferrer">
+                {o.stripe_payment_intent} ↗<span className="sr-only"> (opens Stripe in a new tab)</span>
+              </a>
+            </p>
+          )}
+          <ol className="mt-4 grid gap-1 border-t pt-3 text-xs" aria-label="Order timeline">
+            <li><span className="text-muted-foreground">{new Date(o.created_at).toLocaleString()}</span> · Order created</li>
+            {o.paid_at && <li><span className="text-muted-foreground">{new Date(o.paid_at).toLocaleString()}</span> · Payment received</li>}
+            {['failed', 'expired', 'refunded'].includes(o.status) && <li><span className="text-muted-foreground">{new Date(o.updated_at).toLocaleString()}</span> · {STATUSES[o.status]}</li>}
+          </ol>
+          {o.status === 'paid' && o.stripe_payment_intent && <p className="mt-2 text-xs text-muted-foreground">Refunds are made in Stripe; the order is marked as refunded here automatically.</p>}
+        </section>
+        {shop && <Files order={o} write={write} onSaved={onSaved} />}
+        </div>
+        {progress && <Progress key={`${o.stage}-${o.due_date}`} order={o} write={write} onSaved={onSaved} />}
+      </div>
+    </div>
   )
 }
 
@@ -320,9 +349,9 @@ function Files({ order, write, onSaved }: { order: Order; write: boolean; onSave
           </a>
           <span className="text-muted-foreground">{fileSize(f.size)}</span>
           {removable && write && (
-            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => window.confirm(`Delete ${f.original_name}?`) && void run(() => adminFetch('DELETE', `/orders/${order.id}/files/${f.id}`), 'File deleted.')}>
+            <ConfirmButton variant="ghost" size="sm" disabled={busy} title={`Delete ${f.original_name}?`} confirmLabel="Delete" onConfirm={() => void run(() => adminFetch('DELETE', `/orders/${order.id}/files/${f.id}`), 'File deleted.')}>
               Delete <span className="sr-only">{f.original_name}</span>
-            </Button>
+            </ConfirmButton>
           )}
         </li>
       ))}
@@ -330,10 +359,11 @@ function Files({ order, write, onSaved }: { order: Order; write: boolean; onSave
   )
 
   return (
-    <section className="mt-6 max-w-3xl rounded-lg border bg-background p-4" aria-label="Files">
-      <h3 className="font-semibold">From the customer</h3>
+    <section className={card} aria-labelledby={`files-${order.id}`}>
+      <h3 id={`files-${order.id}`} className={cardTitle}>Files</h3>
+      <h4 className="mt-3 text-sm font-medium">From the customer</h4>
       {brief.length ? fileList(brief, false) : <p className="mt-1 text-sm text-muted-foreground">No uploads yet. They can add a sketch or old logo on their order page.</p>}
-      <h3 className="mt-5 font-semibold">Finished files</h3>
+      <h4 className="mt-4 text-sm font-medium">Finished files</h4>
       <p className="mt-1 text-sm text-muted-foreground">
         The customer chose {order.delivery_method === 'email' ? 'email: files up to 20 MB in total are attached' : 'a download link'}.{' '}
         {order.delivered_at ? `Delivered ${new Date(order.delivered_at).toLocaleString()}.` : 'Hidden from the customer until you deliver.'}
@@ -345,14 +375,16 @@ function Files({ order, write, onSaved }: { order: Order; write: boolean; onSave
             {busy ? 'Working…' : 'Upload files'}
             <input type="file" multiple className="absolute inset-0 cursor-pointer opacity-0" disabled={busy} onChange={(e) => (void upload(e.target.files), (e.target.value = ''))} />
           </Label>
-          <Button
-            type="button"
+          <ConfirmButton
             size="sm"
             disabled={busy || !delivery.length}
-            onClick={() => window.confirm(order.delivered_at ? 'Send the files to the customer again?' : 'Deliver these files? The customer is emailed and the order moves to Delivered.') && void run(() => adminFetch('POST', `/orders/${order.id}/deliver`), 'Delivered and emailed to the customer.')}
+            title={order.delivered_at ? 'Send the files again?' : 'Deliver these files?'}
+            description={order.delivered_at ? 'The customer gets the delivery email again.' : 'The customer is emailed and the order moves to Delivered.'}
+            confirmLabel={order.delivered_at ? 'Send again' : 'Deliver'}
+            onConfirm={() => void run(() => adminFetch('POST', `/orders/${order.id}/deliver`), 'Delivered and emailed to the customer.')}
           >
             {order.delivered_at ? 'Send again' : 'Deliver to customer'}
-          </Button>
+          </ConfirmButton>
         </div>
       )}
       <p className="mt-2 text-xs text-muted-foreground">Up to 25 MB per file: images, SVG, PDF, ZIP, AI, EPS, PSD, Word, HTML or text.</p>
@@ -395,9 +427,9 @@ function Progress({ order, write, onSaved }: { order: Order; write: boolean; onS
   }
 
   return (
-    <section className="mt-6 max-w-3xl rounded-lg border bg-background p-4" aria-label="Project progress">
+    <section className={card} aria-labelledby={`progress-${order.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">Project progress</h3>
+        <h3 id={`progress-${order.id}`} className={cardTitle}>Project progress</h3>
         <div className="flex gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => void copyLink()}>
             <CopyIcon aria-hidden="true" /> Copy customer link

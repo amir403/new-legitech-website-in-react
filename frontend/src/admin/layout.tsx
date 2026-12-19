@@ -22,24 +22,28 @@ export async function loader() {
 
 const icons: Record<string, LucideIcon> = { services: LayersIcon, insights: NewspaperIcon, 'work-concepts': BriefcaseIcon, industries: FactoryIcon, team: UsersIcon, 'pricing-packages': TagIcon, 'pricing-addons': PuzzleIcon, 'pricing-bundles': BoxesIcon, 'pricing-categories': LayersIcon, 'shop-products': ShoppingBagIcon, 'shop-discounts': TicketPercentIcon }
 
+const contentGroup = (label: string, group?: 'pricing' | 'shop') => ({
+  label,
+  items: contentTypes.filter((type) => type.group === group)
+    .map((type) => ({ key: type.key, label: type.label, icon: icons[type.key] })),
+})
+
+// Daily work first, then what is edited often, then setup the team rarely opens.
 const groups = [
-  { label: 'Workspace', items: [
+  { label: 'Daily', items: [
     { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboardIcon },
+    { key: 'orders', label: 'Orders', icon: ReceiptIcon },
+    { key: 'enquiries', label: 'Enquiries', icon: InboxIcon },
+  ] },
+  contentGroup('Shop', 'shop'),
+  contentGroup('Pricing', 'pricing'),
+  (({ label, items }) => ({ label, items: [...items, { key: 'media', label: 'Media library', icon: ImageIcon }] }))(contentGroup('Website content')),
+  { label: 'Settings', items: [
+    { key: 'settings', label: 'Site settings', icon: SettingsIcon },
     { key: 'users', label: 'Users', icon: UsersIcon },
     { key: 'roles', label: 'Roles & Rights', icon: ShieldCheckIcon },
-    { key: 'media', label: 'Media library', icon: ImageIcon },
-    { key: 'settings', label: 'Site settings', icon: SettingsIcon },
     { key: 'activity', label: 'Activity log', icon: HistoryIcon },
   ] },
-  { label: 'Operations', items: [
-    { key: 'enquiries', label: 'Enquiries', icon: InboxIcon },
-    { key: 'orders', label: 'Orders', icon: ReceiptIcon },
-  ] },
-  ...([['Website content', undefined], ['Pricing', 'pricing'], ['Shop', 'shop']] as const).map(([label, group]) => ({
-    label,
-    items: contentTypes.filter((type) => type.group === group)
-      .map((type) => ({ key: type.key, label: type.label, icon: icons[type.key] })),
-  })),
 ]
 
 function AdminSidebar({ me, unread }: { me: Admin; unread: number }) {

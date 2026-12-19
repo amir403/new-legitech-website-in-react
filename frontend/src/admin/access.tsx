@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PasswordInput } from './password-input'
 import { TablePagination, useTablePage } from './table-pagination'
 import { adminFetch, apiError, canAccess, type Admin, type Permissions } from './api'
+import { ConfirmButton } from './confirm-button'
 
 type Role = { id: number; name: string; permissions: Permissions }
 type User = Pick<Admin, 'id' | 'name' | 'email' | 'role_id'> & { role_name: string | null }
@@ -51,7 +52,6 @@ function useRecordEditor<T extends { id: number; name: string }>(path: string) {
   }
 
   async function remove(record: T) {
-    if (!window.confirm('Delete ' + record.name + '?')) return
     setPending(true)
     try {
       await adminFetch('DELETE', path + '/' + record.id)
@@ -103,7 +103,7 @@ export function Users() {
     <div className="rounded-xl border bg-card"><Table><TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead>{write && <TableHead className="text-right">Actions</TableHead>}</TableRow></TableHeader>
       <TableBody>{users.length === 0 && <TableRow><TableCell colSpan={write ? 4 : 3}>No users to display.</TableCell></TableRow>}
         {page.data.map((user) => <TableRow key={user.id}><TableCell className="font-medium">{user.name}</TableCell><TableCell>{user.email}</TableCell><TableCell>{user.role_id === 0 ? 'Super admin' : user.role_name ?? 'Dashboard only'}</TableCell>
-          {write && <TableCell className="space-x-2 text-right">{user.role_id !== 0 && user.id !== me.id && <><Button size="sm" variant="outline" disabled={editor.pending} onClick={() => editor.edit(user)}>Edit</Button><Button size="sm" variant="destructive" disabled={editor.pending} onClick={() => void editor.remove(user)}>Delete</Button></>}</TableCell>}
+          {write && <TableCell className="space-x-2 text-right">{user.role_id !== 0 && user.id !== me.id && <><Button size="sm" variant="outline" disabled={editor.pending} onClick={() => editor.edit(user)}>Edit</Button><ConfirmButton size="sm" variant="destructive" disabled={editor.pending} title={`Delete ${user.name}?`} description="They can no longer sign in to the admin." confirmLabel="Delete" onConfirm={() => void editor.remove(user)}>Delete</ConfirmButton></>}</TableCell>}
         </TableRow>)}
       </TableBody></Table>
     </div>
@@ -147,7 +147,7 @@ export function Roles() {
         {page.data.map((role) => role === null
           ? <TableRow key="super-admin"><TableCell className="font-medium">Super admin</TableCell><TableCell>Full access</TableCell>{write && <TableCell />}</TableRow>
           : <TableRow key={role.id}><TableCell className="font-medium">{role.name}</TableCell><TableCell className="min-w-40 whitespace-normal text-sm text-muted-foreground">{Object.keys(role.permissions).map((key) => modules[key]).join(', ') || 'Dashboard only'}</TableCell>
-          {write && <TableCell className="space-x-2 text-right">{role.id !== me.role_id && <><Button size="sm" variant="outline" disabled={editor.pending} onClick={() => editor.edit(role)}>Edit</Button><Button size="sm" variant="destructive" disabled={editor.pending} onClick={() => void editor.remove(role)}>Delete</Button></>}</TableCell>}
+          {write && <TableCell className="space-x-2 text-right">{role.id !== me.role_id && <><Button size="sm" variant="outline" disabled={editor.pending} onClick={() => editor.edit(role)}>Edit</Button><ConfirmButton size="sm" variant="destructive" disabled={editor.pending} title={`Delete the ${role.name} role?`} confirmLabel="Delete" onConfirm={() => void editor.remove(role)}>Delete</ConfirmButton></>}</TableCell>}
         </TableRow>)}
       </TableBody></Table>
     </div>

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { adminFetch, adminUpload, apiError, canAccess, type Admin } from './api'
 import type { TablePage } from './table-pagination'
+import { ConfirmButton } from './confirm-button'
 
 export type Media = { id: number; url: string; thumb_url: string; original_name: string; alt: string | null; width: number; height: number; size: number; created_at: string }
 
@@ -100,7 +101,6 @@ export function MediaLibrary() {
   }
 
   async function remove(item: Media) {
-    if (!window.confirm(`Delete ${item.original_name}? This cannot be undone.`)) return
     try {
       await adminFetch('DELETE', `/media/${item.id}`)
       toast.success('Image deleted')
@@ -141,7 +141,7 @@ export function MediaLibrary() {
                 )}
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={() => void copy(item)}>Copy link</Button>
-                  {write && <Button type="button" variant="destructive" size="sm" onClick={() => void remove(item)}>Delete</Button>}
+                  {write && <ConfirmButton variant="destructive" size="sm" title={`Delete ${item.original_name}?`} description="This cannot be undone." confirmLabel="Delete" onConfirm={() => void remove(item)}>Delete</ConfirmButton>}
                 </div>
               </div>
             </li>

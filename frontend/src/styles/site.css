@@ -860,7 +860,7 @@ select[aria-hidden=true]{min-height:0}
 .option-card:hover{border-color:var(--lime-text)}
 .option-card:has(input:checked){border-color:var(--lime-text);background:rgba(212,250,69,.1)}
 .option-card:has(input:focus-visible){outline:2px solid var(--lime-text);outline-offset:2px}
-.option-card input{grid-row:span 2;accent-color:var(--lime);width:18px;height:18px}
+.option-card input{grid-row:span 2;align-self:start;margin-top:3px;accent-color:var(--lime);width:18px;height:18px;min-height:0;padding:0}
 .option-name{font-weight:800}
 .option-meta{grid-column:2;color:var(--muted);font-size:.85rem}
 .option-price{grid-column:3;grid-row:1 / span 2;font-size:1.2rem}

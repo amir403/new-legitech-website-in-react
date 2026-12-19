@@ -17,6 +17,7 @@ import { ImageField } from './media'
 
 import { apiPath, findType, type Field } from './content-types'
 import type { Row } from './content-list'
+import { ConfirmButton } from './confirm-button'
 
 export async function loader({ params, request }: LoaderFunctionArgs) {
   const type = findType(params.type)
@@ -328,9 +329,9 @@ export function ContentForm() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted-foreground">Presets:</span>
               {presets.map((p) => (
-                <Button key={p.name} type="button" variant="outline" size="sm" onClick={() => (!rows.length || window.confirm(`Replace the questions with the ${p.name} preset?`)) && set('brief_fields', p.fields)}>
+                <ConfirmButton key={p.name} variant="outline" size="sm" skip={!rows.length} title={`Replace the questions with the ${p.name} preset?`} description="The questions you have now are removed." confirmLabel="Replace" onConfirm={() => set('brief_fields', p.fields)}>
                   {p.name}
-                </Button>
+                </ConfirmButton>
               ))}
             </div>
             {rows.map((r, i) => (

@@ -39,7 +39,7 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
     Route::get('activity', [ActivityController::class, 'index'])->middleware('admin.module:activity');
     Route::middleware('admin.module:media')->group(function () {
         Route::get('media', [MediaController::class, 'index']);
-        Route::post('media', [MediaController::class, 'store'])->middleware('throttle:30,1');
+        Route::post('media', [MediaController::class, 'store'])->middleware('throttle:120,1'); // one request per file, so a drop of many images needs room
         Route::patch('media/{media}', [MediaController::class, 'update']);
         Route::delete('media/{media}', [MediaController::class, 'destroy']);
     });
