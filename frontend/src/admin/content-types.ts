@@ -12,6 +12,8 @@ export type Field =
   | { name: string; label: string; kind: 'category' | 'package'; optional?: boolean; help?: string } // pricing category / package id
   | { name: 'addon_ids'; label: string; kind: 'addons'; help?: string } // add-on ids
   | { name: string; label: string; kind: 'image'; help?: string } // media library URL, or null
+  | { name: 'options'; label: string; kind: 'options'; help?: string } // shop product options {id?, name, revisions, delivery_time, price}[]
+  | { name: 'brief_fields'; label: string; kind: 'brief'; help?: string } // {label, kind, required}[], with presets from /reference/shop-products
 
 export type ContentType = {
   key: string
@@ -24,9 +26,11 @@ export type ContentType = {
   api?: string
   /** Pricing rows have no slug. */
   slug?: false
-  group?: 'pricing'
+  group?: 'pricing' | 'shop'
   /** Second list column; defaults to the slug. */
   meta?: (row: Record<string, unknown>) => string
+  /** Heading of the second list column, when meta isn't a category and price. */
+  metaLabel?: string
 }
 
 const gbp = (n: unknown) => `£${Number(n).toLocaleString('en-GB', { maximumFractionDigits: 2 })}`
@@ -56,6 +60,9 @@ const publish: Field[] = [
   { name: 'sort_order', label: 'Order', kind: 'number', help: 'Lower numbers show first. On services this is also the card number.' },
   { name: 'is_published', label: 'Published', kind: 'switch' },
 ]
+
+/** Must match Product::CATEGORIES in backend/app/Models/Product.php. */
+export const shopCategories = ['Logo & brand', 'Print', 'Digital', 'Social media']
 
 export const contentTypes: ContentType[] = [
   {
@@ -224,6 +231,69 @@ export const contentTypes: ContentType[] = [
       ...active,
     ],
     empty: { pricing_category_id: null, package_id: null, name: '', description: '', min_price: 0, max_price: 0, addon_ids: [], sort_order: 0, is_active: false },
+  },
+  {
+    key: 'shop-products',
+    api: '/shop/products',
+    label: 'Products',
+    singular: 'product',
+    title: 'name',
+    group: 'shop',
+    meta: (row) => {
+      const prices = ((row.options as { price: string | number }[]) ?? []).map((o) => Number(o.price))
+      return `${String(row.category)} · ${prices.length ? (Math.min(...prices) === Math.max(...prices) ? gbp(prices[0]) : `${gbp(Math.min(...prices))} – ${gbp(Math.max(...prices))}`) : 'no options'}`
+    },
+    fields: [
+      { name: 'name', label: 'Name', kind: 'text' },
+      { name: 'category', label: 'Category', kind: 'select', options: shopCategories.map((c) => ({ value: c, label: c })) },
+      { name: 'summary', label: 'Summary', kind: 'text', max: 255, help: 'One line on the shop card.' },
+      { name: 'description', label: 'Description', kind: 'textarea', rich: true },
+      { name: 'image', label: 'Image', kind: 'image', help: 'Shown on the card and the product page.' },
+      { name: 'includes', label: 'What you get', kind: 'list', help: 'One per line.' },
+      { name: 'options', label: 'Options and prices', kind: 'options', help: 'The buyer picks one. With one option the product has a fixed price.' },
+      { name: 'brief_fields', label: 'Brief questions', kind: 'brief', help: 'Asked at checkout. Start from a preset, then edit. A note is shown as text, not asked.' },
+      { name: 'sort_order', label: 'Order', kind: 'number', help: 'Lower numbers show first.' },
+      { name: 'is_featured', label: 'Featured', kind: 'switch' },
+      { name: 'is_active', label: 'Shown in the shop', kind: 'switch' },
+    ],
+    empty: {
+      name: '', category: 'Logo & brand', summary: '', description: '', image: null, includes: [],
+      options: [{ name: '', revisions: '', delivery_time: '', price: 0 }], brief_fields: [], sort_order: 0, is_featured: false, is_active: false,
+    },
+  },
+  {
+    key: 'shop-discounts',
+    api: '/shop/discount-codes',
+    label: 'Discount codes',
+    singular: 'discount code',
+    title: 'code',
+    metaLabel: 'Discount · uses',
+    slug: false,
+    group: 'shop',
+    meta: (row) =>
+      `${row.type === 'percent' ? `${Number(row.value)}% off` : `${gbp(row.value)} off`} · used ${Number(row.used_count)}${Number(row.max_uses) ? ` of ${Number(row.max_uses)}` : ''}${row.ends_at ? ` · until ${new Date(String(row.ends_at)).toLocaleDateString('en-GB')}` : ''}`,
+    // Must match DiscountCodeController::validated() in the backend.
+    fields: [
+      { name: 'code', label: 'Code', kind: 'text', max: 40, help: 'What the customer types, e.g. WELCOME10. Letters, numbers, dashes and underscores; saved in capitals.' },
+      { name: 'type', label: 'Discount type', kind: 'select', options: [{ value: 'percent', label: 'Percentage off' }, { value: 'fixed', label: 'Fixed amount off (£)' }] },
+      { name: 'value', label: 'Amount', kind: 'money', help: 'A percentage (1–100) or pounds, depending on the type.' },
+      {
+        name: 'applies_to',
+        label: 'Works on',
+        kind: 'select',
+        options: [
+          { value: 'all', label: 'Everything' },
+          { value: 'shop', label: 'Shop items only' },
+          { value: 'packages', label: 'Pricing packages, bundles and add-ons only' },
+        ],
+      },
+      { name: 'min_order', label: 'Minimum order (£)', kind: 'money', optional: true, help: 'Empty = any order.' },
+      { name: 'starts_at', label: 'Starts', kind: 'datetime', optional: true, help: 'Empty = straight away.' },
+      { name: 'ends_at', label: 'Ends', kind: 'datetime', optional: true, help: 'Empty = no end date.' },
+      { name: 'max_uses', label: 'Maximum uses', kind: 'number', help: '0 = no limit. Only paid orders count.' },
+      { name: 'is_active', label: 'Active', kind: 'switch' },
+    ],
+    empty: { code: '', type: 'percent', value: 10, applies_to: 'all', min_order: null, starts_at: null, ends_at: null, max_uses: 0, is_active: false },
   },
 ]
 

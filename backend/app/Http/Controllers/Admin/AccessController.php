@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Product;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\AdminInvited;
@@ -19,7 +20,7 @@ class AccessController extends Controller
         'orders' => 'Orders', 'services' => 'Services', 'insights' => 'Insights',
         'work-concepts' => 'Work concepts', 'industries' => 'Industries', 'team' => 'Team',
         'pricing-packages' => 'Packages', 'pricing-addons' => 'Add-ons', 'pricing-bundles' => 'Bundles',
-        'pricing-categories' => 'Pricing categories',
+        'pricing-categories' => 'Pricing categories', 'shop-products' => 'Shop products', 'shop-discounts' => 'Discount codes',
         'settings' => 'Site settings', 'activity' => 'Activity log', 'media' => 'Media library',
     ];
 
@@ -31,6 +32,7 @@ class AccessController extends Controller
                 'packages' => DB::table('packages')->orderBy('name')->get(['id', 'name']),
                 'addons' => DB::table('addons')->orderBy('name')->get(['id', 'name']),
             ],
+            'shop-products' => ['shop_categories' => Product::CATEGORIES, 'presets' => array_map(fn ($name) => ['name' => $name, 'fields' => Product::preset($name)], array_keys(Product::BRIEF_PRESETS))],
             default => [],
         };
         if (str_starts_with($type, 'pricing-')) {

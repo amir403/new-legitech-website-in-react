@@ -38,7 +38,7 @@ export async function adminUpload<T = unknown>(path: string, body: FormData): Pr
   if (res.status === 401 || res.status === 419) throw redirect('/login')
   const json = await res.json().catch(() => ({}))
   if (res.status === 422) throw new AdminValidationError(json.message, json.errors ?? {})
-  if (res.status === 413) throw new Error('This file is too large for the server. Images can be up to 5 MB.')
+  if (res.status === 413) throw new Error('This file is larger than the server accepts.')
   if (!res.ok) throw new Error(json.message || `Upload failed (${res.status})`)
   return json as T
 }

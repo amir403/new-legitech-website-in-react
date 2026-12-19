@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
-#[Fillable(['item_name', 'amount', 'currency', 'customer_name', 'customer_email', 'company', 'notes', 'status', 'stripe_session_id', 'stripe_payment_intent', 'paid_at', 'stage', 'due_date'])]
+#[Fillable(['item_name', 'amount', 'currency', 'customer_name', 'customer_email', 'company', 'notes', 'delivery_method', 'discount_code', 'discount_amount', 'status', 'stripe_session_id', 'stripe_payment_intent', 'paid_at', 'delivered_at', 'stage', 'due_date'])]
 #[Hidden(['access_key'])]
 class Order extends Model
 {
@@ -30,6 +30,11 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function files(): HasMany
+    {
+        return $this->hasMany(OrderFile::class)->orderBy('id');
+    }
+
     public function updates(): HasMany
     {
         return $this->hasMany(OrderUpdate::class)->latest('id');
@@ -37,7 +42,7 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'paid_at' => 'datetime', 'due_date' => 'date:Y-m-d'];
+        return ['amount' => 'decimal:2', 'discount_amount' => 'decimal:2', 'paid_at' => 'datetime', 'delivered_at' => 'datetime', 'due_date' => 'date:Y-m-d'];
     }
 
     /** The customer's private order page. Whoever has this link can see the order, so it is only emailed to the customer. */

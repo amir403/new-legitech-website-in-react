@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderFile;
 use App\Models\OrderItem;
+use App\Notifications\OrderDelivered;
 use App\Notifications\OrderProgress;
 use App\Support\Csv;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +26,7 @@ class OrderController extends Controller
         $filters = $this->filters($request);
 
         return response()->json(
-            $this->query($filters)->with(['items', 'updates.user:id,name'])->paginate((int) ($filters['per_page'] ?? 25))
+            $this->query($filters)->with(['items', 'files', 'updates.user:id,name'])->paginate((int) ($filters['per_page'] ?? 25))
                 ->through(fn (Order $o) => [...$o->toArray(), 'tracking_url' => $o->trackingUrl()]),
         );
     }
@@ -55,7 +57,51 @@ class OrderController extends Controller
             }
         }
 
-        return response()->json(['data' => $order->load(['items', 'updates.user:id,name'])]);
+        return response()->json(['data' => $order->load(['items', 'files', 'updates.user:id,name'])]);
+    }
+
+    /** The team's finished files, kept private until "Deliver". */
+    public function upload(Request $request, Order $order): JsonResponse
+    {
+        abort_unless($order->status === 'paid', 409, 'Files can only be added to paid orders.');
+        $request->validate(
+            ['file' => ['required', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,gif,svg,pdf,zip,ai,eps,psd,doc,docx,html,txt']],
+            ['file.max' => 'Files can be up to 25 MB.'],
+        );
+
+        return response()->json(['data' => OrderFile::store($order, $request->file('file'), 'delivery', $request->user()->id)], 201);
+    }
+
+    public function file(Request $request, Order $order, int $file): StreamedResponse
+    {
+        return $order->files()->findOrFail($file)->respond($request->boolean('download'));
+    }
+
+    /** Only the team's own files can be removed here; the customer's uploads stay with the order. */
+    public function deleteFile(Order $order, int $file): JsonResponse
+    {
+        $order->files()->where('kind', 'delivery')->findOrFail($file)->delete();
+
+        return response()->json(null, 204);
+    }
+
+    /** Shows the team's files to the customer, moves the order to "Delivered" and emails them (attachments or a link). */
+    public function deliver(Request $request, Order $order): JsonResponse
+    {
+        abort_unless($order->status === 'paid', 409, 'Only paid orders can be delivered.');
+        abort_unless($order->files()->where('kind', 'delivery')->exists(), 422, 'Upload the finished files first.');
+
+        $stageChanged = $order->stage !== 'delivered';
+        $order->update(['delivered_at' => now(), 'stage' => 'delivered']);
+        $order->updates()->create(['user_id' => $request->user()->id, 'stage' => $stageChanged ? 'delivered' : null, 'body' => 'Your finished files are ready on this page.']);
+
+        try {
+            Notification::route('mail', [$order->customer_email => $order->customer_name])->notify(new OrderDelivered($order->load('files')));
+        } catch (Throwable $e) {
+            report($e); // the files are on the order page either way
+        }
+
+        return response()->json(['data' => $order->load(['items', 'files', 'updates.user:id,name'])]);
     }
 
     /** For the accountant: one row per order, amounts in GBP. */

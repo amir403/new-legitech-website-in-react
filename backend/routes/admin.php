@@ -11,9 +11,11 @@ use App\Http\Controllers\Admin\BundleController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DiscountCodeController;
 use App\Http\Controllers\Admin\EnquiryController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PackageController;
+use App\Http\Controllers\Admin\ProductController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('me', [AuthController::class, 'me']);
@@ -43,7 +45,7 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
     });
     Route::get('dashboard', [DashboardController::class, 'index']);
     Route::get('notifications', [DashboardController::class, 'notifications']);
-    Route::get('reference/{type}', [AccessController::class, 'reference'])->whereIn('type', ['services', 'industries', 'pricing-bundles', 'pricing-addons', 'pricing-packages'])->middleware('admin.module');
+    Route::get('reference/{type}', [AccessController::class, 'reference'])->whereIn('type', ['services', 'industries', 'pricing-bundles', 'pricing-addons', 'pricing-packages', 'shop-products'])->middleware('admin.module');
     Route::get('role-options', [AccessController::class, 'roleOptions'])->middleware('admin.module:users');
 
     foreach (['users' => 'User', 'roles' => 'Role'] as $module => $model) {
@@ -73,8 +75,15 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
         Route::post('orders', [OrderController::class, 'store']);
         Route::put('orders/{order}', [OrderController::class, 'update']);
         Route::post('orders/{order}/progress', [OrderController::class, 'progress']);
+        Route::post('orders/{order}/files', [OrderController::class, 'upload'])->middleware('throttle:60,1');
+        Route::get('orders/{order}/files/{file}', [OrderController::class, 'file'])->whereNumber('file');
+        Route::delete('orders/{order}/files/{file}', [OrderController::class, 'deleteFile'])->whereNumber('file');
+        Route::post('orders/{order}/deliver', [OrderController::class, 'deliver']);
         Route::delete('orders/{order}', [OrderController::class, 'destroy']);
     });
+
+    Route::apiResource('shop/products', ProductController::class)->middleware('admin.module:shop-products');
+    Route::apiResource('shop/discount-codes', DiscountCodeController::class)->middleware('admin.module:shop-discounts');
 
     Route::prefix('pricing')->group(function () {
         $pricing = [

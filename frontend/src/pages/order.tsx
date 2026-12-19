@@ -1,9 +1,9 @@
 import { createElement, useState, type FormEvent } from 'react'
 import { ClipboardCheck, Code, Eye, LifeBuoy, MessagesSquare, PenTool, Rocket, type LucideIcon } from 'lucide-react'
-import { Link, useLoaderData, type LoaderFunctionArgs } from 'react-router'
+import { Link, useLoaderData, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { get, gbp, resendOrderLinks, whatsappLink, type CustomerOrder } from '@/lib/api'
+import { fileSize, get, gbp, orderFileUrl, resendOrderLinks, uploadOrderFile, whatsappLink, type CustomerOrder } from '@/lib/api'
 import { useSiteSettings } from '@/lib/site-settings'
 
 /** `/order/:reference?key=…` from the customer's emails. A wrong or missing key shows the "send me my link" form. */
@@ -83,7 +83,10 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
           </div>
           <div>
             <dt>Total</dt>
-            <dd>{gbp(order.amount)}</dd>
+            <dd>
+              {gbp(order.amount)}
+              {order.discount_code && <span className="small-copy"> (after {order.discount_code}: −{gbp(order.discount_amount)})</span>}
+            </dd>
           </div>
         </dl>
       </section>
@@ -121,7 +124,10 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
             {order.items.map((item) => (
               <article key={item.name}>
                 <header>
-                  <h3>{item.name}</h3>
+                  <h3>
+                    {item.quantity > 1 && `${item.quantity} × `}
+                    {item.name}
+                  </h3>
                   <strong>{gbp(item.amount)}</strong>
                 </header>
                 {item.details?.description && <p>{item.details.description}</p>}
@@ -132,6 +138,19 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
                 </ul>
                 {item.details?.includes && item.details.includes.length > 0 && (
                   <p className="small-copy">Includes: {item.details.includes.join(', ')}</p>
+                )}
+                {item.details?.answers && item.details.answers.length > 0 && (
+                  <>
+                    <p className="small-copy">Your brief</p>
+                    <dl className="order-features">
+                      {item.details.answers.map((a) => (
+                        <div key={a.label}>
+                          <dt>{a.label}</dt>
+                          <dd>{a.answer || '—'}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </>
                 )}
                 {item.details?.features && item.details.features.length > 0 && (
                   <dl className="order-features">
@@ -146,6 +165,12 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
               </article>
             ))}
           </div>
+          {order.delivery_method && (
+            <p className="small-copy">
+              Your finished files: {order.delivery_method === 'email' ? 'we email them to you, and they also appear on this page.' : 'they appear on this page to view and download, and we email you when they are ready.'}
+            </p>
+          )}
+          {order.delivery_method && order.status === 'paid' && <OrderFiles order={order} />}
         </section>
 
         <aside aria-labelledby="updates-title">
@@ -192,6 +217,90 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
             </div>
           </div>
         </aside>
+      </div>
+    </>
+  )
+}
+
+/** Shop orders: the finished files once delivered, and the customer's sketch / old logo / ideas. */
+function OrderFiles({ order }: { order: CustomerOrder }) {
+  const key = useSearchParams()[0].get('key') ?? ''
+  const { revalidate } = useRevalidator()
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const delivered = order.files.filter((f) => f.kind === 'delivery')
+  const brief = order.files.filter((f) => f.kind === 'brief')
+
+  async function upload(files: FileList | null) {
+    if (!files?.length) return
+    setBusy(true)
+    setStatus('Uploading…')
+    try {
+      for (const file of Array.from(files)) await uploadOrderFile(order.reference, key, file)
+      setStatus('Uploaded. Thank you!')
+      revalidate()
+    } catch (err) {
+      setStatus((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      {delivered.length > 0 && (
+        <div className="order-files">
+          <p className="eyebrow" id="files-title">
+            YOUR FILES
+          </p>
+          <ul className="file-grid" aria-labelledby="files-title">
+            {delivered.map((f) => (
+              <li key={f.id}>
+                {f.is_image ? (
+                  <a href={orderFileUrl(order.reference, key, f.id)} target="_blank" rel="noreferrer" className="file-preview">
+                    <img src={orderFileUrl(order.reference, key, f.id)} alt={`Preview of ${f.original_name}`} loading="lazy" />
+                  </a>
+                ) : (
+                  <span className="file-preview" aria-hidden="true">
+                    {f.original_name.split('.').pop()?.toUpperCase()}
+                  </span>
+                )}
+                <span className="file-name">{f.original_name}</span>
+                <span className="small-copy">{fileSize(f.size)}</span>
+                <a className="outline-button" href={orderFileUrl(order.reference, key, f.id, true)}>
+                  Download <span className="sr-only">{f.original_name}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="order-files">
+        <p className="eyebrow">YOUR SKETCH, OLD LOGO OR IDEAS</p>
+        {brief.length > 0 ? (
+          <ul className="file-list">
+            {brief.map((f) => (
+              <li key={f.id}>
+                <a href={orderFileUrl(order.reference, key, f.id)} target="_blank" rel="noreferrer">
+                  {f.original_name}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>{' '}
+                <span className="small-copy">{fileSize(f.size)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="small-copy">Anything that helps us: a sketch, your current logo, or designs you like. Images or PDF, up to 10 MB each.</p>
+        )}
+        {order.can_upload && !order.delivered_at && (
+          <label className="outline-button file-upload">
+            {busy ? 'Uploading…' : 'Add files'}
+            <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" disabled={busy} onChange={(e) => (void upload(e.target.files), (e.target.value = ''))} />
+          </label>
+        )}
+        <p className="small-copy" role="status">
+          {status}
+        </p>
       </div>
     </>
   )

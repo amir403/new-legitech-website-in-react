@@ -68,6 +68,7 @@ function CartLink() {
 export const navLinks = [
   { to: '/services', label: 'Services' },
   { to: '/pricing', label: 'Pricing' },
+  { to: '/shop', label: 'Shop' },
   { to: '/work', label: 'Our work' },
   { to: '/about', label: 'About' },
   { to: '/industries', label: 'Industries' },

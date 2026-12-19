@@ -6,10 +6,10 @@ import { Marquee } from '@/components/live'
 import { ProjectForm, type EnquiryOptions } from '@/components/project-form'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
-import { get, type Industry, type Insight, type Pricing, type Service, type WorkConcept } from '@/lib/api'
+import { gbp, get, type Industry, type Insight, type Pricing, type Product, type Service, type WorkConcept } from '@/lib/api'
 
 export async function loader({ request }: { request: Request }) {
-  const [services, concepts, industries, insights, pricing, enquiryOptions] = await Promise.all([
+  const [services, concepts, industries, insights, pricing, enquiryOptions, products] = await Promise.all([
     get<Service[]>('/services', request.signal),
     get<WorkConcept[]>('/work-concepts', request.signal),
     get<Industry[]>('/industries', request.signal),
@@ -17,11 +17,14 @@ export async function loader({ request }: { request: Request }) {
     // Optional: the home page still renders without the pricing band or the enquiry form.
     get<Pricing>('/pricing', request.signal).catch(() => null),
     get<EnquiryOptions>('/enquiry-options', request.signal).catch(() => null),
+    get<Product[]>('/shop', request.signal).catch(() => [] as Product[]),
   ])
   const startingPrices = (pricing?.categories ?? [])
     .filter((c) => c.packages.length)
     .map((c) => ({ slug: c.slug, name: c.name, from: Math.min(...c.packages.map((p) => p.min_price)) }))
-  return { services, concepts, industries, insights: insights.slice(0, 3), startingPrices, enquiryOptions }
+  // Featured products first, three at most, for the "From the shop" strip.
+  const shop = [...products].sort((a, b) => Number(b.is_featured) - Number(a.is_featured)).slice(0, 3)
+  return { services, concepts, industries, insights: insights.slice(0, 3), startingPrices, enquiryOptions, shop }
 }
 
 /** The hero's second line rotates through the studio's four steps; screen readers always get "Made simple." */
@@ -133,7 +136,7 @@ const faqs = [
 ]
 
 export default function Home() {
-  const { services, concepts, industries, insights, startingPrices, enquiryOptions } = useLoaderData<typeof loader>()
+  const { services, concepts, industries, insights, startingPrices, enquiryOptions, shop } = useLoaderData<typeof loader>()
   const hero = useHeroStep()
   return (
     <>
@@ -252,6 +255,27 @@ export default function Home() {
                   <Link to="/pricing">
                     <span>{c.name} packages</span>
                     <b data-count>from £{c.from.toLocaleString('en-GB')}</b>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {shop.length > 0 && (
+          <div className="pricing-teaser">
+            <div>
+              <h3>From the shop.</h3>
+              <p>Logos, business cards and more for your brand, at a fixed price.</p>
+              <Link className="under-link" to="/shop">
+                Visit the shop <span aria-hidden="true">↗</span>
+              </Link>
+            </div>
+            <ul>
+              {shop.map((p) => (
+                <li key={p.id}>
+                  <Link to={`/shop/${p.slug}`}>
+                    <span>{p.name}</span>
+                    <b>from {gbp(Math.min(...p.options.map((o) => o.price)))}</b>
                   </Link>
                 </li>
               ))}

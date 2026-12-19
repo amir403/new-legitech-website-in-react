@@ -34,6 +34,6 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        $this->call(PricingSeeder::class);
+        $this->call([PricingSeeder::class, ShopSeeder::class]);
     }
 }

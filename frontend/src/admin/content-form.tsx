@@ -26,8 +26,8 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
   if (!me) throw new Response(null, { status: 302, headers: { Location: '/login' } })
   if (!canAccess(me, type.key, !params.id)) throw new Response(null, { status: 403 })
   type Option = { id: number; name: string }
-  const references = needs('category', 'package', 'addons', 'service', 'services')
-    ? adminFetch<{ categories?: Option[]; packages?: Option[]; addons?: Option[]; services?: { slug: string; name: string }[] }>('GET', '/reference/' + type.key)
+  const references = needs('category', 'package', 'addons', 'service', 'services', 'brief')
+    ? adminFetch<{ categories?: Option[]; packages?: Option[]; addons?: Option[]; services?: { slug: string; name: string }[]; presets?: { name: string; fields: BriefField[] }[] }>('GET', '/reference/' + type.key)
     : null
   // "Copy as new" opens /new?from=<id>: the form starts from that item.
   const source = params.id ?? new URL(request.url).searchParams.get('from')
@@ -36,8 +36,12 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     references,
   ])
   const row = params.id ? found : null
-  return { typeKey: type.key, row, copy: params.id ? null : found, services: options?.services ?? [], categories: options?.categories ?? [], packages: options?.packages ?? [], addons: options?.addons ?? [] }
+  return { typeKey: type.key, row, copy: params.id ? null : found, services: options?.services ?? [], categories: options?.categories ?? [], packages: options?.packages ?? [], addons: options?.addons ?? [], presets: options?.presets ?? [] }
 }
+
+type BriefField = { label: string; kind: 'text' | 'textarea' | 'colours' | 'upload_note'; required: boolean }
+type ProductOption = { id?: number; name: string; revisions: string; delivery_time: string; price: number | string }
+const briefKinds = { text: 'Short answer', textarea: 'Long answer', colours: 'Colours', upload_note: 'Note (not a question)' }
 
 
 /** Textarea with Bold / Link / List buttons that write the small markup the site renders (see components/rich-text.tsx). */
@@ -90,6 +94,7 @@ function sitePage(typeKey: string, row: Row | null): { href: string; label: stri
     return live ? { href: `/${typeKey}/${row.slug}`, label: 'View on site' } : { href: `/${typeKey}/${row.slug}?preview`, label: 'Preview' }
   }
   const pages: Record<string, string> = { 'work-concepts': '/work', industries: '/industries', team: '/about' }
+  if (typeKey === 'shop-products') return row.is_active ? { href: `/shop/${row.slug}`, label: 'View on site' } : null
   const href = pages[typeKey] ?? (typeKey.startsWith('pricing-') ? '/pricing' : null)
   return href ? { href, label: 'View on site' } : null
 }
@@ -105,7 +110,7 @@ const toLocalInput = (iso: unknown) => {
 }
 
 export function ContentForm() {
-  const { typeKey, row, copy, services, categories, packages, addons } = useLoaderData<typeof loader>()
+  const { typeKey, row, copy, services, categories, packages, addons, presets } = useLoaderData<typeof loader>()
   const type = findType(typeKey)!
   const navigate = useNavigate()
   const write = canAccess(useOutletContext<Admin>(), type.key, true)
@@ -292,6 +297,72 @@ export function ContentForm() {
           </div>
         )
       }
+      case 'options': {
+        const rows = (v as ProductOption[]) ?? []
+        const update = (i: number, patch: Partial<ProductOption>) => set('options', rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+        const bad = (i: number, key: string) => (errors[`options.${i}.${key}`] ? true : undefined)
+        return (
+          <div className="grid gap-2">
+            {rows.map((r, i) => (
+              <div key={r.id ?? `new-${i}`} className="grid gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_7rem_auto] sm:items-center">
+                <Input aria-label={`Option ${i + 1} name`} placeholder="Name, e.g. 3 revisions" value={r.name} onChange={(e) => update(i, { name: e.target.value })} aria-invalid={bad(i, 'name')} />
+                <Input aria-label={`Option ${i + 1} revisions`} placeholder="Revisions, e.g. 3" value={r.revisions} onChange={(e) => update(i, { revisions: e.target.value })} aria-invalid={bad(i, 'revisions')} />
+                <Input aria-label={`Option ${i + 1} delivery time`} placeholder="Delivery, e.g. 3 – 5 days" value={r.delivery_time} onChange={(e) => update(i, { delivery_time: e.target.value })} aria-invalid={bad(i, 'delivery_time')} />
+                <Input aria-label={`Option ${i + 1} price (£)`} type="number" min={1} step="0.01" inputMode="decimal" placeholder="£" value={String(r.price ?? '')} onChange={(e) => update(i, { price: e.target.value === '' ? '' : e.target.valueAsNumber })} aria-invalid={bad(i, 'price')} />
+                <Button type="button" variant="ghost" size="sm" disabled={rows.length === 1} onClick={() => set('options', rows.filter((_, j) => j !== i))}>
+                  Remove
+                </Button>
+              </div>
+            ))}
+            <Button type="button" variant="outline" className="justify-self-start" disabled={rows.length >= 10} onClick={() => set('options', [...rows, { name: '', revisions: '', delivery_time: '', price: '' }])}>
+              Add option
+            </Button>
+          </div>
+        )
+      }
+      case 'brief': {
+        const rows = (v as BriefField[]) ?? []
+        const update = (i: number, patch: Partial<BriefField>) => set('brief_fields', rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+        return (
+          <div className="grid gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">Presets:</span>
+              {presets.map((p) => (
+                <Button key={p.name} type="button" variant="outline" size="sm" onClick={() => (!rows.length || window.confirm(`Replace the questions with the ${p.name} preset?`)) && set('brief_fields', p.fields)}>
+                  {p.name}
+                </Button>
+              ))}
+            </div>
+            {rows.map((r, i) => (
+              <div key={i} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem_auto_auto] sm:items-center">
+                <Input aria-label={`Question ${i + 1}`} placeholder="Question, e.g. Company name" value={r.label} onChange={(e) => update(i, { label: e.target.value })} aria-invalid={errors[`brief_fields.${i}.label`] ? true : undefined} />
+                <Select value={r.kind} onValueChange={(kind) => update(i, { kind: kind as BriefField['kind'], required: kind === 'upload_note' ? false : r.required })}>
+                  <SelectTrigger aria-label={`Question ${i + 1} type`} className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(briefKinds).map(([k, label]) => (
+                      <SelectItem key={k} value={k}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Label className="font-normal">
+                  <Checkbox checked={r.required} disabled={r.kind === 'upload_note'} onCheckedChange={(c) => update(i, { required: c === true })} />
+                  Required
+                </Label>
+                <Button type="button" variant="ghost" size="sm" onClick={() => set('brief_fields', rows.filter((_, j) => j !== i))}>
+                  Remove
+                </Button>
+              </div>
+            ))}
+            <Button type="button" variant="outline" className="justify-self-start" onClick={() => set('brief_fields', [...rows, { label: '', kind: 'text', required: false }])}>
+              Add question
+            </Button>
+          </div>
+        )
+      }
       case 'switch':
         return <Switch id={id} checked={Boolean(v)} onCheckedChange={(c) => set(f.name, c)} />
       case 'datetime':
@@ -300,7 +371,7 @@ export function ContentForm() {
             <Input id={id} type="datetime-local" className="w-60" value={toLocalInput(v)} onChange={(e) => set(f.name, e.target.value ? new Date(e.target.value).toISOString() : null)} aria-invalid={invalid} />
             {Boolean(v) && (
               <Button type="button" variant="ghost" size="sm" onClick={() => set(f.name, null)}>
-                Make draft
+                {f.name === 'published_at' ? 'Make draft' : 'Clear'}
               </Button>
             )}
           </div>

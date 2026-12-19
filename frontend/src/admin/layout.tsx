@@ -1,4 +1,4 @@
-import { BellIcon, HistoryIcon, ImageIcon, SettingsIcon, BoxesIcon, BriefcaseIcon, ChevronDownIcon, ExternalLinkIcon, FactoryIcon, InboxIcon, KeyRoundIcon, LayersIcon, LayoutDashboardIcon, LogOutIcon, NewspaperIcon, PuzzleIcon, ReceiptIcon, ShieldCheckIcon, TagIcon, UserRoundIcon, UsersIcon, type LucideIcon } from 'lucide-react'
+import { BellIcon, HistoryIcon, ImageIcon, SettingsIcon, BoxesIcon, BriefcaseIcon, ChevronDownIcon, ExternalLinkIcon, FactoryIcon, InboxIcon, KeyRoundIcon, LayersIcon, LayoutDashboardIcon, LogOutIcon, NewspaperIcon, PuzzleIcon, ReceiptIcon, ShieldCheckIcon, ShoppingBagIcon, TagIcon, TicketPercentIcon, UserRoundIcon, UsersIcon, type LucideIcon } from 'lucide-react'
 import { DropdownMenu, Popover } from 'radix-ui'
 import { Link, NavLink, Outlet, isRouteErrorResponse, redirect, useLoaderData, useNavigate, useNavigation, useRouteError } from 'react-router'
 import { toast } from 'sonner'
@@ -20,7 +20,7 @@ export async function loader() {
   return { me, notifications, unread }
 }
 
-const icons: Record<string, LucideIcon> = { services: LayersIcon, insights: NewspaperIcon, 'work-concepts': BriefcaseIcon, industries: FactoryIcon, team: UsersIcon, 'pricing-packages': TagIcon, 'pricing-addons': PuzzleIcon, 'pricing-bundles': BoxesIcon, 'pricing-categories': LayersIcon }
+const icons: Record<string, LucideIcon> = { services: LayersIcon, insights: NewspaperIcon, 'work-concepts': BriefcaseIcon, industries: FactoryIcon, team: UsersIcon, 'pricing-packages': TagIcon, 'pricing-addons': PuzzleIcon, 'pricing-bundles': BoxesIcon, 'pricing-categories': LayersIcon, 'shop-products': ShoppingBagIcon, 'shop-discounts': TicketPercentIcon }
 
 const groups = [
   { label: 'Workspace', items: [
@@ -35,9 +35,9 @@ const groups = [
     { key: 'enquiries', label: 'Enquiries', icon: InboxIcon },
     { key: 'orders', label: 'Orders', icon: ReceiptIcon },
   ] },
-  ...['Website content', 'Pricing'].map((label) => ({
+  ...([['Website content', undefined], ['Pricing', 'pricing'], ['Shop', 'shop']] as const).map(([label, group]) => ({
     label,
-    items: contentTypes.filter((type) => (type.group === 'pricing') === (label === 'Pricing'))
+    items: contentTypes.filter((type) => type.group === group)
       .map((type) => ({ key: type.key, label: type.label, icon: icons[type.key] })),
   })),
 ]

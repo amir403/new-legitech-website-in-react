@@ -34,16 +34,29 @@ class OrderPaid extends Notification
                 ->line('Keep this email: anyone with the link can see your order.');
         }
 
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject("New order paid: {$o->item_name} ({$amount})")
             ->replyTo($o->customer_email, $o->customer_name)
             ->line("**Reference:** {$o->reference}")
             ->line("**Items:** {$o->item_name}")
-            ->line("**Amount:** {$amount}")
+            ->line("**Amount:** {$amount}".($o->discount_code ? " (after {$o->discount_code}: −£".number_format((float) $o->discount_amount, 2).')' : ''))
             ->line("**Name:** {$o->customer_name}")
             ->line("**Email:** {$o->customer_email}")
             ->line('**Company:** '.($o->company ?: 'Not provided'))
-            ->line('**Notes:** '.($o->notes ?: 'None'))
-            ->action('Open orders in admin', config('app.site_url').'/admin/orders');
+            ->line('**Notes:** '.($o->notes ?: 'None'));
+        if ($o->delivery_method) {
+            $mail->line('**Files by:** '.($o->delivery_method === 'email' ? 'email attachment' : 'download link'));
+        }
+        // Shop briefs, so the team can start without opening the admin.
+        foreach ($o->items as $item) {
+            foreach ($item->details['answers'] ?? [] as $a) {
+                $mail->line("**{$item->name}, {$a['label']}:** ".($a['answer'] !== '' ? $a['answer'] : '—'));
+            }
+            if ($item->quantity > 1) {
+                $mail->line("**{$item->name}, quantity:** {$item->quantity}");
+            }
+        }
+
+        return $mail->action('Open orders in admin', config('app.site_url').'/admin/orders');
     }
 }

@@ -103,8 +103,8 @@ export function ContentList() {
           <TableHeader>
             <TableRow>
               {sortable && <TableHead className="w-10"><span className="sr-only">Order</span></TableHead>}
-              <TableHead>{type.title === 'title' ? 'Title' : 'Name'}</TableHead>
-              <TableHead className="hidden md:table-cell">{type.meta ? 'Category · price' : 'Slug'}</TableHead>
+              <TableHead>{type.title === 'title' ? 'Title' : type.title === 'code' ? 'Code' : 'Name'}</TableHead>
+              <TableHead className="hidden md:table-cell">{type.metaLabel ?? (type.meta ? 'Category · price' : 'Slug')}</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>

@@ -14,6 +14,7 @@ import { Privacy, Terms } from '@/pages/legal'
 import * as serviceDetail from '@/pages/service-detail'
 import * as pricing from '@/pages/pricing'
 import * as services from '@/pages/services'
+import * as shop from '@/pages/shop'
 import * as work from '@/pages/work'
 
 /** Old static URLs (legacy-static/*.html) → new routes, so existing links and search results keep working. */
@@ -42,6 +43,8 @@ export const router = createBrowserRouter([
       { path: 'services', Component: services.default, loader: services.loader },
       { path: 'services/:slug', Component: serviceDetail.default, loader: serviceDetail.loader },
       { path: 'pricing', Component: pricing.default, loader: pricing.loader },
+      { path: 'shop', Component: shop.default, loader: shop.loader },
+      { path: 'shop/:slug', Component: shop.ProductPage, loader: shop.productLoader },
       { path: 'work', Component: work.default, loader: work.loader },
       { path: 'about', Component: about.default, loader: about.loader },
       { path: 'industries', Component: industries.default, loader: industries.loader },

@@ -6,6 +6,7 @@ use App\Models\Addon;
 use App\Models\Bundle;
 use App\Models\Order;
 use App\Models\Package;
+use App\Models\Product;
 use App\Models\User;
 use App\Notifications\OrderPaid;
 use App\Services\StripeCheckout;
@@ -125,6 +126,54 @@ class CheckoutTest extends TestCase
         $this->assertSame(0, Order::count());
 
         $this->checkout(['items' => [$package('Starter Store'), $storeAddon]])->assertCreated();
+    }
+
+    /** Logo design: brief = Company name (required), Tagline, Colours, Style, upload note. */
+    private function logoLine(array $overrides = []): array
+    {
+        $product = Product::where('slug', 'logo-design')->first();
+
+        return ['type' => 'product', 'id' => $product->id, 'option_id' => $product->options[1]->id, 'quantity' => 2, 'answers' => ['Acme', 'We build', 'navy', ''], ...$overrides];
+    }
+
+    public function test_shop_products_are_charged_option_price_times_quantity_with_the_brief_kept(): void
+    {
+        $this->fakeStripeSession();
+        $card = Product::where('slug', 'business-card-design')->first();
+
+        $this->checkout([
+            'amount' => 1, 'items' => [$this->logoLine(), ['type' => 'product', 'id' => $card->id, 'option_id' => $card->options[0]->id, 'answers' => ['Ada', '', '', 'ada@example.com']]],
+            'delivery_method' => 'email',
+        ])->assertCreated();
+
+        $order = Order::sole();
+        $this->assertEquals(125, $order->amount); // 2 × £50 + £25
+        $this->assertSame('email', $order->delivery_method);
+        [$logo, $cards] = $order->items->all();
+        $this->assertSame(['product', 2, 'Logo design (5 revisions)', 100.0], [$logo->item_type, $logo->quantity, $logo->name, (float) $logo->amount]);
+        $this->assertSame(['5 revisions', '5 – 7 days'], [$logo->details['option'], $logo->details['delivery_time']]);
+        $this->assertSame([['label' => 'Company name', 'answer' => 'Acme'], ['label' => 'Tagline', 'answer' => 'We build']], array_slice($logo->details['answers'], 0, 2));
+        $this->assertCount(4, $logo->details['answers']); // the upload note is not a question
+        $this->assertSame(1, $cards->quantity);
+    }
+
+    public function test_shop_checkout_rules(): void
+    {
+        $this->fakeStripeSession();
+        $logo = $this->logoLine();
+        $email = ['delivery_method' => 'link'];
+
+        $this->checkout(['items' => [$logo]])->assertUnprocessable()->assertJsonValidationErrors('delivery_method');
+        $this->checkout(['items' => [$logo, ['type' => 'package', 'id' => Package::where('name', 'Standard')->value('id')]], ...$email])->assertUnprocessable()->assertJsonValidationErrors('items');
+        $this->checkout(['items' => [$this->logoLine(['answers' => ['  ']])], ...$email])->assertUnprocessable()->assertJsonValidationErrors('items.0.answers.0');
+        $this->checkout(['items' => [$this->logoLine(['quantity' => 11])], ...$email])->assertUnprocessable()->assertJsonValidationErrors('items.0.quantity');
+        $this->checkout(['items' => [$this->logoLine(['option_id' => null])], ...$email])->assertUnprocessable()->assertJsonValidationErrors('items.0.option_id');
+        $other = Product::where('slug', 'letterhead-design')->first()->options[0]->id;
+        $this->checkout(['items' => [$this->logoLine(['option_id' => $other])], ...$email])->assertUnprocessable()->assertJsonValidationErrors('items');
+        $this->checkout(['items' => [['type' => 'package', 'id' => Package::where('name', 'Standard')->value('id'), 'quantity' => 3]]])->assertUnprocessable()->assertJsonValidationErrors('items.0.quantity');
+        Product::where('slug', 'logo-design')->update(['is_active' => false]);
+        $this->checkout(['items' => [$logo], ...$email])->assertUnprocessable()->assertJsonValidationErrors('items');
+        $this->assertSame(0, Order::count());
     }
 
     public function test_checkout_is_off_without_stripe_keys(): void

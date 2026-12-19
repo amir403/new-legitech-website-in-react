@@ -10,16 +10,21 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { gbp } from '@/lib/api'
+import { fileSize, gbp, type OrderFile } from '@/lib/api'
 import { ListFilters, TablePagination, fetchTablePage } from './table-pagination'
-import { adminFetch, apiError, canAccess, getMe, type Admin } from './api'
+import { adminBase, adminFetch, adminUpload, apiError, canAccess, getMe, type Admin } from './api'
 
 type Order = {
   id: number
   reference: string
   source: 'stripe' | 'manual'
   item_name: string
-  items: { id: number; item_type: string; item_id: number; name: string; amount: string }[]
+  items: { id: number; item_type: string; item_id: number; quantity: number; name: string; amount: string; details: { answers?: { label: string; answer: string }[] } | null }[]
+  delivery_method: 'email' | 'link' | null
+  discount_code: string | null
+  discount_amount: string
+  files: (OrderFile & { user_id: number | null })[]
+  delivered_at: string | null
   amount: string
   customer_name: string
   customer_email: string
@@ -209,11 +214,36 @@ export function Orders() {
                           <ul>
                             {o.items.map((i) => (
                               <li key={i.id}>
+                                {i.quantity > 1 && `${i.quantity} × `}
                                 {i.name} <span className="text-muted-foreground tabular-nums">· {gbp(Number(i.amount))}</span>
+                                {i.details?.answers && i.details.answers.length > 0 && (
+                                  <dl className="mt-1 mb-2 grid gap-x-4 border-l pl-3 sm:grid-cols-[max-content_1fr]">
+                                    {i.details.answers.map((a) => (
+                                      <Fragment key={a.label}>
+                                        <dt className="text-muted-foreground">{a.label}</dt>
+                                        <dd className="whitespace-pre-line">{a.answer || '—'}</dd>
+                                      </Fragment>
+                                    ))}
+                                  </dl>
+                                )}
                               </li>
                             ))}
                           </ul>
                         </dd>
+                        {o.discount_code && (
+                          <>
+                            <dt className="text-muted-foreground">Discount</dt>
+                            <dd>
+                              {o.discount_code} · −{gbp(Number(o.discount_amount))}
+                            </dd>
+                          </>
+                        )}
+                        {o.delivery_method && (
+                          <>
+                            <dt className="text-muted-foreground">Files by</dt>
+                            <dd>{o.delivery_method === 'email' ? 'Email attachment' : 'Download link'}</dd>
+                          </>
+                        )}
                         <dt className="text-muted-foreground">Company</dt>
                         <dd>{o.company || 'Not provided'}</dd>
                         <dt className="text-muted-foreground">Source</dt>
@@ -234,7 +264,8 @@ export function Orders() {
                       </ol>
                       {o.status === 'paid' && o.stripe_payment_intent && <p className="mt-3 text-sm text-muted-foreground">Refunds are made in Stripe; the order is marked as refunded here automatically.</p>}
                       {o.notes && <p className="mt-4 max-w-3xl whitespace-pre-line">{o.notes}</p>}
-                      {(o.status === 'paid' || o.source === 'manual') && <Progress order={o} write={write} onSaved={revalidate} />}
+                      {o.status === 'paid' && o.delivery_method && <Files order={o} write={write} onSaved={revalidate} />}
+                      {(o.status === 'paid' || o.source === 'manual') && <Progress key={`${o.stage}-${o.due_date}`} order={o} write={write} onSaved={revalidate} />}
                     </TableCell>
                   </TableRow>
                 )}
@@ -246,6 +277,86 @@ export function Orders() {
       <p className="mt-3 text-sm text-muted-foreground">Stripe payments and refunds are managed in Stripe. Manual orders are saved here as unpaid records.</p>
       <TablePagination page={page} />
     </>
+  )
+}
+
+/** Shop orders: the customer's brief uploads, and the team's finished files with "Deliver". */
+function Files({ order, write, onSaved }: { order: Order; write: boolean; onSaved: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const brief = order.files.filter((f) => f.kind === 'brief')
+  const delivery = order.files.filter((f) => f.kind === 'delivery')
+  const href = (f: OrderFile) => `${adminBase}/orders/${order.id}/files/${f.id}?download=1`
+
+  async function run(task: () => Promise<unknown>, done: string) {
+    setBusy(true)
+    try {
+      await task()
+      toast.success(done)
+      onSaved()
+    } catch (err) {
+      toast.error(apiError(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function upload(list: FileList | null) {
+    if (!list?.length) return
+    await run(async () => {
+      for (const file of Array.from(list)) {
+        const body = new FormData()
+        body.append('file', file)
+        await adminUpload(`/orders/${order.id}/files`, body)
+      }
+    }, 'Uploaded. The customer sees the files once you press Deliver.')
+  }
+
+  const fileList = (files: Order['files'], removable: boolean) => (
+    <ul className="mt-2 grid gap-1 text-sm">
+      {files.map((f) => (
+        <li key={f.id} className="flex flex-wrap items-center gap-2">
+          <a className="underline underline-offset-2" href={href(f)}>
+            {f.original_name}
+          </a>
+          <span className="text-muted-foreground">{fileSize(f.size)}</span>
+          {removable && write && (
+            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => window.confirm(`Delete ${f.original_name}?`) && void run(() => adminFetch('DELETE', `/orders/${order.id}/files/${f.id}`), 'File deleted.')}>
+              Delete <span className="sr-only">{f.original_name}</span>
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <section className="mt-6 max-w-3xl rounded-lg border bg-background p-4" aria-label="Files">
+      <h3 className="font-semibold">From the customer</h3>
+      {brief.length ? fileList(brief, false) : <p className="mt-1 text-sm text-muted-foreground">No uploads yet. They can add a sketch or old logo on their order page.</p>}
+      <h3 className="mt-5 font-semibold">Finished files</h3>
+      <p className="mt-1 text-sm text-muted-foreground">
+        The customer chose {order.delivery_method === 'email' ? 'email: files up to 20 MB in total are attached' : 'a download link'}.{' '}
+        {order.delivered_at ? `Delivered ${new Date(order.delivered_at).toLocaleString()}.` : 'Hidden from the customer until you deliver.'}
+      </p>
+      {delivery.length > 0 && fileList(delivery, true)}
+      {write && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Label className="relative inline-flex h-8 cursor-pointer items-center rounded-md border px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring">
+            {busy ? 'Working…' : 'Upload files'}
+            <input type="file" multiple className="absolute inset-0 cursor-pointer opacity-0" disabled={busy} onChange={(e) => (void upload(e.target.files), (e.target.value = ''))} />
+          </Label>
+          <Button
+            type="button"
+            size="sm"
+            disabled={busy || !delivery.length}
+            onClick={() => window.confirm(order.delivered_at ? 'Send the files to the customer again?' : 'Deliver these files? The customer is emailed and the order moves to Delivered.') && void run(() => adminFetch('POST', `/orders/${order.id}/deliver`), 'Delivered and emailed to the customer.')}
+          >
+            {order.delivered_at ? 'Send again' : 'Deliver to customer'}
+          </Button>
+        </div>
+      )}
+      <p className="mt-2 text-xs text-muted-foreground">Up to 25 MB per file: images, SVG, PDF, ZIP, AI, EPS, PSD, Word, HTML or text.</p>
+    </section>
   )
 }
 

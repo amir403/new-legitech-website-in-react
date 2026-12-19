@@ -95,6 +95,24 @@ export type PricingCategory = { id: number; name: string; slug: string; packages
 
 export type Pricing = { categories: PricingCategory[]; general_addons: PricedItem[]; bundles: Bundle[] }
 
+/** Api\ShopController. A product's price is the option the buyer picks. */
+export type ProductOption = { id: number; name: string; revisions: string; delivery_time: string; price: number }
+export type BriefField = { label: string; kind: 'text' | 'textarea' | 'colours' | 'upload_note'; required: boolean }
+export type Product = {
+  id: number
+  slug: string
+  name: string
+  category: string
+  summary: string
+  description: string
+  includes: string[]
+  image: string | null
+  brief_fields: BriefField[]
+  is_featured: boolean
+  price_display: string
+  options: ProductOption[]
+}
+
 export type Enquiry = {
   name: string
   email: string
@@ -124,9 +142,13 @@ export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 /** Api\CheckoutController. The server charges each item's min_price; the browser never sends an amount. */
-export type ItemType = 'package' | 'bundle' | 'addon'
+export type ItemType = 'package' | 'bundle' | 'addon' | 'product'
 
-export type CheckoutRequest = { items: { type: ItemType; id: number }[]; name: string; email: string; company: string; notes: string; accept_terms: boolean; website: string }
+export type CheckoutRequest = {
+  items: { type: ItemType; id: number; option_id?: number; quantity?: number; answers?: string[] }[]
+  delivery_method?: 'email' | 'link'
+  discount_code?: string
+  name: string; email: string; company: string; notes: string; accept_terms: boolean; website: string }
 
 export type OrderStatus = { reference: string; item_name: string; amount: number; status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded'; tracking_url: string | null }
 
@@ -142,14 +164,51 @@ export type CustomerOrder = {
   amount: number
   created_at: string
   paid_at: string | null
+  discount_code: string | null
+  discount_amount: number
+  /** Shop orders: how the finished files are sent. */
+  delivery_method: 'email' | 'link' | null
+  delivered_at: string | null
+  /** The customer's brief uploads, and the team's files once delivered. */
+  files: OrderFile[]
+  can_upload: boolean
   items: {
     name: string
-    type: 'package' | 'bundle' | 'addon'
+    type: ItemType
+    quantity: number
     amount: number
-    details: { description?: string | null; delivery_time?: string | null; revisions?: string | null; support_period?: string | null; features?: { label: string; value: string }[]; includes?: string[] } | null
+    details: {
+      description?: string | null
+      delivery_time?: string | null
+      revisions?: string | null
+      support_period?: string | null
+      features?: { label: string; value: string }[]
+      includes?: string[]
+      /** Shop products: the brief answers given at checkout. */
+      answers?: { label: string; answer: string }[]
+    } | null
   }[]
   updates: { stage: string | null; body: string | null; created_at: string }[]
 }
+
+export type OrderFile = { id: number; kind: 'brief' | 'delivery'; original_name: string; size: number; is_image: boolean; created_at: string }
+
+/** A file on the customer's order; the order key in the link is the proof, as for the page itself. */
+export const orderFileUrl = (reference: string, key: string, id: number, download = false) =>
+  `${base}/orders/${encodeURIComponent(reference)}/files/${id}?${new URLSearchParams({ key, ...(download && { download: '1' }) })}`
+
+export async function uploadOrderFile(reference: string, key: string, file: File): Promise<void> {
+  const body = new FormData()
+  body.append('file', file)
+  const res = await fetch(`${base}/orders/${encodeURIComponent(reference)}/files?${new URLSearchParams({ key })}`, { method: 'POST', headers: { Accept: 'application/json' }, body })
+  const json = await res.json().catch(() => ({}))
+  if (res.status === 413) throw new Error('This file is too large. Files can be up to 10 MB.')
+  if (res.status === 429) throw new Error('Too many uploads. Please try again in a minute.')
+  if (!res.ok) throw new Error(json.errors?.file?.[0] ?? json.message ?? 'The upload failed. Please try again.')
+}
+
+/** "2.4 MB", "820 KB". */
+export const fileSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 
 /** £1,200 or £3.50: pence only when there are some. */
 export const gbp = (n: number) => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })
@@ -167,6 +226,20 @@ export async function startCheckout(request: CheckoutRequest): Promise<string> {
   // 503 = checkout switched off, 502 = Stripe unreachable; both carry a message written for visitors.
   if (!res.ok) throw new Error(json.message || 'We could not start the payment. Please try again.')
   return json.url
+}
+
+/** "Apply" at checkout: what a discount code takes off this cart. The server checks the code again when paying. */
+export async function applyDiscount(code: string, items: CheckoutRequest['items']): Promise<{ code: string; discount: number; total: number }> {
+  const res = await fetch(base + '/checkout/discount', {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ discount_code: code, items }),
+  })
+  const json = await res.json().catch(() => ({}))
+  if (res.status === 422) throw new ValidationError(json.errors ?? {})
+  if (res.status === 429) throw new Error('Too many attempts. Please try again in a minute.')
+  if (!res.ok) throw new Error('We could not check this code. Please try again.')
+  return json.data
 }
 
 export async function postEnquiry(enquiry: Enquiry): Promise<void> {

@@ -16,6 +16,7 @@ class Media extends Model
     public const USES = [
         ['team_members', 'photo_url', 'name', 'Team'],
         ['insights', 'cover_image', 'title', 'Insights'],
+        ['products', 'image', 'name', 'Shop'],
     ];
 
     protected $appends = ['url', 'thumb_url'];

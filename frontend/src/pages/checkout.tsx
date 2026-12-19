@@ -6,10 +6,36 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { gbp, get, startCheckout, ValidationError, type ItemType, type OrderStatus, type Pricing } from '@/lib/api'
+import { applyDiscount, gbp, get, startCheckout, ValidationError, type BriefField, type ItemType, type OrderStatus, type Pricing, type Product } from '@/lib/api'
 import { cart, useCart, type CartItem } from '@/lib/cart'
 
-type Item = { type: ItemType; id: number; name: string; description: string | null; amount: number; range: string; includes: string[] }
+type Item = {
+  type: ItemType
+  id: number
+  name: string
+  description: string | null
+  amount: number
+  range: string
+  includes: string[]
+  /** Shop products only. */
+  product?: { slug: string; option_id: number; quantity: number; unit: number; brief: BriefField[] }
+}
+
+/** A cart line with today's name and price; undefined when the item (or the product's option) is no longer on sale. */
+function lineFor(pricing: Pricing, products: Product[], ref: CartItem): Item | undefined {
+  if (ref.type !== 'product') return findItem(pricing, ref.type, ref.id)
+  const p = products.find((x) => x.id === ref.id)
+  const o = p?.options.find((x) => x.id === ref.option_id)
+  if (!p || !o) return undefined
+  const quantity = Math.min(10, Math.max(1, ref.quantity ?? 1))
+  return {
+    type: 'product', id: p.id, name: p.name, description: p.summary, amount: o.price * quantity, range: gbp(o.price),
+    includes: [o.name, `${o.delivery_time} delivery`],
+    product: { slug: p.slug, option_id: o.id, quantity, unit: o.price, brief: p.brief_fields },
+  }
+}
+
+const COLOURS_HINT = 'e.g. navy and gold, or #0A2540'
 
 /** Finds the item in the public pricing data, so the page shows exactly what the API will charge (its min_price). */
 export function findItem(pricing: Pricing, type: string, id: number): Item | undefined {
@@ -34,7 +60,12 @@ export function findItem(pricing: Pricing, type: string, id: number): Item | und
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  return get<Pricing>('/pricing', request.signal)
+  const [pricing, products] = await Promise.all([
+    get<Pricing>('/pricing', request.signal),
+    // The cart still works for packages if the shop can't be loaded.
+    get<Product[]>('/shop', request.signal).catch(() => [] as Product[]),
+  ])
+  return { pricing, products }
 }
 
 /** Old "Buy now" links (/checkout/package/2): put the item in the cart and show the cart. */
@@ -70,13 +101,17 @@ const FieldMessage = ({ id, error }: { id: string; error?: string }) =>
   ) : null
 
 export default function Checkout() {
-  const pricing = useLoaderData<typeof loader>()
+  const { pricing, products } = useLoaderData<typeof loader>()
   const refs = useCart()
   // Items that were switched off since they were added simply drop out; the API rejects them anyway.
-  const items = refs.map((r) => findItem(pricing, r.type, r.id)).filter((i) => i !== undefined)
+  const items = refs.map((r) => lineFor(pricing, products, r)).filter((i) => i !== undefined)
   const total = items.reduce((sum, i) => sum + i.amount, 0)
-  // Set by the pricing page when choosing a package or bundle took another one out of the cart.
-  const replaced = ((useLocation().state as { replaced?: CartItem[] } | null)?.replaced ?? []).map((r) => findItem(pricing, r.type, r.id)?.name).filter(Boolean)
+  const shop = items.some((i) => i.product)
+  // Set by the pricing and shop pages when adding something took other items out of the cart.
+  const replacedRefs = (useLocation().state as { replaced?: CartItem[] } | null)?.replaced ?? []
+  const replaced = replacedRefs.map((r) => lineFor(pricing, products, r)?.name).filter(Boolean)
+  const mixed = replacedRefs.some((r) => (r.type === 'product') !== shop)
+  const [delivery, setDelivery] = useState<'email' | 'link' | ''>('')
   // The removed line's button disappears, so keep keyboard focus in the cart instead of dropping it to the page.
   const cartHeading = useRef<HTMLHeadingElement>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -84,6 +119,38 @@ export default function Checkout() {
   const [sending, setSending] = useState(false)
   const [accepted, setAccepted] = useState(false)
   const invalid = (k: string) => (errors[k] ? { 'aria-invalid': true, 'aria-describedby': `${k}-error` } : {})
+  const [codeInput, setCodeInput] = useState('')
+  const [applied, setApplied] = useState<{ code: string; discount: number } | null>(null)
+  const [codeMessage, setCodeMessage] = useState('')
+  const payable = Math.round((total - (applied?.discount ?? 0)) * 100) / 100
+
+  /** The cart for the API; answers only when paying (the brief isn't needed to price a discount). */
+  const cartLines = (answer?: (id: number, j: number) => string) =>
+    items.map(({ type, id, product }) =>
+      product
+        ? { type, id, option_id: product.option_id, quantity: product.quantity, ...(answer && { answers: product.brief.map((f, j) => (f.kind === 'upload_note' ? '' : answer(id, j))) }) }
+        : { type, id },
+    )
+
+  async function checkCode(code: string) {
+    setCodeMessage('')
+    try {
+      const result = await applyDiscount(code, cartLines())
+      setApplied(result)
+      setCodeMessage(`${result.code} applied: ${gbp(result.discount)} off.`)
+    } catch (err) {
+      setApplied(null)
+      setCodeMessage(err instanceof ValidationError ? (err.errors.discount_code ?? err.errors.items ?? ['This code is not valid.'])[0] : (err as Error).message)
+    }
+  }
+
+  // The discount depends on the cart, so re-check it whenever the cart changes.
+  const cartKey = JSON.stringify(refs)
+  const appliedCode = applied?.code
+  useEffect(() => {
+    if (appliedCode) void checkCode(appliedCode)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the cart should trigger this
+  }, [cartKey])
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -93,13 +160,18 @@ export default function Checkout() {
     setErrors({})
     setStatus('')
     try {
-      const url = await startCheckout({ items: items.map(({ type, id }) => ({ type, id })), name: v('name'), email: v('email'), company: v('company'), notes: v('notes'), accept_terms: accepted, website: v('website') })
+      const lines = cartLines((id, j) => v(`answer-${id}-${j}`))
+      const url = await startCheckout({ items: lines, ...(shop && delivery && { delivery_method: delivery }), ...(applied && { discount_code: applied.code }), name: v('name'), email: v('email'), company: v('company'), notes: v('notes'), accept_terms: accepted, website: v('website') })
       setStatus('Taking you to secure payment…')
       window.location.assign(url)
     } catch (err) {
       if (err instanceof ValidationError) {
         setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, m]) => [k, m[0]])))
         setStatus(err.errors.items ? err.errors.items[0] : 'Please check the highlighted fields.')
+        if (err.errors.discount_code) {
+          setApplied(null)
+          setCodeMessage(err.errors.discount_code[0])
+        }
       } else {
         setStatus(err instanceof Error ? err.message : 'We could not start the payment. Please try again.')
       }
@@ -126,10 +198,13 @@ export default function Checkout() {
             <br />
             <span>is empty.</span>
           </h1>
-          <p className="intro">Pick a package, bundle or add-on on the pricing page and it will wait for you here.</p>
+          <p className="intro">Pick a package on the pricing page, or a design from the shop, and it will wait for you here.</p>
           <div className="hero-actions">
             <Link className="pill" to="/pricing">
               See all pricing <span aria-hidden="true">↗</span>
+            </Link>
+            <Link className="outline-button" to="/shop">
+              Visit the shop
             </Link>
           </div>
         </section>
@@ -178,34 +253,88 @@ export default function Checkout() {
             </h2>
             {replaced.length > 0 && (
               <p className="cart-replaced" role="status">
-                Removed {replaced.join(', ')}: an order covers one project. For another project, please place a separate order.
+                Removed {replaced.join(', ')}: {mixed ? 'shop items and packages need separate orders.' : 'an order covers one project. For another project, please place a separate order.'}
               </p>
             )}
             <ul className="cart-list">
               {items.map((item) => (
                 <li key={`${item.type}-${item.id}`}>
                   <div className="cart-line">
-                    <p className="checkout-item">{item.name}</p>
+                    <p className="checkout-item">{item.product ? <Link to={`/shop/${item.product.slug}`}>{item.name}</Link> : item.name}</p>
                     <span className="cart-price">{gbp(item.amount)}</span>
                   </div>
                   {item.includes.length > 0 && <p className="small-copy">{item.includes.join(' · ')}</p>}
+                  {item.product && (
+                    <label className="cart-quantity">
+                      Quantity
+                      <input
+                        type="number"
+                        aria-label={`Quantity of ${item.name}`}
+                        min={1}
+                        max={10}
+                        value={item.product.quantity}
+                        onChange={(e) => cart.update({ type: 'product', id: item.id, option_id: item.product!.option_id, quantity: Math.min(10, Math.max(1, e.target.valueAsNumber || 1)) })}
+                      />
+                      {item.product.quantity > 1 && <span className="small-copy">× {gbp(item.product.unit)}</span>}
+                    </label>
+                  )}
                   <button type="button" className="cart-remove" onClick={() => (cart.remove(item), cartHeading.current?.focus())} aria-label={`Remove ${item.name} from cart`}>
                     Remove
                   </button>
                 </li>
               ))}
             </ul>
+            {applied && (
+              <dl className="checkout-discount">
+                <div>
+                  <dt>Subtotal</dt>
+                  <dd>{gbp(total)}</dd>
+                </div>
+                <div>
+                  <dt>Discount ({applied.code})</dt>
+                  <dd>−{gbp(applied.discount)}</dd>
+                </div>
+              </dl>
+            )}
             <dl className="checkout-total">
               <dt>You pay today</dt>
-              <dd className="price-range">{gbp(total)}</dd>
+              <dd className="price-range">{gbp(payable)}</dd>
             </dl>
-            <p className="small-copy">
-              One package or bundle per order. Each item is charged at the starting price of its range. If your project needs more than this covers, we agree the extra scope and cost with you before
-              anything else is charged.
-            </p>
+            <form
+              className="discount-form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (codeInput.trim()) void checkCode(codeInput.trim())
+              }}
+            >
+              <Label htmlFor="discount_code">Discount code</Label>
+              <div>
+                <Input id="discount_code" value={codeInput} onChange={(e) => setCodeInput(e.target.value)} maxLength={40} autoComplete="off" aria-describedby="discount-status" />
+                {applied ? (
+                  <Button type="button" variant="outline" onClick={() => (setApplied(null), setCodeInput(''), setCodeMessage('Code removed.'))}>
+                    Remove
+                  </Button>
+                ) : (
+                  <Button type="submit" variant="outline">
+                    Apply
+                  </Button>
+                )}
+              </div>
+              <p id="discount-status" className="small-copy" role="status">
+                {codeMessage}
+              </p>
+            </form>
+            {shop ? (
+              <p className="small-copy">Each design is made from the brief you fill in here. After payment you can also send us a sketch or your old logo on your order page.</p>
+            ) : (
+              <p className="small-copy">
+                One package or bundle per order. Each item is charged at the starting price of its range. If your project needs more than this covers, we agree the extra scope and cost with you before
+                anything else is charged.
+              </p>
+            )}
           </div>
-          <Link className="under-link checkout-more" to="/pricing">
-            + Add extras from pricing
+          <Link className="under-link checkout-more" to={shop ? '/shop' : '/pricing'}>
+            {shop ? '+ Add more from the shop' : '+ Add extras from pricing'}
           </Link>
         </aside>
         <form onSubmit={onSubmit}>
@@ -226,6 +355,47 @@ export default function Checkout() {
           <Label htmlFor="company">Company</Label>
           <Input id="company" name="company" autoComplete="organization" maxLength={160} {...invalid('company')} />
           <FieldMessage id="company" error={errors.company} />
+          {items.map((item, i) =>
+            item.product && item.product.brief.length > 0 ? (
+              <fieldset key={item.id} className="checkout-brief">
+                <legend>Your brief: {item.name}</legend>
+                {item.product.brief.map((f, j) => {
+                  const id = `answer-${item.id}-${j}`
+                  const key = `items.${i}.answers.${j}`
+                  if (f.kind === 'upload_note') return <p key={id} className="small-copy">{f.label}</p>
+                  const props = { id, name: id, required: f.required, maxLength: 2000, ...(errors[key] ? { 'aria-invalid': true, 'aria-describedby': `${key}-error` } : {}) }
+                  return (
+                    <div key={id}>
+                      <Label htmlFor={id}>
+                        {f.label}
+                        {f.required && ' *'}
+                      </Label>
+                      {f.kind === 'textarea' ? <Textarea {...props} rows={3} /> : <Input {...props} placeholder={f.kind === 'colours' ? COLOURS_HINT : undefined} />}
+                      <FieldMessage id={key} error={errors[key]} />
+                    </div>
+                  )
+                })}
+              </fieldset>
+            ) : null,
+          )}
+          {shop && (
+            <fieldset className="checkout-brief checkout-delivery">
+              <legend>How should we send your finished files? *</legend>
+              {(
+                [
+                  ['email', 'Email me the files', 'Attached to an email, plus a link to your order page.'],
+                  ['link', 'Give me a download link', 'An email with a link to your order page, where you can view and download them.'],
+                ] as const
+              ).map(([value, title, hint]) => (
+                <label key={value} className="option-card">
+                  <input type="radio" name="delivery_method" value={value} required checked={delivery === value} onChange={() => setDelivery(value)} {...invalid('delivery_method')} />
+                  <span className="option-name">{title}</span>
+                  <span className="option-meta">{hint}</span>
+                </label>
+              ))}
+              <FieldMessage id="delivery_method" error={errors.delivery_method} />
+            </fieldset>
+          )}
           <Label htmlFor="notes">Anything we should know?</Label>
           <Textarea id="notes" name="notes" rows={4} maxLength={2000} placeholder="Optional: your website, deadline or a link to your brief." {...invalid('notes')} />
           <FieldMessage id="notes" error={errors.notes} />
@@ -241,10 +411,10 @@ export default function Checkout() {
           <FieldMessage id="accept_terms" error={errors.accept_terms} />
           <div className="form-actions checkout-actions">
             <Button className="pill" type="submit" disabled={sending}>
-              {sending ? 'Starting payment…' : `Pay ${gbp(total)} securely`} <span aria-hidden="true">↗</span>
+              {sending ? 'Starting payment…' : `Pay ${gbp(payable)} securely`} <span aria-hidden="true">↗</span>
             </Button>
-            <Link className="under-link" to="/pricing">
-              Back to pricing
+            <Link className="under-link" to={shop ? '/shop' : '/pricing'}>
+              {shop ? 'Back to the shop' : 'Back to pricing'}
             </Link>
           </div>
           <p className="checkout-secure">
