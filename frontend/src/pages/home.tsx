@@ -1,8 +1,9 @@
 import { Bot, Cloud, Code, Database, Eye, Gem, Monitor, PenTool, RefreshCw, Rocket, Search, Server, Smartphone, Target } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLoaderData } from 'react-router'
-import { ArticleCards, ProcessGrid, ProjectCards, ServiceArt, ServiceCards } from '@/components/blocks'
+import { ArticleCards, ProcessRun, ProjectCards, RevealWords, ServiceArt, ServiceCards } from '@/components/blocks'
 import { Marquee } from '@/components/live'
+import { PricingStack } from '@/components/pricing-stack'
 import { ProjectForm, type EnquiryOptions } from '@/components/project-form'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
@@ -20,12 +21,9 @@ export async function loader({ request }: { request: Request }) {
     get<EnquiryOptions>('/enquiry-options', request.signal).catch(() => null),
     get<Product[]>('/shop', request.signal).catch(() => [] as Product[]),
   ])
-  const startingPrices = (pricing?.categories ?? [])
-    .filter((c) => c.packages.length)
-    .map((c) => ({ slug: c.slug, name: c.name, from: Math.min(...c.packages.map((p) => p.min_price)) }))
   // Featured products first, three at most, for the "From the shop" strip.
   const shop = [...products].sort((a, b) => Number(b.is_featured) - Number(a.is_featured)).slice(0, 3)
-  return { services, concepts, industries, insights: insights.slice(0, 3), startingPrices, enquiryOptions, shop }
+  return { services, concepts, industries, insights: insights.slice(0, 3), pricing, enquiryOptions, shop }
 }
 
 /** The hero's second line rotates through the studio's four steps; screen readers always get "Made simple." */
@@ -120,12 +118,12 @@ const principles = [
 ] as const
 
 const stack = [
-  ['Web & frontend', 'React, TypeScript and modern CSS for fast, accessible interfaces on every screen size.', Monitor],
-  ['Mobile platforms', 'Native and cross-platform apps for iPhone and Android, ready for the app stores.', Smartphone],
-  ['Backend & APIs', 'Laravel and Node.js services with secure, well-documented APIs your other tools can use.', Server],
-  ['Cloud infrastructure', 'Managed hosting, automated deployments, backups and monitoring that keep things running.', Cloud],
-  ['Data & integrations', 'MySQL and PostgreSQL databases, plus connections to payments, CRMs and accounting tools.', Database],
-  ['AI & automation', 'Language models, document processing and workflow automation, with people kept in the loop.', Bot],
+  ['Web & frontend', 'React, TypeScript and modern CSS for fast, accessible interfaces on every screen size.', Monitor, ['React', 'TypeScript', 'Modern CSS', 'Accessibility']],
+  ['Mobile platforms', 'Native and cross-platform apps for iPhone and Android, ready for the app stores.', Smartphone, ['iPhone', 'Android', 'Cross-platform', 'App stores']],
+  ['Backend & APIs', 'Laravel and Node.js services with secure, well-documented APIs your other tools can use.', Server, ['Laravel', 'Node.js', 'APIs', 'Security']],
+  ['Cloud infrastructure', 'Managed hosting, automated deployments, backups and monitoring that keep things running.', Cloud, ['Hosting', 'Deployments', 'Backups', 'Monitoring']],
+  ['Data & integrations', 'MySQL and PostgreSQL databases, plus connections to payments, CRMs and accounting tools.', Database, ['MySQL', 'PostgreSQL', 'Payments', 'CRMs']],
+  ['AI & automation', 'Language models, document processing and workflow automation, with people kept in the loop.', Bot, ['Language models', 'Documents', 'Workflows', 'People in the loop']],
 ] as const
 
 const faqs = [
@@ -138,8 +136,9 @@ const faqs = [
 ]
 
 export default function Home() {
-  const { services, concepts, industries, insights, startingPrices, enquiryOptions, shop } = useLoaderData<typeof loader>()
-  const { contact_email: email, whatsapp } = useSiteSettings()
+  const { services, concepts, industries, insights, pricing, enquiryOptions, shop } = useLoaderData<typeof loader>()
+  const { contact_email: email, whatsapp, availability } = useSiteSettings()
+  const prices = pricing?.categories.flatMap((c) => c.packages.map((p) => p.min_price)) ?? []
   const hero = useHeroStep()
   return (
     <>
@@ -183,6 +182,12 @@ export default function Home() {
                 Explore our services
               </Link>
             </div>
+            {availability && (
+              <p className="availability-badge">
+                <i aria-hidden="true" />
+                <b>Availability</b> {availability}
+              </p>
+            )}
           </div>
           <div className="hero-art" data-step={hero.step}>
             <img src="/hero-sculpture.png" alt="" width={1024} height={1024} fetchPriority="high" />
@@ -230,6 +235,36 @@ export default function Home() {
 
       <Marquee items={disciplines} />
 
+      <section className="section home-statement" aria-label="What we believe">
+        <p className="home-statement-text">
+          <RevealWords lines={['Good ideas deserve exceptional software. We plan it with you, design it with care and build it to last.']} />
+        </p>
+        <ul className="home-stats">
+          <li>
+            <b data-count>{String(services.length).padStart(2, '0')}</b>
+            <span>Services</span>
+            <small>Websites, apps, software and AI, from one team.</small>
+          </li>
+          <li>
+            <b data-count>{String(industries.length).padStart(2, '0')}</b>
+            <span>Industries</span>
+            <small>Sectors we design and build for.</small>
+          </li>
+          {prices.length > 0 && (
+            <li>
+              <b data-count>{gbp(Math.min(...prices))}</b>
+              <span>Fixed-price start</span>
+              <small>Every package is priced before work begins.</small>
+            </li>
+          )}
+          <li>
+            <b data-count>05</b>
+            <span>Steps</span>
+            <small>One connected process, from first call to launch.</small>
+          </li>
+        </ul>
+      </section>
+
       <section className="section expertise" id="expertise">
         <div className="section-heading">
           <p className="eyebrow">01 / WHAT WE DO</p>
@@ -243,27 +278,6 @@ export default function Home() {
           </div>
         </div>
         <ServiceCards services={services} />
-        {startingPrices.length > 0 && (
-          <div className="pricing-teaser">
-            <div>
-              <h3>Clear pricing, before we start.</h3>
-              <p>Fixed-scope packages with indicative price ranges in GBP.</p>
-              <Link className="under-link" to="/pricing">
-                See all pricing <span aria-hidden="true">↗</span>
-              </Link>
-            </div>
-            <ul>
-              {startingPrices.map((c) => (
-                <li key={c.slug}>
-                  <Link to="/pricing">
-                    <span>{c.name} packages</span>
-                    <b data-count>from £{c.from.toLocaleString('en-GB')}</b>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
         {shop.length > 0 && (
           <div className="pricing-teaser">
             <div>
@@ -286,6 +300,8 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      {pricing && <PricingStack pricing={pricing} />}
 
       <section className="section">
         <div className="section-heading">
@@ -337,20 +353,19 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section process-section">
-        <div className="section-heading">
-          <p className="eyebrow">04 / HOW WE WORK</p>
-          <div>
-            <h2>
-              From first thought.
-              <br />
-              To next chapter.
-            </h2>
-            <p>A connected process, with you involved at every important decision.</p>
+      <ProcessRun
+        heading={
+          <div className="section-heading">
+            <p className="eyebrow">04 / HOW WE WORK</p>
+            <div>
+              <h2>
+                <RevealWords lines={['From first thought.', 'To next chapter.']} />
+              </h2>
+              <p>A connected process, with you involved at every important decision.</p>
+            </div>
           </div>
-        </div>
-        <ProcessGrid />
-      </section>
+        }
+      />
 
       <section className="section">
         <IndustryList industries={industries.slice(0, 8)} />
@@ -368,19 +383,27 @@ export default function Home() {
             <p>Your requirements guide the stack. We consider the experience, integrations and long-term maintenance before choosing the technology.</p>
           </div>
         </div>
-        <div className="stack-grid">
-          {stack.map(([title, body, Icon]) => (
-            <article key={title}>
-              <span className="tile-icon" aria-hidden="true">
-                <Icon size={22} strokeWidth={1.75} />
-              </span>
-              <div>
-                <h3>{title}</h3>
+        <ol className="tech-rows">
+          {stack.map(([title, body, Icon, tools], i) => (
+            <li key={title}>
+              <span className="tech-rows-num">{String(i + 1).padStart(2, '0')}</span>
+              <h3>
+                <span className="tile-icon" aria-hidden="true">
+                  <Icon size={20} strokeWidth={1.75} />
+                </span>
+                {title}
+              </h3>
+              <div className="tech-rows-body">
                 <p>{body}</p>
+                <ul aria-label={`${title} covers`}>
+                  {tools.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
               </div>
-            </article>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
       <section className="section insights-section">

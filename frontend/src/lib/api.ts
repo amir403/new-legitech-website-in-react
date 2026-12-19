@@ -46,7 +46,7 @@ export type WorkConcept = {
 }
 
 /** Api\ContentController@settings: the public fields of Admin → Site settings. Empty ones are null. */
-export type SiteSettings = Partial<Record<'company_name' | 'footer_tagline' | 'contact_email' | 'phone' | 'whatsapp' | 'address' | 'linkedin_url' | 'instagram_url' | 'x_url' | 'facebook_url', string | null>>
+export type SiteSettings = Partial<Record<'company_name' | 'footer_tagline' | 'availability' | 'contact_email' | 'phone' | 'whatsapp' | 'address' | 'linkedin_url' | 'instagram_url' | 'x_url' | 'facebook_url', string | null>>
 
 /** wa.me wants digits only, including the country code. */
 export const whatsappLink = (number: string) => 'https://wa.me/' + number.replace(/\D/g, '')

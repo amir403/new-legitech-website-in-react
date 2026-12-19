@@ -16,6 +16,7 @@ const help: Record<string, string> = {
   enquiry_email: 'Contact form enquiries and paid orders are emailed here. Empty uses the address set on the server.',
   whatsapp: 'For example +44 7700 900123. Adds a WhatsApp button to every page of the website.',
   footer_tagline: 'Shown under the logo in the footer.',
+  availability: 'Shown as a badge on the home page, for example “Taking on two new projects this month”. Leave empty to hide it, and keep it true.',
 }
 const types: Record<string, string> = { enquiry_email: 'email', contact_email: 'email', phone: 'tel', whatsapp: 'tel' }
 

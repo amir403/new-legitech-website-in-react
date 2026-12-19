@@ -1,5 +1,5 @@
 import { Code, PenTool, RefreshCw, Rocket, Search, type LucideIcon } from 'lucide-react'
-import { Fragment, useLayoutEffect, useRef } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Industry, Insight, Service, Tile, WorkConcept } from '@/lib/api'
 import { tileIcons } from '@/lib/tile-icons'
@@ -290,6 +290,125 @@ export function ProcessGrid() {
         </article>
       ))}
     </div>
+  )
+}
+
+/** The illustration beside each step on the home page. */
+const stepArt: [string, 'services' | 'insights'][] = [
+  ['planning-your-mvp', 'insights'],
+  ['product-design', 'services'],
+  ['web-development', 'services'],
+  ['before-you-press-launch', 'insights'],
+  ['software-needs-looking-after', 'insights'],
+]
+
+/**
+ * Home: the steps as wide cards that slide sideways while the section is pinned, and the section turns lime
+ * while it is in view. Below 900px, and with reduced motion, the cards are a row you swipe instead.
+ */
+export function ProcessRun({ heading }: { heading: ReactNode }) {
+  const section = useRef<HTMLElement>(null)
+  const run = useRef<HTMLDivElement>(null)
+  const track = useRef<HTMLOListElement>(null)
+  const [active, setActive] = useState(0)
+  const [lit, setLit] = useState(false)
+
+  useEffect(() => {
+    const still = window.matchMedia('(max-width: 900px), (prefers-reduced-motion: reduce)')
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const box = run.current!.getBoundingClientRect()
+      const sec = section.current!.getBoundingClientRect()
+      const vh = window.innerHeight
+      setLit(sec.top < vh * 0.55 && sec.bottom > vh * 0.45)
+      if (still.matches) return void (track.current!.style.transform = '')
+      const p = Math.min(1, Math.max(0, -box.top / (box.height - vh)))
+      const distance = track.current!.scrollWidth - run.current!.clientWidth
+      track.current!.style.transform = `translateX(${-p * distance}px)`
+      setActive(Math.min(steps.length - 1, Math.round(p * (steps.length - 1))))
+    }
+    const onScroll = () => void (frame ||= requestAnimationFrame(update))
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
+
+  return (
+    <section ref={section} className={lit ? 'section process-section process-run-section is-lit' : 'section process-section process-run-section'}>
+      <div ref={run} className="process-run" style={{ '--n': steps.length } as CSSProperties}>
+        <div className="process-run-pin">
+          {heading}
+          <div className="process-run-view">
+            <ol ref={track} className="process-run-track">
+              {steps.map(([title, body, Icon], i) => (
+                <li key={title} className="process-run-card">
+                  <div className="process-run-text">
+                    <div className="tile-top">
+                      <span className="tile-icon" aria-hidden="true">
+                        <Icon size={22} strokeWidth={1.75} />
+                      </span>
+                      <span className="process-run-label">STEP {pad(i + 1)} / {pad(steps.length)}</span>
+                    </div>
+                    <b className="process-run-num" aria-hidden="true">{pad(i + 1)}</b>
+                    <h3>{title}</h3>
+                    <p>{body}</p>
+                  </div>
+                  <ServiceArt slug={stepArt[i][0]} set={stepArt[i][1]} className="service-art process-run-art" />
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="process-run-progress" aria-hidden="true">
+            <span>{pad(active + 1)} / {pad(steps.length)}</span>
+            <i style={{ '--p': (active + 1) / steps.length } as CSSProperties} />
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** Heading lines whose words light up one by one as they scroll up the screen. */
+export function RevealWords({ lines }: { lines: string[] }) {
+  const el = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const top = el.current!.getBoundingClientRect().top
+      const vh = window.innerHeight
+      el.current!.style.setProperty('--reveal', String(Math.min(1, Math.max(0, (vh * 0.9 - top) / (vh * 0.45)))))
+    }
+    const onScroll = () => void (frame ||= requestAnimationFrame(update))
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [])
+  const words = lines.map((line) => line.split(' '))
+  let n = 0
+  return (
+    <span ref={el} className="reveal-words" style={{ '--count': words.flat().length } as CSSProperties}>
+      {words.map((line, l) => (
+        <Fragment key={l}>
+          {l > 0 && <br />}
+          {line.map((w, i) => (
+            <Fragment key={i}>
+              <span style={{ '--w': n++ } as CSSProperties}>{w}</span>
+              {i < line.length - 1 && ' '}
+            </Fragment>
+          ))}
+        </Fragment>
+      ))}
+    </span>
   )
 }
 

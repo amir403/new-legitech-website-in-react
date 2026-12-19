@@ -22,6 +22,7 @@ class Setting extends Model
     public const FIELDS = [
         'company_name' => ['label' => 'Company name', 'group' => 'General', 'public' => true, 'rules' => ['nullable', 'string', 'max:120']],
         'footer_tagline' => ['label' => 'Footer tagline', 'group' => 'General', 'public' => true, 'rules' => ['nullable', 'string', 'max:160']],
+        'availability' => ['label' => 'Availability note', 'group' => 'General', 'public' => true, 'rules' => ['nullable', 'string', 'max:120']],
         'enquiry_email' => ['label' => 'Send enquiries and orders to', 'group' => 'Notifications', 'public' => false, 'rules' => ['nullable', 'email', 'max:254']],
         'contact_email' => ['label' => 'Public email address', 'group' => 'Contact', 'public' => true, 'rules' => ['nullable', 'email', 'max:254']],
         'phone' => ['label' => 'Phone number', 'group' => 'Contact', 'public' => true, 'rules' => ['nullable', 'string', 'max:40', 'regex:/^[0-9 +()-]+$/']],
