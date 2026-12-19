@@ -43,7 +43,7 @@ export default function Shop() {
     <>
       <title>Shop | LegiTech.io</title>
       <meta name="description" content="Logos, business cards, letterheads, email signatures and more, designed for your brand at a fixed price." />
-      <section className="page-hero section">
+      <section className="page-hero section shop-hero">
         <p className="eyebrow">SHOP</p>
         <h1>
           Design for your brand,
@@ -53,7 +53,7 @@ export default function Shop() {
         <p className="intro">Pick a product and an option, tell us about your business, and we deliver the finished files.</p>
       </section>
 
-      <section className="section">
+      <section className="section shop-list">
         {categories.length > 1 && (
           <div className="topic-filter" role="group" aria-label="Filter products by category">
             <button type="button" aria-pressed={!category} onClick={() => setCategory(null)}>

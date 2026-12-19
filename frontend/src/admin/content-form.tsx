@@ -111,6 +111,17 @@ const toLocalInput = (iso: unknown) => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
+/** "Logo & brand design!" → "logo-and-brand-design": what the slug rules accept (lowercase letters, numbers, single dashes). */
+const slugify = (text: string) =>
+  text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 80)
+    .replace(/^-+|-+$/g, '')
+
 export function ContentForm() {
   const { typeKey, row, copy, services, categories, packages, addons, presets } = useLoaderData<typeof loader>()
   const type = findType(typeKey)!
@@ -123,7 +134,8 @@ export function ContentForm() {
     // A copy keeps the content but starts hidden, with a new slug still to choose.
     const { id: _id, slug: _slug, created_at: _c, updated_at: _u, ...rest } = copy
     const hidden = 'published_at' in type.empty ? { published_at: null } : 'is_active' in type.empty ? { is_active: false } : { is_published: false }
-    return { ...start, ...rest, [type.title]: `${String(copy[type.title])} (copy)`, ...hidden }
+    const title = `${String(copy[type.title])} (copy)`
+    return { ...start, ...rest, [type.title]: title, ...('slug' in start ? { slug: slugify(title) } : {}), ...hidden }
   })
   const [values, setValues] = useState<Values>(initial)
   const site = sitePage(type.key, row)
@@ -143,7 +155,13 @@ export function ContentForm() {
   }, [dirty])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
-  const set = (name: string, value: unknown) => setValues((v) => ({ ...v, [name]: value }))
+  // On a new row the slug follows the title until someone edits the slug itself.
+  const slugEdited = useRef(Boolean(row))
+  const set = (name: string, value: unknown) => {
+    if (name === 'slug') slugEdited.current = true
+    const follow = !slugEdited.current && name === type.title && 'slug' in values
+    setValues((v) => ({ ...v, [name]: value, ...(follow ? { slug: slugify(String(value ?? '')) } : {}) }))
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
