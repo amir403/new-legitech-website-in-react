@@ -370,7 +370,7 @@ export default function Checkout() {
                         {f.label}
                         {f.required && ' *'}
                       </Label>
-                      {f.kind === 'textarea' ? <Textarea {...props} rows={3} /> : <Input {...props} placeholder={f.kind === 'colours' ? COLOURS_HINT : undefined} />}
+                      {f.kind === 'textarea' ? <Textarea {...props} rows={2} /> : <Input {...props} placeholder={f.kind === 'colours' ? COLOURS_HINT : undefined} />}
                       <FieldMessage id={key} error={errors[key]} />
                     </div>
                   )
@@ -397,7 +397,7 @@ export default function Checkout() {
             </fieldset>
           )}
           <Label htmlFor="notes">Anything we should know?</Label>
-          <Textarea id="notes" name="notes" rows={4} maxLength={2000} placeholder="Optional: your website, deadline or a link to your brief." {...invalid('notes')} />
+          <Textarea id="notes" name="notes" rows={2} maxLength={2000} placeholder="Optional: your website, deadline or a link to your brief." {...invalid('notes')} />
           <FieldMessage id="notes" error={errors.notes} />
           {/* Honeypot: hidden from people and assistive tech; bots that fill it are rejected by the API. */}
           <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, minHeight: 0, opacity: 0 }} />

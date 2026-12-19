@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
 <path d="M66 70h92a22 22 0 0 0 2-44 32 32 0 0 0-60-8 26 26 0 0 0-34 52z"/>
 <path d="M120 70v18" class="a"/>
-<rect x="84" y="88" width="72" height="18" rx="5"/>
-<rect x="84" y="112" width="72" height="18" rx="5"/>
-<circle cx="96" cy="97" r="3" class="af" stroke="none"/><circle cx="96" cy="121" r="3" class="af" stroke="none"/>
+<rect class="pp" x="84" y="88" width="72" height="18" rx="5"/>
+<rect class="pp" x="84" y="112" width="72" height="18" rx="5"/>
+<circle cx="96" cy="97" r="3" class="af" stroke="none"/><circle cx="96" cy="121" r="3" class="af c2" stroke="none"/>
 <path d="M110 97h34M110 121h34" opacity=".6"/>
 <path d="M16 120h20l6-14 8 26 6-12h18" class="a"/>
-<circle cx="196" cy="108" r="18" class="a"/>
+<circle cx="196" cy="108" r="18" class="a fl"/>
 <path d="M188 108l6 6 10-12" class="a"/>
 </svg>

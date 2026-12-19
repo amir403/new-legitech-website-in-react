@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<rect x="26" y="24" width="112" height="70" rx="14"/>
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<rect class="pp" x="26" y="24" width="112" height="70" rx="14"/>
 <path d="M50 112l14-18h-2" opacity=".8"/>
 <path d="M64 48a14 14 0 1 1 18 13c-4 2-6 4-6 8v3" class="a"/>
 <circle cx="76" cy="82" r="2.5" class="af" stroke="none"/>
-<rect x="112" y="64" width="104" height="56" rx="14" class="s"/>
+<rect x="112" y="64" width="104" height="56" rx="14" class="s c1"/>
 <path d="M190 120l12 16v-16" opacity=".8"/>
 <path d="M130 84h60M130 100h40" opacity=".6"/>
 </svg>

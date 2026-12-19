@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<rect x="20" y="22" width="94" height="108" rx="10"/>
-<rect x="30" y="32" width="74" height="48" rx="6" class="s"/>
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<rect class="pp" x="20" y="22" width="94" height="108" rx="10"/>
+<rect x="30" y="32" width="74" height="48" rx="6" class="s c1"/>
 <path d="M44 66l14-14 10 10 8-8 16 16" opacity=".6"/>
 <path d="M32 96h44" opacity=".6"/>
 <path d="M32 112h26" class="a" stroke-width="3"/>

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PasswordInput } from './password-input'
 import { adminFetch, apiError, type Admin } from './api'
+import { card, cardTitle } from './details'
 
 export function Account() {
   const user = useOutletContext<Admin>()
@@ -31,22 +32,39 @@ export function Account() {
     }
   }
 
-  return <div className="max-w-xl">
-    <h1 className="mb-6 font-heading text-2xl font-bold">{password ? 'Change password' : 'My profile'}</h1>
-    <form key={String(password) + user.name + user.email} onSubmit={submit} className="grid gap-5 rounded-xl border bg-card p-6">
-      {!password && <>
-        <div className="grid gap-2"><Label htmlFor="name">Name</Label><Input id="name" name="name" autoComplete="name" defaultValue={user.name} required /></div>
-        <div className="grid gap-2"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" autoComplete="email" defaultValue={user.email} required /></div>
-      </>}
-      <div className="grid gap-2"><Label htmlFor="current_password">Current password</Label><PasswordInput id="current_password" name="current_password" autoComplete="current-password" required /></div>
-      {password && <>
-        <div className="grid gap-2"><Label htmlFor="new_password">New password</Label><PasswordInput id="new_password" name="password" autoComplete="new-password" minLength={12} required /></div>
-        <div className="grid gap-2"><Label htmlFor="confirmation">Confirm new password</Label><PasswordInput id="confirmation" name="password_confirmation" autoComplete="new-password" minLength={12} required /></div>
-      </>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button disabled={saving} className="justify-self-start">{saving ? 'Saving…' : 'Save changes'}</Button>
-    </form>
-    {!password && <TwoFactor user={user} />}
+  const initials = user.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
+  const role = user.role_id === 0 ? 'Super admin' : user.role_id ? 'Team member' : 'Dashboard only'
+
+  return <div className="max-w-6xl space-y-4">
+    <header className="flex flex-wrap items-center gap-4">
+      <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary font-heading text-lg font-bold text-primary-foreground" aria-hidden="true">{initials}</span>
+      <div className="min-w-0">
+        <h1 className="font-heading text-2xl font-bold">{password ? 'Change password' : 'My profile'}</h1>
+        <p className="truncate text-sm text-muted-foreground">{user.name} · {user.email} · {role}</p>
+      </div>
+    </header>
+    <div className={'grid items-start gap-4 ' + (password ? 'max-w-2xl' : 'lg:grid-cols-2')}>
+      <form key={String(password) + user.name + user.email} onSubmit={submit} className={card + ' gap-4'} aria-labelledby="account-title">
+        <h2 id="account-title" className={cardTitle}>{password ? 'New password' : 'Your details'}</h2>
+        {!password && <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-2"><Label htmlFor="name">Name</Label><Input id="name" name="name" autoComplete="name" defaultValue={user.name} required /></div>
+          <div className="grid gap-2"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" autoComplete="email" defaultValue={user.email} required /></div>
+        </div>}
+        {password && <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-2"><Label htmlFor="new_password">New password</Label><PasswordInput id="new_password" name="password" autoComplete="new-password" minLength={12} required /></div>
+          <div className="grid gap-2"><Label htmlFor="confirmation">Confirm new password</Label><PasswordInput id="confirmation" name="password_confirmation" autoComplete="new-password" minLength={12} required /></div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">At least 12 characters.</p>
+        </div>}
+        <div className="grid gap-2 border-t pt-4">
+          <Label htmlFor="current_password">Current password</Label>
+          <PasswordInput id="current_password" name="current_password" autoComplete="current-password" required />
+          <p className="text-xs text-muted-foreground">Needed to confirm it is you.</p>
+        </div>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <Button disabled={saving} className="self-start">{saving ? 'Saving…' : password ? 'Update password' : 'Save changes'}</Button>
+      </form>
+      {!password && <TwoFactor user={user} />}
+    </div>
   </div>
 }
 
@@ -85,13 +103,16 @@ function TwoFactor({ user }: { user: Admin }) {
   )
 
   return (
-    <section className="mt-8 grid gap-4 rounded-xl border bg-card p-6" aria-labelledby="two-factor-title">
+    <section className={card + ' gap-4'} aria-labelledby="two-factor-title">
       <div>
-        <h2 id="two-factor-title" className="font-heading text-lg font-bold">Two-factor sign-in</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="two-factor-title" className={cardTitle}>Two-factor sign-in</h2>
+          <span className={'rounded-full px-2.5 py-0.5 text-xs font-semibold ' + (user.two_factor ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{user.two_factor ? 'On' : 'Off'}</span>
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
           {user.two_factor
-            ? 'On. Signing in needs your password and a code from your authenticator app.'
-            : 'Off. Add a second step to signing in with an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password.'}
+            ? 'Signing in needs your password and a code from your authenticator app.'
+            : 'Add a second step to signing in with an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password.'}
         </p>
       </div>
       {user.two_factor ? (

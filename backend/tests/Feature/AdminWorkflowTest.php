@@ -75,8 +75,11 @@ class AdminWorkflowTest extends TestCase
 
         $this->signIn(0)->getJson('/api/admin/dashboard')->assertOk()
             ->assertJsonPath('revenue.total', 1500)->assertJsonPath('revenue.orders', 2)
-            ->assertJsonFragment(['module' => 'services', 'value' => 1, 'note' => 'hidden']);
-        // Without the orders module there is no revenue, and only drafts the user may open.
-        $this->signIn(['team' => 'view'])->getJson('/api/admin/dashboard')->assertJsonPath('revenue', null)->assertJsonPath('drafts', []);
+            ->assertJsonFragment(['module' => 'services', 'value' => 1, 'note' => 'hidden'])
+            // Both paid orders are still at "received", so both are work in progress; the old one is not overdue without a due date.
+            ->assertJsonPath('inProgress.count', 2)->assertJsonPath('inProgress.items.0.stage', 'Order received');
+        // Without the orders module there is no revenue or order work, and only drafts the user may open.
+        $this->signIn(['team' => 'view'])->getJson('/api/admin/dashboard')->assertJsonPath('revenue', null)->assertJsonPath('drafts', [])
+            ->assertJsonPath('inProgress', null)->assertJsonPath('newEnquiries', null);
     }
 }

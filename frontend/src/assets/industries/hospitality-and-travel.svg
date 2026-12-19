@@ -1,8 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<rect x="40" y="54" width="86" height="66" rx="10"/>
-<path d="M66 54V42a6 6 0 0 1 6-6h22a6 6 0 0 1 6 6v12"/>
-<path d="M62 54v66M104 54v66" opacity=".5"/>
-<circle cx="58" cy="124" r="4"/><circle cx="108" cy="124" r="4"/>
-<path d="M176 108s-26-24-26-44a26 26 0 0 1 52 0c0 20-26 44-26 44z" class="a"/>
-<circle cx="176" cy="64" r="8" class="a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" aria-hidden="true">
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<rect class="i-v" x="38" y="52" width="88" height="70" rx="12"/>
+<path class="i-o" d="M64 52V40a6 6 0 0 1 6-6h24a6 6 0 0 1 6 6v12"/>
+<path class="i-ps" d="M60 52v70M104 52v70" opacity=".6"/>
+<circle class="i-k" cx="58" cy="126" r="5"/><circle class="i-k" cx="106" cy="126" r="5"/>
+<path class="i-w" d="M176 110s-28-26-28-46a28 28 0 0 1 56 0c0 20-28 46-28 46z"/>
+<circle class="i-p" cx="176" cy="64" r="10"/>
+<path class="i-o" d="M150 126h52" stroke-dasharray="2 7"/>
+<path class="i-l" d="M212 23l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><circle class="i-t" cx="140" cy="30" r="4"/>
 </svg>

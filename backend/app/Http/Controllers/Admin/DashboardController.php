@@ -16,7 +16,7 @@ class DashboardController extends Controller
         'industries' => 'industries', 'team' => 'team_members', 'enquiries' => 'enquiries',
         'orders' => 'orders', 'pricing-packages' => 'packages', 'pricing-addons' => 'addons',
         'pricing-bundles' => 'bundles', 'pricing-categories' => 'pricing_categories',
-        'users' => 'users', 'roles' => 'roles',
+        'users' => 'users', 'roles' => 'roles', 'shop-products' => 'products', 'shop-discounts' => 'discount_codes',
     ];
 
     public function index(Request $request)
@@ -81,7 +81,27 @@ class DashboardController extends Controller
             }
         }
 
-        return compact('stats', 'activity', 'orderStatuses', 'recent', 'revenue', 'drafts');
+        // Work waiting on the team: paid orders not yet delivered (soonest due first) and enquiries not yet answered.
+        $inProgress = null;
+        if ($user->hasModule('orders')) {
+            $open = fn () => Order::where('status', 'paid')->whereNotIn('stage', ['delivered', 'support']);
+            $inProgress = [
+                'count' => $open()->count(),
+                'overdue' => $open()->whereDate('due_date', '<', $today)->count(),
+                'items' => $open()->orderByRaw('due_date IS NULL')->orderBy('due_date')->limit(6)
+                    ->get(['id', 'reference', 'customer_name', 'item_name', 'stage', 'due_date'])
+                    ->map(fn (Order $o) => [...$o->only('id', 'reference', 'customer_name', 'item_name'), 'stage' => Order::STAGES[$o->stage] ?? $o->stage, 'due_date' => $o->due_date?->toDateString()]),
+            ];
+        }
+        $newEnquiries = null;
+        if ($user->hasModule('enquiries')) {
+            $newEnquiries = [
+                'count' => Enquiry::where('status', 'new')->count(),
+                'items' => Enquiry::where('status', 'new')->latest()->limit(5)->get(['id', 'name', 'company', 'service', 'created_at']),
+            ];
+        }
+
+        return compact('stats', 'activity', 'orderStatuses', 'recent', 'revenue', 'drafts', 'inProgress', 'newEnquiries');
     }
 
     public function notifications(Request $request)

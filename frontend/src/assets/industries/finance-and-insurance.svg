@@ -1,7 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<ellipse cx="78" cy="104" rx="30" ry="9"/><path d="M48 104v-12M108 104v-12"/>
-<ellipse cx="78" cy="88" rx="30" ry="9"/><path d="M48 88V76M108 88V76"/>
-<ellipse cx="78" cy="72" rx="30" ry="9" class="a"/>
-<path d="M166 30l34 12v26c0 24-16 40-34 48-18-8-34-24-34-48V42z"/>
-<path d="M152 72l10 10 20-22" class="a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" aria-hidden="true">
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<ellipse class="i-w" cx="76" cy="108" rx="32" ry="10"/><rect class="i-w" x="44" y="94" width="64" height="14"/>
+<ellipse class="i-l" cx="76" cy="94" rx="32" ry="10"/><rect class="i-l" x="44" y="80" width="64" height="14"/>
+<ellipse class="i-w" cx="76" cy="80" rx="32" ry="10"/><ellipse class="i-p" cx="76" cy="80" rx="20" ry="5"/>
+<path class="i-t" d="M168 26l38 14v28c0 26-18 44-38 52-20-8-38-26-38-52V40z"/>
+<path class="i-ps" d="M152 72l12 12 22-24" stroke-width="5"/>
+<path class="i-v" d="M120 27l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><circle class="i-r" cx="212" cy="118" r="5"/>
 </svg>

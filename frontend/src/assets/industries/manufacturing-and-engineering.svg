@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M30 124V74l30 16V74l30 16V74l30 16V44h24v80z"/>
-<path d="M126 44V28h12v16" opacity=".6"/>
-<path d="M30 124h120" opacity=".6"/>
-<rect x="44" y="100" width="12" height="12" rx="2" class="af" stroke="none"/><rect x="74" y="100" width="12" height="12" rx="2" opacity=".6"/><rect x="104" y="100" width="12" height="12" rx="2" opacity=".6"/>
-<circle cx="188" cy="84" r="16" class="a"/>
-<path d="M188 58v8M188 102v8M162 84h8M206 84h8M170 66l6 6M200 96l6 6M170 102l6-6M200 72l6-6" class="a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" aria-hidden="true">
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<path class="i-v" d="M28 124V70l32 18V70l32 18V70l32 18V44h22v80z"/>
+<rect class="i-k" x="128" y="28" width="10" height="20" rx="2"/>
+<rect class="i-p" x="40" y="100" width="16" height="12" rx="2"/><rect class="i-p" x="72" y="100" width="16" height="12" rx="2"/><rect class="i-p" x="104" y="100" width="16" height="12" rx="2"/>
+<circle class="i-l" cx="186" cy="80" r="26"/>
+<path class="i-l" d="M180 48h12l2 10h-16zM180 112h12l-2-10h-8zM154 74v12l10 2v-16zM218 74v12l-10 2v-16z"/>
+<circle class="i-p" cx="186" cy="80" r="10"/>
+<path class="i-w" d="M214 23l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><circle class="i-t" cx="150" cy="28" r="4"/>
 </svg>

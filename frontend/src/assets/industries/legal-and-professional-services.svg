@@ -1,9 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M86 24v96M60 120h52"/>
-<path d="M50 38h72" class="a"/>
-<path d="M56 38 40 74h32zM116 38l-16 36h32z" opacity=".7"/>
-<path d="M40 74a16 10 0 0 0 32 0M100 74a16 10 0 0 0 32 0" class="a"/>
-<rect x="150" y="34" width="56" height="78" rx="6" class="s"/>
-<path d="M162 52h32M162 66h32M162 80h20" opacity=".6"/>
-<path d="M164 98l6 6 12-12" class="a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" aria-hidden="true">
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<rect class="i-k" x="83" y="26" width="6" height="94"/>
+<rect class="i-k" x="60" y="118" width="52" height="8" rx="3"/>
+<rect class="i-l" x="46" y="34" width="80" height="8" rx="3"/>
+<path class="i-o" d="M58 42 44 72M58 42l14 30M114 42l-14 30M114 42l14 30"/>
+<path class="i-t" d="M40 72h36a18 10 0 0 1-36 0z"/><path class="i-w" d="M96 72h36a18 10 0 0 1-36 0z"/>
+<rect class="i-p" x="150" y="40" width="62" height="80" rx="6"/>
+<path class="i-o" d="M162 58h38M162 72h30M162 86h38"/>
+<circle class="i-v" cx="196" cy="106" r="9"/>
+<path class="i-l" d="M210 19l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
 </svg>

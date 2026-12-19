@@ -67,7 +67,7 @@ export default function Shop() {
           </div>
         )}
         {shown.length ? (
-          <div className="package-grid shop-grid">
+          <div key={category ?? 'all'} className="package-grid shop-grid">
             {shown.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

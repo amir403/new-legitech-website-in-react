@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<g transform="rotate(-10 92 80)" opacity=".45"><rect x="60" y="26" width="62" height="108" rx="13"/><path d="M72 52h38M72 64h26"/></g>
-<rect x="112" y="14" width="68" height="122" rx="14"/>
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<g transform="rotate(-10 92 80)" opacity=".45"><rect class="pp" x="60" y="26" width="62" height="108" rx="13"/><path d="M72 52h38M72 64h26"/></g>
+<rect class="pp" x="112" y="14" width="68" height="122" rx="14"/>
 <path d="M136 24h20"/>
-<rect x="122" y="36" width="48" height="32" rx="6" class="s"/>
+<rect x="122" y="36" width="48" height="32" rx="6" class="s c2"/>
 <path d="M134 52l6 6 12-12" class="a"/>
 <path d="M124 82h44M124 94h30M124 106h38" opacity=".6"/>
 <rect x="122" y="116" width="48" height="10" rx="5" class="af" stroke="none"/>

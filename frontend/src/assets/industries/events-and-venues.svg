@@ -1,8 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M30 54h90v14a10 10 0 0 0 0 20v14H30V88a10 10 0 0 0 0-20z" class="a"/>
-<path d="M90 56v44" stroke-dasharray="3 6" class="a"/>
-<path d="M44 70h30M44 82h20" opacity=".6"/>
-<rect x="140" y="38" width="76" height="80" rx="8"/>
-<path d="M140 60h76M158 30v14M198 30v14" opacity=".7"/>
-<rect x="168" y="76" width="20" height="18" rx="3" class="af" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" aria-hidden="true">
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<path class="i-w" d="M28 52h92v16a10 10 0 0 0 0 20v16H28V88a10 10 0 0 0 0-20z"/>
+<path class="i-o" d="M88 56v44" stroke-dasharray="3 6"/>
+<path class="i-ps" d="M42 66h30M42 80h20" stroke-width="3"/>
+<rect class="i-p" x="140" y="36" width="78" height="84" rx="10"/>
+<path class="i-l" d="M140 46a10 10 0 0 1 10-10h58a10 10 0 0 1 10 10v14h-78z"/>
+<path class="i-o" d="M158 28v16M200 28v16"/>
+<rect class="i-v" x="152" y="72" width="16" height="14" rx="3"/><rect class="i-r" x="172" y="72" width="16" height="14" rx="3"/><rect class="i-t" x="192" y="72" width="16" height="14" rx="3"/>
+<rect class="i-t" x="152" y="92" width="16" height="14" rx="3" opacity=".5"/><rect class="i-l" x="172" y="92" width="16" height="14" rx="3"/>
+<path class="i-l" d="M120 23l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
 </svg>

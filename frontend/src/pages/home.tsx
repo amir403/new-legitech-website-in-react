@@ -6,7 +6,8 @@ import { Marquee } from '@/components/live'
 import { ProjectForm, type EnquiryOptions } from '@/components/project-form'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
-import { gbp, get, type Industry, type Insight, type Pricing, type Product, type Service, type WorkConcept } from '@/lib/api'
+import { useSiteSettings } from '@/lib/site-settings'
+import { gbp, get, whatsappLink, type Industry, type Insight, type Pricing, type Product, type Service, type WorkConcept } from '@/lib/api'
 
 export async function loader({ request }: { request: Request }) {
   const [services, concepts, industries, insights, pricing, enquiryOptions, products] = await Promise.all([
@@ -84,6 +85,7 @@ function IndustryList({ industries }: { industries: Industry[] }) {
           <div className="industry-now" aria-hidden="true">
             <ServiceArt key={current.slug} slug={current.slug} set="industries" className="service-art industry-now-art" />
             <b>{String(active + 1).padStart(2, '0')}</b>
+            <span key={current.name} className="industry-now-name">{current.name}</span>
           </div>
         )}
         <Link className="under-link" to="/industries">
@@ -137,6 +139,7 @@ const faqs = [
 
 export default function Home() {
   const { services, concepts, industries, insights, startingPrices, enquiryOptions, shop } = useLoaderData<typeof loader>()
+  const { contact_email: email, whatsapp } = useSiteSettings()
   const hero = useHeroStep()
   return (
     <>
@@ -444,6 +447,22 @@ export default function Home() {
             <li>Scope, timeline and price agreed before work starts.</li>
             <li>Leave out passwords and payment details.</li>
           </ul>
+          <div className="home-contact-next">
+            <h3>What happens next</h3>
+            <ol>
+              <li><b>Send your brief</b><span>A few lines is enough. You can add detail later.</span></li>
+              <li><b>We reply by email</b><span>With questions, ideas or a suggested first step.</span></li>
+              <li><b>Agree the plan</b><span>Scope, timeline and price, before any work starts.</span></li>
+            </ol>
+          </div>
+          {(email || whatsapp) && (
+            <p className="home-contact-direct">
+              Prefer to talk directly?{' '}
+              {email && <a href={`mailto:${email}`}>{email}</a>}
+              {email && whatsapp && ' · '}
+              {whatsapp && <a href={whatsappLink(whatsapp)} target="_blank" rel="noreferrer">WhatsApp us</a>}
+            </p>
+          )}
         </div>
         {enquiryOptions ? (
           <ProjectForm options={enquiryOptions} ideaRows={4} />

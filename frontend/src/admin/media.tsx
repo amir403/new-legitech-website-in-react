@@ -1,4 +1,5 @@
-import { ImagePlusIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, ImagePlusIcon, Maximize2Icon, XIcon } from 'lucide-react'
+import { Dialog } from 'radix-ui'
 import { useCallback, useEffect, useId, useRef, useState, type DragEvent } from 'react'
 import { Link, useLoaderData, useOutletContext, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
@@ -88,6 +89,8 @@ export function MediaLibrary() {
   const page = useLoaderData<typeof loader>()
   const write = canAccess(useOutletContext<Admin>(), 'media', true)
   const { revalidate } = useRevalidator()
+  const [viewing, setViewing] = useState<number | null>(null)
+  const opener = useRef<HTMLButtonElement | null>(null)
 
   async function saveAlt(item: Media, alt: string) {
     if (alt === (item.alt ?? '')) return
@@ -128,9 +131,12 @@ export function MediaLibrary() {
         <p className="rounded-xl border p-10 text-center text-muted-foreground">No images yet.</p>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-4">
-          {page.data.map((item) => (
+          {page.data.map((item, i) => (
             <li key={item.id} className="overflow-hidden rounded-xl border bg-card">
-              <img src={item.thumb_url} alt={item.alt ?? ''} width={600} height={Math.round((600 * item.height) / item.width)} loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover" />
+              <button type="button" onClick={(e) => ((opener.current = e.currentTarget), setViewing(i))} className="group relative block w-full overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" aria-label={`View ${item.original_name} full size`}>
+                <img src={item.thumb_url} alt={item.alt ?? ''} width={600} height={Math.round((600 * item.height) / item.width)} loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" />
+                <span className="absolute right-2 top-2 grid size-8 place-items-center rounded-md bg-background/85 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true"><Maximize2Icon className="size-4" /></span>
+              </button>
               <div className="grid gap-2 p-3 text-sm">
                 <p className="truncate font-medium" title={item.original_name}>{item.original_name}</p>
                 <p className="text-xs text-muted-foreground">{item.width} × {item.height} · {kb(item.size)}</p>
@@ -149,7 +155,59 @@ export function MediaLibrary() {
         </ul>
       )}
       {page.last_page > 1 && <PageLinks current={page.current_page} last={page.last_page} />}
+      <Viewer items={page.data} index={viewing} onIndex={setViewing} onClosed={() => opener.current?.focus()} />
     </>
+  )
+}
+
+/** Full-screen view of one image, with the previous and next ones on this page (arrow keys too). Esc closes it. */
+function Viewer({ items, index, onIndex, onClosed }: { items: Media[]; index: number | null; onIndex: (i: number | null) => void; onClosed: () => void }) {
+  const item = index === null ? null : items[index]
+  const step = (by: number) => index !== null && items.length > 1 && onIndex((index + by + items.length) % items.length)
+  const control = 'grid size-10 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white'
+
+  return (
+    <Dialog.Root open={item !== null} onOpenChange={(open) => !open && onIndex(null)}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/95 backdrop-blur-sm motion-safe:animate-in motion-safe:fade-in-0" />
+        <Dialog.Content
+          className="fixed inset-0 z-50 grid grid-rows-[auto_minmax(0,1fr)_auto] p-3 text-white outline-none sm:p-5"
+          // Back to the picture that was opened, since this dialog has no Radix trigger to return to.
+          onCloseAutoFocus={(e) => (e.preventDefault(), onClosed())}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') step(1)
+            if (e.key === 'ArrowLeft') step(-1)
+          }}
+        >
+          {item && (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <Dialog.Title className="truncate text-sm font-medium">{item.original_name}</Dialog.Title>
+                  <Dialog.Description className="text-xs text-white/60">
+                    {item.width} × {item.height} · {kb(item.size)}{items.length > 1 && ` · ${index! + 1} of ${items.length}`}
+                  </Dialog.Description>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <a href={item.url} target="_blank" rel="noreferrer" className={control} aria-label="Open the original in a new tab"><ExternalLinkIcon className="size-4" aria-hidden="true" /></a>
+                  <Dialog.Close className={control} aria-label="Close"><XIcon className="size-5" aria-hidden="true" /></Dialog.Close>
+                </div>
+              </div>
+              <div className="relative grid min-h-0 place-items-center py-3">
+                <img key={item.id} src={item.url} alt={item.alt ?? ''} className="max-h-full max-w-full rounded-md object-contain motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95" />
+                {items.length > 1 && (
+                  <>
+                    <button type="button" onClick={() => step(-1)} className={control + ' absolute left-0 top-1/2 -translate-y-1/2'} aria-label="Previous image"><ChevronLeftIcon className="size-5" aria-hidden="true" /></button>
+                    <button type="button" onClick={() => step(1)} className={control + ' absolute right-0 top-1/2 -translate-y-1/2'} aria-label="Next image"><ChevronRightIcon className="size-5" aria-hidden="true" /></button>
+                  </>
+                )}
+              </div>
+              {item.alt && <p className="text-center text-sm text-white/80">{item.alt}</p>}
+            </>
+          )}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   )
 }
 

@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<rect x="26" y="26" width="130" height="86" rx="8" class="s"/>
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<rect x="26" y="26" width="130" height="86" rx="8" class="s c3"/>
 <path d="M26 42h130" opacity=".5"/><circle cx="36" cy="34" r="2.5" class="af" stroke="none"/>
 <path d="M40 58h56M40 70h76M40 82h48" opacity=".5"/>
-<rect x="40" y="94" width="38" height="10" rx="5" class="af" stroke="none"/>
+<rect x="40" y="94" width="38" height="10" rx="5" class="af c2" stroke="none"/>
 <path d="M16 118h150l-8 10H24z"/>
-<rect x="172" y="40" width="50" height="96" rx="12" class="a s"/>
+<rect x="172" y="40" width="50" height="96" rx="12" class="a s cl"/>
 <path d="M189 49h16" class="a"/>
-<rect x="180" y="60" width="34" height="26" rx="4" opacity=".6"/>
+<rect class="pp" x="180" y="60" width="34" height="26" rx="4" opacity=".6"/>
 <path d="M180 98h28M180 108h20" opacity=".5"/>
-<rect x="180" y="118" width="34" height="9" rx="4.5" class="af" stroke="none"/>
+<rect x="180" y="118" width="34" height="9" rx="4.5" class="af c3" stroke="none"/>
 </svg>

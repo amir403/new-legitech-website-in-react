@@ -1,7 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M40 56 120 24l80 32z" class="a"/>
-<path d="M44 56h152" />
-<path d="M58 64v48M86 64v48M114 64v48M142 64v48M170 64v48" opacity=".7"/>
-<path d="M40 112h160M32 126h176"/>
-<circle cx="120" cy="44" r="4" class="af" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" aria-hidden="true">
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<path class="i-t" d="M38 54l82-30 82 30z"/>
+<rect class="i-p" x="44" y="54" width="152" height="10"/>
+<rect class="i-l" x="56" y="66" width="14" height="44" rx="2"/><rect class="i-l" x="90" y="66" width="14" height="44" rx="2"/>
+<rect class="i-l" x="136" y="66" width="14" height="44" rx="2"/><rect class="i-l" x="170" y="66" width="14" height="44" rx="2"/>
+<rect class="i-k" x="40" y="110" width="160" height="10" rx="2"/>
+<circle class="i-w" cx="120" cy="40" r="6"/>
+<circle class="i-v" cx="210" cy="120" r="8"/><circle class="i-r" cx="30" cy="120" r="8"/>
+<path class="i-l" d="M210 25l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
 </svg>

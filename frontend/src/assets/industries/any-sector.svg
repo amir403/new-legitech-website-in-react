@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<circle cx="120" cy="75" r="50"/>
-<circle cx="120" cy="75" r="36" opacity=".4"/>
-<path d="M138 57 128 83l-26 10 10-26z" class="a"/>
-<circle cx="120" cy="75" r="3" class="af" stroke="none"/>
-<path d="M120 17v10M120 123v10M62 75h10M168 75h10" opacity=".6"/>
-<path d="M196 36h22M207 25v22M30 112h16M38 104v16" class="a" opacity=".7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" aria-hidden="true">
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<circle class="i-p" cx="120" cy="75" r="46"/>
+<circle class="i-l" cx="120" cy="75" r="34" opacity=".35"/>
+<path class="i-w" d="M120 75l20-28-8 34z"/><path class="i-t" d="M120 75l-20 28 8-34z"/>
+<circle class="i-k" cx="120" cy="75" r="5"/>
+<path class="i-o" d="M120 31v8M120 111v8M76 75h8M156 75h8"/>
+<path class="i-l" d="M196 29l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path class="i-v" d="M42 105l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><circle class="i-r" cx="200" cy="108" r="5"/>
 </svg>

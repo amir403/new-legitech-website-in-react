@@ -1,9 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<rect x="30" y="36" width="70" height="88" rx="8"/>
-<circle cx="65" cy="64" r="12" class="a"/>
-<path d="M45 104c2-12 10-18 20-18s18 6 20 18" opacity=".7"/>
-<rect x="116" y="36" width="70" height="88" rx="8" opacity=".5"/>
-<circle cx="151" cy="64" r="12" opacity=".5"/>
-<circle cx="196" cy="104" r="18" class="a"/>
-<path d="M188 104l6 6 10-12" class="a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" aria-hidden="true">
+<path class="i-b" d="M44 8c40-6 112-6 152 0s38 22 38 66-2 60-38 68-112 8-152 0S6 118 6 74 4 14 44 8z"/>
+<rect class="i-p" x="32" y="36" width="86" height="84" rx="10"/>
+<circle class="i-w" cx="75" cy="66" r="14"/>
+<path class="i-v" d="M50 106c4-14 14-20 25-20s21 6 25 20z"/>
+<circle class="i-l" cx="172" cy="74" r="34"/>
+<path class="i-ps" d="M156 74l11 11 22-22" stroke-width="5"/>
+<path class="i-o" d="M196 100l18 18"/>
+<path class="i-t" d="M208 23l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><circle class="i-r" cx="132" cy="124" r="5"/>
 </svg>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { Logo, navLinks } from '@/components/site-header'
+import { whatsappLink } from '@/lib/api'
 import { useSiteSettings } from '@/lib/site-settings'
 
 const footerServices = [
@@ -39,45 +40,40 @@ const socials = [
   ['facebook_url', 'Facebook'],
 ] as const
 
+/**
+ * Dark footer that warms to lime at the bottom: a large contact line, four link columns,
+ * and the LegiTech wordmark across the full width (an SVG so it always fits the width exactly).
+ */
 export function SiteFooter() {
   const s = useSiteSettings()
   const links = socials.filter(([key]) => s[key])
+  const company = s.company_name || 'LegiTech.io'
   return (
     <footer className="site-footer">
-      <div className="footer-main">
-        <div>
-          <Link to="/" aria-label="LegiTech.io home">
-            <Logo />
+      <div className="footer-top">
+        <Link to="/" aria-label="LegiTech.io home" className="footer-logo">
+          <Logo />
+        </Link>
+        {s.contact_email ? (
+          <a className="footer-hello" href={`mailto:${s.contact_email}`}>
+            {s.contact_email}
+          </a>
+        ) : (
+          <Link className="footer-hello" to="/contact">
+            Start a project ↗
           </Link>
-          {s.footer_tagline ? (
-            <p>{s.footer_tagline}</p>
-          ) : (
-            <p>
-              Clear thinking.
-              <br />
-              Exceptional software.
-            </p>
-          )}
-          {links.length > 0 && (
-            <ul className="footer-social" aria-label="Social media">
-              {links.map(([key, label]) => (
-                <li key={key}>
-                  <a href={s[key]!} target="_blank" rel="noreferrer">
-                    {label} <span className="sr-only">(opens in a new tab)</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
+        )}
+        <p className="footer-tagline">{s.footer_tagline || 'Clear thinking. Exceptional software.'}</p>
+      </div>
+      <div className="footer-main">
+        <nav aria-label="Footer">
           <h3>Explore</h3>
           {navLinks.map((l) => (
             <Link key={l.to} to={l.to}>
               {l.label}
             </Link>
           ))}
-        </div>
+        </nav>
         <div>
           <h3>What we do</h3>
           {footerServices.map((l) => (
@@ -87,31 +83,44 @@ export function SiteFooter() {
           ))}
         </div>
         <div>
-          <h3>Let’s build something.</h3>
-          <p>
-            Your next idea starts
-            <br />
-            with a conversation.
-          </p>
-          <Link className="footer-cta" to="/contact">
-            Start a project ↗
-          </Link>
-          {(s.contact_email || s.phone) && (
-            <p className="footer-contact">
-              {s.contact_email && <a href={`mailto:${s.contact_email}`}>{s.contact_email}</a>}
-              {s.phone && <a href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}>{s.phone}</a>}
-            </p>
+          <h3>{links.length ? 'Elsewhere' : 'Get in touch'}</h3>
+          {links.length > 0 ? (
+            links.map(([key, label]) => (
+              <a key={key} href={s[key]!} target="_blank" rel="noreferrer">
+                {label} <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            ))
+          ) : (
+            <Link to="/contact">Start a conversation</Link>
           )}
+          {s.phone && <a href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}>{s.phone}</a>}
+          {s.whatsapp && (
+            <a href={whatsappLink(s.whatsapp)} target="_blank" rel="noreferrer">
+              WhatsApp <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          )}
+          {s.address && <p>{s.address}</p>}
         </div>
-      </div>
-      <div className="footer-bottom">
-        <span>© {new Date().getFullYear()} {s.company_name || 'LegiTech.io'}</span>
         <div>
-          <Link to="/privacy">Privacy</Link>
+          <p className="footer-copy">
+            © {new Date().getFullYear()} {company}. All rights reserved.
+          </p>
+          <Link to="/privacy">Privacy notice</Link>
           <Link to="/terms">Website terms</Link>
+          <a href="#top">Back to top ↑</a>
         </div>
-        <a href="#top">Back to top ↑</a>
       </div>
+      <svg className="footer-wordmark" viewBox="0 0 1000 205" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="footer-wordmark-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff" stopOpacity=".72" />
+            <stop offset="1" stopColor="#fff" stopOpacity=".22" />
+          </linearGradient>
+        </defs>
+        <text x="0" y="198" textLength="1000" lengthAdjust="spacingAndGlyphs" fill="url(#footer-wordmark-fill)">
+          LegiTech
+        </text>
+      </svg>
     </footer>
   )
 }

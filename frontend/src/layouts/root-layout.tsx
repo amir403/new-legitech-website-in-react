@@ -43,6 +43,20 @@ function Shell({ children, band = true }: { children: React.ReactNode; band?: bo
         Skip to content
       </a>
       <div id="top"></div>
+      {/* Gradients shared by every illustration's glass backdrop (.i-b in site.css uses url(#art-glass)). */}
+      <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>
+        <defs>
+          <linearGradient id="art-glass" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" className="glass-top" />
+            <stop offset=".55" className="glass-mid" />
+            <stop offset="1" className="glass-end" />
+          </linearGradient>
+          <linearGradient id="art-glass-edge" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" className="glass-edge-top" />
+            <stop offset="1" className="glass-edge-end" />
+          </linearGradient>
+        </defs>
+      </svg>
       <SiteHeader />
       <main id="main">{children}</main>
       {band && <ContactBand />}
