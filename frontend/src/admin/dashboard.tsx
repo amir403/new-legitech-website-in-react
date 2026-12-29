@@ -48,7 +48,7 @@ function Kpi({ icon: Icon, label, value, note, to, alert }: { icon: typeof Inbox
     <>
       <span className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
         {label}
-        <span className={'grid size-8 place-items-center rounded-lg ' + (alert ? 'bg-destructive/10 text-destructive' : 'bg-primary/15 text-[#516700] dark:text-primary')}><Icon className="size-4" aria-hidden="true" /></span>
+        <span className={'grid size-8 place-items-center rounded-lg ' + (alert ? 'bg-destructive/10 text-destructive' : 'bg-primary/15 text-[#0a5fc4] dark:text-primary')}><Icon className="size-4" aria-hidden="true" /></span>
       </span>
       <strong className="mt-1 block font-heading text-3xl font-extrabold tabular-nums">{value}</strong>
       {note && <span className="mt-1 block text-xs text-muted-foreground">{note}</span>}
@@ -148,12 +148,12 @@ export function Dashboard() {
       <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
         <section className={panel} aria-labelledby="dash-activity">
           <div id="dash-activity"><PanelHead icon={BarChart3Icon} title="Last 7 days" /></div>
-          <div className="my-3 flex flex-wrap gap-4 text-xs text-muted-foreground"><span><i className="mr-1.5 inline-block size-2 rounded-full bg-[#789b22] dark:bg-primary" />Enquiries</span><span><i className="mr-1.5 inline-block size-2 rounded-full bg-[#469886] dark:bg-[#79cbb9]" />Orders</span></div>
+          <div className="my-3 flex flex-wrap gap-4 text-xs text-muted-foreground"><span><i className="mr-1.5 inline-block size-2 rounded-full bg-[#0a5fc4] dark:bg-primary" />Enquiries</span><span><i className="mr-1.5 inline-block size-2 rounded-full bg-[#22a9c4] dark:bg-[#5b8def]" />Orders</span></div>
           <div className="grid grid-cols-7 gap-1 sm:gap-3">
             {activity.map((day) => <div key={day.label} className="text-center" aria-label={day.label + ': ' + day.enquiries + ' enquiries, ' + day.orders + ' orders'}>
               <div className="flex h-32 items-end justify-center gap-1 border-b" aria-hidden="true">
-                <div title={day.enquiries + ' enquiries'} style={{ height: (day.enquiries / peak * 100) + '%' }} className="w-1/3 min-w-1 max-w-7 rounded-t bg-[#789b22] motion-safe:transition-[height] dark:bg-primary" />
-                <div title={day.orders + ' orders'} style={{ height: (day.orders / peak * 100) + '%' }} className="w-1/3 min-w-1 max-w-7 rounded-t bg-[#469886] motion-safe:transition-[height] dark:bg-[#79cbb9]" />
+                <div title={day.enquiries + ' enquiries'} style={{ height: (day.enquiries / peak * 100) + '%' }} className="w-1/3 min-w-1 max-w-7 rounded-t bg-[#0a5fc4] motion-safe:transition-[height] dark:bg-primary" />
+                <div title={day.orders + ' orders'} style={{ height: (day.orders / peak * 100) + '%' }} className="w-1/3 min-w-1 max-w-7 rounded-t bg-[#22a9c4] motion-safe:transition-[height] dark:bg-[#5b8def]" />
               </div>
               <span className="mt-2 block text-[11px] text-muted-foreground">{day.label}</span>
             </div>)}
@@ -164,7 +164,7 @@ export function Dashboard() {
           <div className="mt-4 space-y-3.5">
             {orderStatuses.map(({ label, value }) => <div key={label}>
               <div className="mb-1 flex justify-between text-sm"><span>{label}</span><strong className="tabular-nums">{value.toLocaleString()}</strong></div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-[#789b22] dark:bg-primary" style={{ width: (orderTotal ? value / orderTotal * 100 : 0) + '%' }} /></div>
+              <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-[#0a5fc4] dark:bg-primary" style={{ width: (orderTotal ? value / orderTotal * 100 : 0) + '%' }} /></div>
             </div>)}
           </div>
         </section>

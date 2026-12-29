@@ -28,7 +28,7 @@ export function HeroRotator({ lines }: { lines: string[] }) {
   )
 }
 
-/** The lime strip of words that scrolls sideways (pauses under the pointer). The repeat is hidden from screen readers. */
+/** The cyan strip of words that scrolls sideways (pauses under the pointer). The repeat is hidden from screen readers. */
 export function Marquee({ items }: { items: string[] }) {
   if (!items.length) return null
   return (
@@ -75,7 +75,7 @@ export function countUp(el: Element, ms = 1100) {
   })
 }
 
-/** Cards that get a soft lime light following the pointer. */
+/** Cards that get a soft cyan light following the pointer. */
 const SPOT = '.service-card,.article-card,.project-card,.industry-grid a,.related-links a,.principles article,.process-grid article,.feature-grid article,.deliverables article,.values-grid article,.stack-grid article,.package-card,.team-grid article,.featured-insight'
 
 /**

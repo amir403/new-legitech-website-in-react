@@ -154,7 +154,7 @@ export function Orders() {
           <legend className="mb-2 text-sm font-medium">Pricing items</legend>
           <div className="grid max-h-56 gap-2 overflow-y-auto rounded-md border p-3 sm:grid-cols-2">
             {Array.from(choices, ([key, item]) => <label key={key} className="flex items-start gap-2 text-sm">
-              <input type="checkbox" className="mt-1 accent-[#789b22]" name="items" value={key} defaultChecked={row?.items.some((saved) => saved.item_type === item.type && saved.item_id === item.id)} />
+              <input type="checkbox" className="mt-1 accent-[#0a5fc4]" name="items" value={key} defaultChecked={row?.items.some((saved) => saved.item_type === item.type && saved.item_id === item.id)} />
               <span>{item.name} <span className="text-muted-foreground">({item.type}, {gbp(Number(item.min_price))})</span></span>
             </label>)}
           </div>

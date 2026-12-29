@@ -35,7 +35,7 @@ function BackToTop() {
   )
 }
 
-/** Routes set `handle: { contactBand: false }` to hide the lime band (contact, privacy, terms). */
+/** Routes set `handle: { contactBand: false }` to hide the cyan band (contact, privacy, terms). */
 function Shell({ children, band = true }: { children: React.ReactNode; band?: boolean }) {
   return (
     <div className="site">

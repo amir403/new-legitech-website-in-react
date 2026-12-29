@@ -10,7 +10,7 @@ const footerServices = [
   { to: '/services/saas-products', label: 'SaaS product development' },
 ]
 
-/** The lime "Have something in mind?" band shown above the footer on most pages. */
+/** The cyan "Have something in mind?" band shown above the footer on most pages. */
 export function ContactBand() {
   return (
     <section className="contact section">
@@ -41,7 +41,7 @@ const socials = [
 ] as const
 
 /**
- * Dark footer that warms to lime at the bottom: a large contact line, four link columns,
+ * Dark footer that glows cyan at the bottom: a large contact line, four link columns,
  * and the LegiTech wordmark across the full width (an SVG so it always fits the width exactly).
  */
 export function SiteFooter() {

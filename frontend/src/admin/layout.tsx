@@ -53,7 +53,7 @@ function AdminSidebar({ me, unread }: { me: Admin; unread: number }) {
       <SidebarHeader>
         <Link to="/admin/dashboard" className="flex h-12 items-center gap-2 px-2 font-heading text-lg font-extrabold group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-sm text-primary-foreground">L</span>
-          <span className="group-data-[collapsible=icon]:hidden">LegiTech<span className="text-[#4f6a00] dark:text-primary">.io</span></span>
+          <span className="group-data-[collapsible=icon]:hidden">LegiTech<span className="text-[#0a5fc4] dark:text-primary">.io</span></span>
         </Link>
       </SidebarHeader>
       <SidebarContent>
@@ -110,7 +110,7 @@ export function AdminLayout() {
             <div className="flex items-center gap-2"><SidebarTrigger /><span className="hidden text-sm font-medium text-muted-foreground sm:inline">Admin portal</span></div>
             <div className="flex min-w-0 items-center gap-2">
               <Popover.Root>
-                <Popover.Trigger asChild><Button aria-label={'Notifications (' + notifications.length + ')'} variant="ghost" size="icon" className="relative"><BellIcon />{notifications.length > 0 && <span className="absolute right-1 top-1 size-2 rounded-full bg-[#789b22] dark:bg-primary" />}</Button></Popover.Trigger>
+                <Popover.Trigger asChild><Button aria-label={'Notifications (' + notifications.length + ')'} variant="ghost" size="icon" className="relative"><BellIcon />{notifications.length > 0 && <span className="absolute right-1 top-1 size-2 rounded-full bg-[#0a5fc4] dark:bg-primary" />}</Button></Popover.Trigger>
                 <Popover.Portal><Popover.Content sideOffset={8} align="end" className={cn(popup, 'w-64')}>
                   <h2 className="px-3 py-2 font-heading text-sm font-bold">Notifications</h2>
                   {notifications.length === 0 && <p className="px-3 pb-3 text-sm text-muted-foreground">You’re all caught up.</p>}
