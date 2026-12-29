@@ -1,0 +1,28 @@
+# legitech.io: the React site and its admin (/admin). The API is on api.legitech.io.
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # One address only: the API accepts https://legitech.io and nothing else, so on www every page would show an error.
+    # http is handled in index.html, not here: the host's cache could serve an http redirect to https visitors and loop.
+    RewriteCond %{HTTP_HOST} ^www\. [NC]
+    RewriteRule ^ https://legitech.io%{REQUEST_URI} [R=301,L]
+    # Uploaded images and the sitemap are served by the API.
+    RewriteRule ^storage/(.*)$ https://api.legitech.io/storage/$1 [R=301,L]
+    RewriteRule ^sitemap\.xml$ https://api.legitech.io/sitemap.xml [R=301,L]
+    # Every other path that is not a file is a page of the app (old *.html links included).
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.html [L]
+</IfModule>
+<IfModule mod_headers.c>
+    # Built files have a content hash in their name; index.html must always be fresh.
+    <FilesMatch "^index\.html$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType text/javascript "access plus 1 year"
+</IfModule>

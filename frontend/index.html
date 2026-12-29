@@ -2,6 +2,11 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
+    <!-- The API accepts https://legitech.io only. Sends http here; www is redirected in public/.htaccess. -->
+    <script>
+      if (/^(www\.)?legitech\.io$/.test(location.hostname) && location.origin !== 'https://legitech.io')
+        location.replace('https://legitech.io' + location.pathname + location.search + location.hash)
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0a1526" />

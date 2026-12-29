@@ -63,7 +63,8 @@ function Shell({ children, band = true }: { children: React.ReactNode; band?: bo
       <SiteFooter />
       <WhatsAppButton />
       <BackToTop />
-      <ScrollRestoration />
+      {/* Every full page load has the key "default"; without the path, a typed address would open at the last page's scroll position. */}
+      <ScrollRestoration getKey={(l) => (l.key === 'default' ? l.pathname : l.key)} />
     </div>
   )
 }
