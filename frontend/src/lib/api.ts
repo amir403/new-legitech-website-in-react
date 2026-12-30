@@ -253,6 +253,38 @@ export async function postEnquiry(enquiry: Enquiry): Promise<void> {
   if (!res.ok) throw new Error('We could not send your enquiry. Please try again or download the brief instead.')
 }
 
+// Laravel sets XSRF-TOKEN on every web response; sending it back as a header satisfies CSRF protection.
+export const xsrf = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '')
+
+/** Api\AccountController: the signed-in customer and their orders. */
+export type AccountOrder = Pick<CustomerOrder, 'reference' | 'status' | 'created_at' | 'due_date' | 'amount'> & {
+  item_name: string
+  /** The stage's label, not its key. */
+  stage: string
+  tracking_url: string
+  can_cancel: boolean
+  cancel_requested_at: string | null
+  cancel_closed_at: string | null
+}
+export type Account = { email: string; name: string; company: string | null; orders: AccountOrder[] }
+
+/** The customer account API: session cookie and CSRF, unlike the rest of the public API. */
+export async function accountFetch<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(base + '/account' + path, {
+    method,
+    credentials: 'include',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (res.status === 204) return undefined as T
+  const json = await res.json().catch(() => ({}))
+  if (res.ok) return json as T
+  if (res.status === 401 || res.status === 419) throw new Error('You have been signed out. Please reload the page and try again.')
+  if (res.status === 429) throw new Error('Too many tries. Please wait a minute.')
+  const errors = Object.values((json.errors ?? {}) as Record<string, string[]>)
+  throw new Error(errors[0]?.[0] ?? (res.status < 500 && json.message ? json.message : 'Something went wrong. Please try again.'))
+}
+
 /** Emails the customer their order links. The answer is the same whether or not the email has orders. */
 export async function resendOrderLinks(email: string): Promise<string> {
   const res = await fetch(base + '/orders/resend', { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) })

@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
@@ -13,6 +14,9 @@ use Illuminate\Support\Str;
 #[Hidden(['access_key'])]
 class Order extends Model
 {
+    /** Set here too, not only in the database: a just-created order goes to Stripe without being re-read. */
+    protected $attributes = ['currency' => 'GBP'];
+
     /** Payment status. */
     public const STATUSES = ['pending' => 'Awaiting payment', 'paid' => 'Paid', 'failed' => 'Failed', 'expired' => 'Expired', 'refunded' => 'Refunded'];
 
@@ -42,7 +46,26 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'discount_amount' => 'decimal:2', 'paid_at' => 'datetime', 'delivered_at' => 'datetime', 'due_date' => 'date:Y-m-d'];
+        return ['amount' => 'decimal:2', 'discount_amount' => 'decimal:2', 'paid_at' => 'datetime', 'delivered_at' => 'datetime', 'cancel_requested_at' => 'datetime', 'cancel_closed_at' => 'datetime', 'due_date' => 'date:Y-m-d'];
+    }
+
+    /**
+     * A customer's orders by email, newest first: paid, refunded, or added by the team; not abandoned checkouts.
+     * The address is compared again in PHP because MySQL treats accented lookalikes ("gmaíl.com") as equal.
+     *
+     * @return Collection<int, Order>
+     */
+    public static function ofCustomer(string $email): Collection
+    {
+        return static::whereRaw('lower(customer_email) = ?', [Str::lower($email)])
+            ->where(fn ($q) => $q->whereIn('status', ['paid', 'refunded'])->orWhere('source', 'manual'))
+            ->latest()->orderByDesc('id')->get()
+            ->filter(fn (Order $o) => Str::lower($o->customer_email) === Str::lower($email))->values();
+    }
+
+    public function canRequestCancellation(): bool
+    {
+        return $this->status === 'paid' && ! $this->cancel_requested_at && ! in_array($this->stage, ['delivered', 'support'], true);
     }
 
     /** The customer's private order page. Whoever has this link can see the order, so it is only emailed to the customer. */

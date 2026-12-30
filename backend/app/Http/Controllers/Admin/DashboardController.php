@@ -116,6 +116,10 @@ class DashboardController extends Controller
                 ->latest('paid_at')->limit(5)->get()->map(fn (Order $item) => [
                     'label' => 'Paid order '.$item->reference, 'to' => '/admin/orders', 'date' => $item->paid_at,
                 ]));
+            $items = $items->concat(Order::whereNotNull('cancel_requested_at')->whereNull('cancel_closed_at')
+                ->latest('cancel_requested_at')->limit(5)->get()->map(fn (Order $item) => [
+                    'label' => 'Cancellation request '.$item->reference, 'to' => '/admin/orders?q='.$item->reference, 'date' => $item->cancel_requested_at,
+                ]));
         }
 
         // Drives the "new" badge next to Enquiries in the sidebar.

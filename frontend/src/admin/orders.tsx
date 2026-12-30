@@ -27,6 +27,9 @@ type Order = {
   discount_amount: string
   files: (OrderFile & { user_id: number | null })[]
   delivered_at: string | null
+  cancel_requested_at: string | null
+  cancel_reason: string | null
+  cancel_closed_at: string | null
   amount: string
   customer_name: string
   customer_email: string
@@ -195,6 +198,7 @@ export function Orders() {
                   <TableCell className="text-right tabular-nums">{gbp(Number(o.amount))}</TableCell>
                   <TableCell>
                     <Badge variant={o.status === 'paid' ? 'default' : o.status === 'pending' ? 'outline' : 'secondary'}>{o.source === 'manual' && o.status === 'pending' ? 'Manual · unpaid' : STATUSES[o.status]}</Badge>
+                    {o.cancel_requested_at && !o.cancel_closed_at && <Badge variant="destructive" className="ml-1">Cancellation request</Badge>}
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground sm:table-cell">{new Date(o.created_at).toLocaleString()}</TableCell>
                   <TableCell className="space-x-2 text-right">
@@ -247,6 +251,8 @@ function OrderDetails({ order: o, write, onSaved }: { order: Order; write: boole
         </Fact>
       </Facts>
 
+      {o.cancel_requested_at && <Cancellation order={o} write={write} onSaved={onSaved} />}
+
       {/* Order and files on the left, progress on the right, so a wide screen shows the whole order. */}
       <div className={'grid items-start gap-3 ' + (progress ? '@3xl:grid-cols-2' : '')}>
         <div className="grid gap-3">
@@ -293,6 +299,34 @@ function OrderDetails({ order: o, write, onSaved }: { order: Order; write: boole
         {progress && <Progress key={`${o.stage}-${o.due_date}`} order={o} write={write} onSaved={onSaved} />}
       </div>
     </DetailsShell>
+  )
+}
+
+/** The customer asked, in their account, to cancel this order. The refund is made in Stripe; this only records that it was dealt with. */
+function Cancellation({ order: o, write, onSaved }: { order: Order; write: boolean; onSaved: () => void }) {
+  async function close() {
+    try {
+      await adminFetch('POST', `/orders/${o.id}/cancellation/close`)
+      toast.success('Request closed.')
+      onSaved()
+    } catch (err) {
+      toast.error(apiError(err))
+    }
+  }
+  return (
+    <section className={card} aria-labelledby={`cancel-${o.id}`}>
+      <h3 id={`cancel-${o.id}`} className={cardTitle}>Cancellation request</h3>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Asked {new Date(o.cancel_requested_at!).toLocaleString()}.{' '}
+        {o.cancel_closed_at ? `Closed ${new Date(o.cancel_closed_at).toLocaleString()}.` : 'Nothing has been refunded yet: reply to the customer, and make any refund in Stripe.'}
+      </p>
+      <p className="mt-2 text-sm whitespace-pre-line">{o.cancel_reason || 'No reason given.'}</p>
+      {write && !o.cancel_closed_at && (
+        <ConfirmButton className="mt-3 self-start" variant="outline" size="sm" title="Close this request?" description="The customer sees that it has been dealt with. They are not emailed, so reply to them first." confirmLabel="Close request" onConfirm={() => void close()}>
+          Close request
+        </ConfirmButton>
+      )}
+    </section>
   )
 }
 

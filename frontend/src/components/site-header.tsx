@@ -129,6 +129,9 @@ export function SiteHeader() {
             </NavLink>
           ),
         )}
+        <NavLink className="mobile-account" to="/account">
+          My account
+        </NavLink>
         <Link className="mobile-contact" to="/contact">
           Start a project ↗
         </Link>

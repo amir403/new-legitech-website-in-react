@@ -2,6 +2,7 @@ import { createBrowserRouter, data, redirect } from 'react-router'
 import { adminRoute, loginRoute, passwordRoutes } from '@/admin/routes'
 import { LoadingShell, RootLayout, RouteError } from '@/layouts/root-layout'
 import { rootLoader } from '@/lib/site-settings'
+import * as account from '@/pages/account'
 import * as about from '@/pages/about'
 import * as checkout from '@/pages/checkout'
 import * as order from '@/pages/order'
@@ -55,6 +56,7 @@ export const router = createBrowserRouter([
       { path: 'checkout', Component: checkout.default, loader: checkout.loader, handle: noBand },
       { path: 'checkout/:type/:id', loader: checkout.addLoader },
       { path: 'order/:reference?', Component: order.default, loader: order.loader, handle: noBand },
+      { path: 'account', Component: account.default, loader: account.loader, handle: noBand },
       { path: 'contact', Component: contact.default, loader: contact.loader, handle: noBand },
       { path: 'privacy', Component: Privacy, handle: noBand },
       { path: 'terms', Component: Terms, handle: noBand },

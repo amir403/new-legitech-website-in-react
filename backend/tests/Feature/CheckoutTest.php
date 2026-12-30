@@ -34,7 +34,8 @@ class CheckoutTest extends TestCase
     private function fakeStripeSession(): void
     {
         $this->partialMock(StripeCheckout::class, function (MockInterface $mock) {
-            $mock->shouldReceive('createSession')->andReturnUsing(fn (Order $o) => ['id' => 'cs_test_'.$o->id, 'url' => 'https://checkout.stripe.com/c/pay/cs_test_'.$o->id]);
+            // Stripe refuses a session without a currency, so the order must have one before it is re-read.
+            $mock->shouldReceive('createSession')->withArgs(fn (Order $o) => $o->currency === 'GBP')->andReturnUsing(fn (Order $o) => ['id' => 'cs_test_'.$o->id, 'url' => 'https://checkout.stripe.com/c/pay/cs_test_'.$o->id]);
         });
     }
 

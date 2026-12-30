@@ -94,10 +94,10 @@ summary,.faqs [data-slot=accordion-trigger]{font-size:1.1rem;padding-block:20px}
 
 /* Nav: keep labels on one line now that it has a Pricing link; tighter spacing between tablet and desktop. */
 .nav nav a{white-space:nowrap}
-@media (min-width:901px) and (max-width:1280px){.nav{gap:12px}.nav nav{gap:0}.nav nav a{padding:10px 9px}.nav-cta{padding:10px 14px}}
+@media (min-width:900.02px) and (max-width:1290px){.nav{gap:12px}.nav nav{gap:0}.nav nav a{padding:10px 9px}.nav-cta{padding:10px 14px}}
 /* The floating navbar has less room: keep the logo readable and tighten the links instead. */
-@media (min-width:901px){.nav .site-logo{min-width:140px}}
-@media (min-width:901px) and (max-width:1120px){.nav nav a{padding:8px 6px;font-size:.9rem}.nav .site-logo{width:150px}.theme-toggle{width:42px;padding:0;justify-content:center}.theme-toggle span{display:none}}
+@media (min-width:900.02px){.nav .site-logo{min-width:140px}}
+@media (min-width:900.02px) and (max-width:1120px){.nav nav a{padding:8px 6px;font-size:.9rem}.nav .site-logo{width:150px}.theme-toggle{width:42px;padding:0;justify-content:center}.theme-toggle span{display:none}}
 /* Keyboard focus: one themed ring for links and controls (the original only styled form fields, in cyan that fades on the light theme). */
 :is(a,button,summary,[role=tab]):focus-visible{outline:2px solid var(--brand-text);outline-offset:3px}
 :root:not(.dark) & :is(input,select,textarea):focus{outline-color:var(--brand-text)}
@@ -416,7 +416,7 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .concept-index a:hover{border-color:var(--brand-text);color:var(--ink)}
 .concept-index span{color:var(--brand-text);font-weight:800}
 .concept-section{scroll-margin-top:90px}
-@media (min-width:901px){.concept-section.is-flipped{grid-template-columns:minmax(0,1fr) minmax(280px,.72fr)}.concept-section.is-flipped .concept-copy{order:2}}
+@media (min-width:900.02px){.concept-section.is-flipped{grid-template-columns:minmax(0,1fr) minmax(280px,.72fr)}.concept-section.is-flipped .concept-copy{order:2}}
 .concept-includes{list-style:none;padding:0}
 .concept-includes li{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px;color:var(--soft)}
 .concept-includes svg{flex:none;margin-top:3px;color:var(--brand-text)}
@@ -470,7 +470,7 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 @media (max-width:1180px){.team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:680px){.team-grid{gap:10px}.team-photo{aspect-ratio:1}.team-initials{font-size:2.4rem}.team-badge{left:10px;bottom:10px;padding:4px 9px;font-size:.7rem}.team-body{padding:14px}.team-body h3{font-size:1.05rem}.team-role{font-size:.8rem}.team-bio{font-size:.84rem}}
 /* Contact: what happens next, and a shortcut to fixed-price packages. */
-@media (min-width:901px){.contact-layout:has(.contact-extras){grid-template-rows:auto 1fr;row-gap:0}.contact-layout:has(.contact-extras)>aside{position:static;grid-column:1;grid-row:1}.contact-layout>form{grid-column:2;grid-row:1 / span 2;align-self:start}.contact-extras{grid-column:1;grid-row:2}}
+@media (min-width:900.02px){.contact-layout:has(.contact-extras){grid-template-rows:auto 1fr;row-gap:0}.contact-layout:has(.contact-extras)>aside{position:static;grid-column:1;grid-row:1}.contact-layout>form{grid-column:2;grid-row:1 / span 2;align-self:start}.contact-extras{grid-column:1;grid-row:2}}
 .contact-next{margin-top:28px;padding:22px;border:1px solid var(--line);border-radius:var(--radius)}
 .contact-next h3{margin:0 0 16px;font-size:1.05rem}
 .contact-next ol{display:grid;gap:16px;margin:0;padding:0;list-style:none}
@@ -573,6 +573,12 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .order-lookup{max-width:620px;margin-top:10px}.order-lookup-row{display:flex;gap:12px;flex-wrap:wrap}.order-lookup-row input{flex:1 1 260px}.order-lookup .is-error{color:#ff8a80}:root:not(.dark) & .order-lookup .is-error{color:#b42318}
 @media (max-width:1180px){.order-stages{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:900px){.order-layout{grid-template-columns:1fr}}
+/* Customer account */
+.nav nav :is(.mobile-account,.mobile-contact){display:none}@media (max-width:900px){.nav nav :is(.mobile-account,.mobile-contact){display:flex}}
+.text-button{padding:10px 0;border:0;background:none;color:var(--soft);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.text-button:hover{color:var(--brand-text)}
+.account-form a,.order-help a:not(.outline-button),.order-items p a{text-decoration:underline;text-underline-offset:3px}
+.account-form{display:grid;gap:10px;margin-top:14px;padding:20px}.account-form label{margin:6px 0 0}.account-form p{margin:0}.order-items .small-copy:empty{margin:0}.account-form .outline-button,.account-form .pill{justify-self:start}.order-items .hero-actions{align-items:center;margin-top:14px}
+:is(.outline-button,.text-button):disabled{opacity:.6;cursor:default}.order-items .is-error{color:#ff8a80}:root:not(.dark) & .order-items .is-error{color:#b42318}
 @media (max-width:680px){.order-stages{grid-template-columns:1fr 1fr}}
 
 /* Admin draft preview banner, and lists/bold written with the admin's text formatting. */
@@ -668,7 +674,7 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 @media (max-width:900px){.home-contact{grid-template-columns:1fr}.home-contact-pitch{position:static}}
 
 /* Header Services menu (desktop): opens on hover or keyboard focus. */
-@media (min-width:901px){
+@media (min-width:900.02px){
 .nav-services{display:flex}
 .mega{position:absolute;left:0;right:0;top:calc(100% + 8px);display:grid;grid-template-columns:minmax(0,3fr) minmax(220px,1fr);gap:18px;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(var(--abyss-rgb),.97);box-shadow:0 30px 80px rgba(0,0,0,.45);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity 180ms var(--ease-out),transform 180ms var(--ease-out),visibility 0s linear 180ms}
 .mega::before{content:"";position:absolute;left:0;right:0;top:-24px;height:24px}
@@ -828,8 +834,9 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .service-art-large svg{max-height:none}
 /* Cart: header link (only rendered when the cart has items), add buttons and the checkout list. */
 .nav:has(.cart-link){grid-template-columns:auto 1fr repeat(3,auto)}
+@media (min-width:900.02px) and (max-width:980px){.nav:has(.cart-link){grid-template-columns:auto 1fr auto auto}.nav:has(.cart-link) .nav-cta{display:none}}
 @media (max-width:900px){.nav:has(.cart-link){grid-template-columns:auto 1fr auto auto}.cart-link{justify-self:end}}
-@media (max-width:1280px){.cart-link{gap:6px;padding:10px 12px}.cart-label{display:none}}
+@media (max-width:1400px){.cart-link{gap:6px;padding:10px 12px}.cart-label{display:none}}
 .cart-link{min-height:42px;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.06);color:var(--ink);font-weight:800}
 .cart-link:hover{border-color:var(--brand-text)}
 .cart-count{min-width:22px;padding:1px 7px;border-radius:999px;background:var(--brand);color:var(--night);font-size:.8rem;text-align:center}

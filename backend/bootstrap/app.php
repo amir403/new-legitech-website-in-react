@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function () {
             Route::middleware('web')->prefix('api/admin')->group(base_path('routes/admin.php'));
+            Route::middleware('web')->prefix('api/account')->group(base_path('routes/account.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

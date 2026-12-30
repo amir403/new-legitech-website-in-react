@@ -75,6 +75,7 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
         Route::post('orders', [OrderController::class, 'store']);
         Route::put('orders/{order}', [OrderController::class, 'update']);
         Route::post('orders/{order}/progress', [OrderController::class, 'progress']);
+        Route::post('orders/{order}/cancellation/close', [OrderController::class, 'closeCancellation']);
         Route::post('orders/{order}/files', [OrderController::class, 'upload'])->middleware('throttle:60,1');
         Route::get('orders/{order}/files/{file}', [OrderController::class, 'file'])->whereNumber('file');
         Route::delete('orders/{order}/files/{file}', [OrderController::class, 'deleteFile'])->whereNumber('file');

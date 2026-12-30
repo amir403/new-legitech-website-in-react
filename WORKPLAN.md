@@ -31,12 +31,13 @@ legitech-new/
 | team_members | slug, name, role, bio, photo_url, linkedin_url, sort_order, is_published (managed in Admin → Team) |
 | enquiries | name, email, company, service, budget, timeline, idea, status (new/contacted/closed), timestamps |
 | users | admin logins: role_id (0 = super admin), two_factor_secret (encrypted), two_factor_confirmed_at |
+| customers | email, name, company (customer accounts; orders belong to them by `customer_email`) |
 | roles | name, permissions (json: module => view/manage) |
 | settings | key, value (fields listed in `Setting::FIELDS`) |
 | enquiry_notes | enquiry_id, user_id, body |
 | media | path, thumb_path, original_name, size, width, height, alt, user_id (Admin → Media library) |
 | activity_log | user_id, action, area, subject, fields (names only), created_at |
-| pricing_categories, packages, package_features, addons, bundles, orders (+ access_key, stage, due_date), order_items (+ details), order_updates | see `PRICING-CHECKOUT-PLAN.md` |
+| pricing_categories, packages, package_features, addons, bundles, orders (+ access_key, stage, due_date, cancel_requested_at, cancel_reason, cancel_closed_at), order_items (+ details), order_updates | see `PRICING-CHECKOUT-PLAN.md` |
 
 ## API
 
@@ -49,6 +50,10 @@ GET  /api/team
 GET  /api/settings            public site settings only
 GET  /api/orders/{reference}?key=…   the customer's private order page   POST /api/orders/resend (throttled)
 POST /api/enquiries           throttle 5/min per IP, returns 201
+
+# customer account (session + CSRF, guard `customer`)
+GET  /api/account             null when signed out   POST /api/account/code|login|logout   PATCH /api/account/profile
+POST /api/account/orders/{reference}/cancel
 
 # admin (session + CSRF; auth required except me, login, two-factor code, forgot/reset password)
 GET  /api/admin/me            POST /api/admin/login (throttle 5/min)   POST /api/admin/login/two-factor   POST /api/admin/logout
@@ -76,6 +81,8 @@ Pricing (`/api/pricing*`, `/api/admin/pricing/*`), checkout (`/api/checkout*`, `
 8. **Deploy** — also `php artisan storage:link` and route `/storage` to Laravel for uploaded images; `npm run build` output served by Apache with an SPA fallback `.htaccess`; Laravel `public/` serving `/api` (the React app serves `/admin`); production `.env`, mail driver, `php artisan optimize`.
 
 9. **Pricing + checkout** (built) — DB-driven packages, add-ons and bundles with admin screens; Stripe Checkout (Klarna via Stripe) and admin orders. Off until Stripe keys are set; cancellation and refund terms are drafted in `legal.tsx` and need a legal check. See `PRICING-CHECKOUT-PLAN.md`.
+
+10. **Customer accounts** (part 1 built) — `/account`: emailed-code sign-in, all orders, profile, cancellation requests. Part 2: monthly maintenance as Stripe subscriptions, with Stripe's Customer Portal for cancelling, cards and invoices. It needs fixed monthly prices and Stripe test keys.
 
 ## Dev commands
 

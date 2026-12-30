@@ -31,6 +31,7 @@ class OrderPaid extends Notification
                 ->line("Your order reference is **{$o->reference}**.")
                 ->line('Your order page shows what is included, where the work is and the expected delivery date. We will also email you at each step.')
                 ->action('View your order', $o->trackingUrl())
+                ->line('You can see all your orders at '.config('app.site_url').'/account: sign in with this email address, no password needed.')
                 ->line('Keep this email: anyone with the link can see your order.');
         }
 

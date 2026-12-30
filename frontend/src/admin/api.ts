@@ -1,4 +1,5 @@
 import { redirect } from 'react-router'
+import { xsrf } from '@/lib/api'
 
 /** Thrown on 422 so forms can show Laravel's messages next to each field. */
 export class AdminValidationError extends Error {
@@ -8,9 +9,6 @@ export class AdminValidationError extends Error {
     this.errors = errors
   }
 }
-
-// Laravel sets XSRF-TOKEN on every web response; sending it back as a header satisfies CSRF protection.
-const xsrf = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '')
 
 // The API may be on another subdomain (VITE_API_URL); its session cookie is shared through SESSION_DOMAIN.
 export const adminBase = (import.meta.env.VITE_API_URL ?? '/api') + '/admin'

@@ -60,6 +60,15 @@ class OrderController extends Controller
         return response()->json(['data' => $order->load(['items', 'files', 'updates.user:id,name'])]);
     }
 
+    /** The team has dealt with a cancellation request (the refund itself is made in Stripe). */
+    public function closeCancellation(Order $order): JsonResponse
+    {
+        abort_unless($order->cancel_requested_at && ! $order->cancel_closed_at, 409, 'There is no open cancellation request.');
+        $order->forceFill(['cancel_closed_at' => now()])->save();
+
+        return response()->json(null, 204);
+    }
+
     /** The team's finished files, kept private until "Deliver". */
     public function upload(Request $request, Order $order): JsonResponse
     {

@@ -73,6 +73,7 @@ export function SiteFooter() {
               {l.label}
             </Link>
           ))}
+          <Link to="/account">My account</Link>
         </nav>
         <div>
           <h3>What we do</h3>

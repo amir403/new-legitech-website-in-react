@@ -4,6 +4,7 @@ import { Link, useLoaderData, useRevalidator, useSearchParams, type LoaderFuncti
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { fileSize, get, gbp, orderFileUrl, resendOrderLinks, uploadOrderFile, whatsappLink, type CustomerOrder } from '@/lib/api'
+import { PAYMENT, day } from '@/lib/order-text'
 import { useSiteSettings } from '@/lib/site-settings'
 
 /** `/order/:reference?key=…` from the customer's emails. A wrong or missing key shows the "send me my link" form. */
@@ -28,16 +29,6 @@ const STAGE_INFO: Record<string, [string, LucideIcon]> = {
   review: ['You check it and tell us what to change.', Eye],
   delivered: ['Live, handed over and explained.', Rocket],
   support: ['Fixes and small changes after launch.', LifeBuoy],
-}
-
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-
-const PAYMENT: Record<CustomerOrder['status'], string> = {
-  paid: 'Paid',
-  pending: 'Awaiting payment',
-  failed: 'Payment failed',
-  expired: 'Payment not completed',
-  refunded: 'Refunded',
 }
 
 export default function OrderPage() {
@@ -198,6 +189,9 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
           </ol>
           <div className="order-help">
             <p>Questions about your project? Quote {order.reference}.</p>
+            <p>
+              <Link to="/account">See all your orders</Link>
+            </p>
             <div className="hero-actions">
               {settings.contact_email && (
                 <a className="outline-button" href={`mailto:${settings.contact_email}?subject=${encodeURIComponent('Order ' + order.reference)}`}>

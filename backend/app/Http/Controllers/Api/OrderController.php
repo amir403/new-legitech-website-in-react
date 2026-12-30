@@ -85,9 +85,7 @@ class OrderController extends Controller
     public function resend(Request $request): JsonResponse
     {
         $email = $request->validate(['email' => ['required', 'email', 'max:254']])['email'];
-        $orders = Order::where('customer_email', $email)->whereIn('status', ['paid', 'refunded'])
-            ->orWhere(fn ($q) => $q->where('customer_email', $email)->where('source', 'manual'))
-            ->latest()->limit(10)->get();
+        $orders = Order::ofCustomer($email)->take(10);
 
         if ($orders->isNotEmpty()) {
             try {

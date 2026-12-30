@@ -10,7 +10,7 @@ const privacy: Notice = {
   title: 'Privacy notice',
   description: 'How the LegiTech.io website handles the information you send through the contact and checkout forms.',
   intro: 'How this website handles the information you send us.',
-  updated: '2026-12-11',
+  updated: '2026-12-30',
   other: { to: '/terms', label: 'Website terms' },
   sections: [
     ['About this notice', 'This notice describes this website and its contact form. It does not describe data processing in a client project, which is covered by its own agreed documentation.'],
@@ -18,6 +18,7 @@ const privacy: Notice = {
     ['How we use it', 'We store your enquiry in our website database and email it to our team so we can reply and discuss your project. We do not sell it or use it for advertising.'],
     ['Online payments', 'When you buy a package, bundle, add-on or shop item we record your name, email address, company (if given), any notes, the order and any discount code used. Payment is handled by Stripe: card details, and Klarna details if you choose Klarna, go directly to them and are never sent to or stored by us. We receive confirmation of the payment and its reference.'],
     ['Shop briefs and files', 'For shop items we store the answers you give in your brief (for example your company name, colours, contact details for a business card or email signature), the files you upload on your order page (such as a sketch or your current logo) and the finished files we deliver. They are kept privately with your order and can only be opened with the link in your order emails, or by our team. We keep these files while we may need them for your project and its aftercare, and delete them when you ask us to; the order record itself is kept as described below.'],
+    ['Your account', 'When you sign in to My account we email you a one-time code and keep your email address, name and company (if given), so we can show your orders. A cookie that is only used to keep you signed in and to protect the forms is set. If you ask to cancel an order, we store your request and its reason with the order.'],
     ['How long we keep it', 'We keep enquiries only as long as we need them to respond and to manage any project that follows. You can ask us to delete your enquiry at any time. Order and payment records are kept for six years, as UK tax rules require.'],
     ['Copying and downloading', 'Copy brief places the text on your device clipboard, and Download brief saves a text file to your device. Neither sends anything to us.'],
     ['Website services', 'Fonts are served from this website, not from a third party. Your light or dark theme choice and the contents of your cart are saved in your browser’s local storage. The website does not use analytics or advertising trackers. Our hosting provider may keep standard technical logs. If you use the WhatsApp button, your chat is handled by WhatsApp under its own privacy terms.'],
