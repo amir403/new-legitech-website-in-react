@@ -15,7 +15,9 @@ use App\Http\Controllers\Admin\DiscountCodeController;
 use App\Http\Controllers\Admin\EnquiryController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PackageController;
+use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('me', [AuthController::class, 'me']);
@@ -83,9 +85,15 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
         Route::delete('orders/{order}', [OrderController::class, 'destroy']);
     });
 
+    Route::middleware('admin.module:subscriptions')->group(function () {
+        Route::get('subscriptions', [SubscriptionController::class, 'index']);
+        Route::get('subscriptions/export', [SubscriptionController::class, 'export']);
+    });
+
     Route::apiResource('shop/products', ProductController::class)->middleware('admin.module:shop-products');
     Route::apiResource('shop/discount-codes', DiscountCodeController::class)->middleware('admin.module:shop-discounts');
 
+    Route::apiResource('pricing/plans', PlanController::class)->middleware('admin.module:pricing-plans');
     Route::prefix('pricing')->group(function () {
         $pricing = [
             'packages' => [PackageController::class, 'package'],

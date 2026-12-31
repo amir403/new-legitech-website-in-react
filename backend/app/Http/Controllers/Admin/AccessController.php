@@ -17,10 +17,10 @@ class AccessController extends Controller
 {
     public const MODULES = [
         'users' => 'Users', 'roles' => 'Roles & Rights', 'enquiries' => 'Enquiries',
-        'orders' => 'Orders', 'services' => 'Services', 'insights' => 'Insights',
+        'orders' => 'Orders', 'subscriptions' => 'Subscriptions', 'services' => 'Services', 'insights' => 'Insights',
         'work-concepts' => 'Work concepts', 'industries' => 'Industries', 'team' => 'Team',
         'pricing-packages' => 'Packages', 'pricing-addons' => 'Add-ons', 'pricing-bundles' => 'Bundles',
-        'pricing-categories' => 'Pricing categories', 'shop-products' => 'Shop products', 'shop-discounts' => 'Discount codes',
+        'pricing-categories' => 'Pricing categories', 'pricing-plans' => 'Monthly plans', 'shop-products' => 'Shop products', 'shop-discounts' => 'Discount codes',
         'settings' => 'Site settings', 'activity' => 'Activity log', 'media' => 'Media library',
     ];
 

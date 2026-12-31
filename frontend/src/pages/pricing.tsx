@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useLoaderData, useNavigate } from 'react-router'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { gbp, get, type Bundle, type Package, type PricedItem, type Pricing as PricingData } from '@/lib/api'
+import { gbp, get, type Bundle, type Package, type Plan, type PricedItem, type Pricing as PricingData } from '@/lib/api'
 import { cart, conflicts, useCart, type CartItem } from '@/lib/cart'
 import { HeroRotator } from '@/components/live'
 
@@ -266,8 +266,55 @@ function BundleCard({ bundle }: { bundle: Bundle }) {
   )
 }
 
+/** Hidden until the team has set a price and switched a plan on. */
+function PlansSection({ plans }: { plans: Plan[] }) {
+  if (!plans.length) return null
+  return (
+    <section className="section" id="plans">
+      <div className="section-heading">
+        <p className="eyebrow">MONTHLY PLANS</p>
+        <div>
+          <h2>
+            Care after
+            <br />
+            launch.
+          </h2>
+          <p>One fixed price a month. Cancel any time from your account.</p>
+        </div>
+      </div>
+      <div className="package-grid">
+        {plans.map((p) => (
+          <article key={p.id} className="package-card">
+            <div className="package-head">
+              <h3>{p.name}</h3>
+            </div>
+            {p.description && <p className="package-desc">{p.description}</p>}
+            <p className="package-price">
+              <PriceRange display={gbp(p.monthly_price)} />
+              <span className="package-price-note">a month, no VAT</span>
+            </p>
+            {p.features.length > 0 && (
+              <ul className="plan-features">
+                {p.features.map((f) => (
+                  <li key={f}>
+                    <Check aria-hidden="true" size={16} strokeWidth={3} />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link className="outline-button package-cta" to={`/subscribe/${p.id}`}>
+              Choose plan <span className="sr-only">{p.name}</span>
+            </Link>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 export default function Pricing() {
-  const { categories, general_addons, bundles } = useLoaderData<typeof loader>()
+  const { categories, general_addons, bundles, plans } = useLoaderData<typeof loader>()
   return (
     <>
       <title>Pricing | LegiTech.io</title>
@@ -333,6 +380,7 @@ export default function Pricing() {
           </Tabs>
         )}
       </section>
+      <PlansSection plans={plans} />
 
       <section className="section">
         <div className="section-heading">

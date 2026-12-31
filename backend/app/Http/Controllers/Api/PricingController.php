@@ -10,6 +10,7 @@ use App\Http\Resources\PricingCategoryResource;
 use App\Models\Addon;
 use App\Models\Bundle;
 use App\Models\Package;
+use App\Models\Plan;
 use App\Models\PricingCategory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -20,7 +21,8 @@ use Illuminate\Support\Facades\Cache;
 /** Public pricing. Only active rows are returned. The admin pricing controllers flush CACHE_KEY on every write. */
 class PricingController extends Controller
 {
-    public const CACHE_KEY = 'pricing';
+    // Change this when the shape of the data changes, so an upload never serves the old one.
+    public const CACHE_KEY = 'pricing-2';
 
     public function index(Request $request): JsonResponse
     {
@@ -32,6 +34,7 @@ class PricingController extends Controller
             ])->get()),
             'general_addons' => AddonResource::collection(Addon::active()->ordered()->whereNull('pricing_category_id')->get()),
             'bundles' => BundleResource::collection($this->bundleQuery()->get()),
+            'plans' => Plan::active()->ordered()->get()->map(fn (Plan $p) => [...$p->only('id', 'name', 'description', 'features'), 'monthly_price' => (float) $p->monthly_price]),
         ], JSON_THROW_ON_ERROR), true));
 
         return response()->json(['data' => $data]);

@@ -93,7 +93,10 @@ export type Bundle = PricedItem & {
 
 export type PricingCategory = { id: number; name: string; slug: string; packages: Package[]; addons: PricedItem[] }
 
-export type Pricing = { categories: PricingCategory[]; general_addons: PricedItem[]; bundles: Bundle[] }
+/** A monthly plan, charged by Stripe every month until cancelled. */
+export type Plan = { id: number; name: string; description: string | null; features: string[]; monthly_price: number }
+
+export type Pricing = { categories: PricingCategory[]; general_addons: PricedItem[]; bundles: Bundle[]; plans: Plan[] }
 
 /** Api\ShopController. A product's price is the option the buyer picks. */
 export type ProductOption = { id: number; name: string; revisions: string; delivery_time: string; price: number }
@@ -149,6 +152,9 @@ export type CheckoutRequest = {
   delivery_method?: 'email' | 'link'
   discount_code?: string
   name: string; email: string; company: string; notes: string; accept_terms: boolean; website: string }
+
+/** Api\SubscriptionController. */
+export type SubscribeRequest = { plan_id: number; name: string; email: string; company: string; accept_terms: boolean; website: string }
 
 export type OrderStatus = { reference: string; item_name: string; amount: number; status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded'; tracking_url: string | null }
 
@@ -214,8 +220,8 @@ export const fileSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 10485
 export const gbp = (n: number) => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })
 
 /** Returns the Stripe Checkout URL to send the visitor to. */
-export async function startCheckout(request: CheckoutRequest): Promise<string> {
-  const res = await fetch(base + '/checkout', {
+export async function startCheckout(request: CheckoutRequest | SubscribeRequest, path: '/checkout' | '/subscribe' = '/checkout'): Promise<string> {
+  const res = await fetch(base + path, {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
@@ -266,7 +272,20 @@ export type AccountOrder = Pick<CustomerOrder, 'reference' | 'status' | 'created
   cancel_requested_at: string | null
   cancel_closed_at: string | null
 }
-export type Account = { email: string; name: string; company: string | null; orders: AccountOrder[] }
+export type AccountSubscription = {
+  reference: string
+  plan_name: string
+  amount: number
+  /** Stripe's status, e.g. active, past_due, canceled. */
+  status: string
+  status_label: string
+  started_at: string
+  current_period_end: string | null
+  cancel_at: string | null
+  ended_at: string | null
+  can_cancel: boolean
+}
+export type Account = { email: string; name: string; company: string | null; orders: AccountOrder[]; subscriptions: AccountSubscription[] }
 
 /** The customer account API: session cookie and CSRF, unlike the rest of the public API. */
 export async function accountFetch<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {

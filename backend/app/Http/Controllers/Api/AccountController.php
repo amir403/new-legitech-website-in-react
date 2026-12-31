@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Setting;
+use App\Models\Subscription;
 use App\Notifications\AccountCode;
 use App\Notifications\CancellationRequested;
+use App\Services\StripeCheckout;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,9 +18,10 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Stripe\Exception\ApiErrorException;
 use Throwable;
 
-/** The customer's account: sign in with an emailed code, see every order, ask to cancel. Uses the "customer" guard, never the admin's. */
+/** The customer's account: sign in with an emailed code, see every order, ask to cancel, manage monthly plans. Uses the "customer" guard, never the admin's. */
 class AccountController extends Controller
 {
     private const CODE_MINUTES = 10;
@@ -38,6 +41,12 @@ class AccountController extends Controller
                 'tracking_url' => $o->trackingUrl(),
                 'can_cancel' => $o->canRequestCancellation(),
             ])->values(),
+            'subscriptions' => Subscription::ofCustomer($customer->email)->map(fn (Subscription $s) => [
+                ...$s->only('reference', 'plan_name', 'status', 'started_at', 'current_period_end', 'cancel_at', 'ended_at'),
+                'amount' => (float) $s->amount,
+                'status_label' => Subscription::STATUSES[$s->status] ?? $s->status,
+                'can_cancel' => $s->canCancel(),
+            ]),
         ] : null]);
     }
 
@@ -99,6 +108,22 @@ class AccountController extends Controller
         ]));
 
         return $this->show();
+    }
+
+    /** Stripe's page for one of their plans: straight to cancelling it, or to the card and invoices. */
+    public function portal(Request $request, StripeCheckout $stripe, string $reference): JsonResponse
+    {
+        $cancel = $request->validate(['cancel' => ['sometimes', 'boolean']])['cancel'] ?? false;
+        $subscription = Subscription::ofCustomer($request->user('customer')->email)->firstWhere('reference', $reference) ?? abort(404);
+        abort_if($cancel && ! $subscription->canCancel(), 409, 'This plan is already cancelled.');
+
+        try {
+            return response()->json(['url' => $stripe->portalUrl($subscription, $cancel)]);
+        } catch (ApiErrorException $e) {
+            report($e);
+
+            return response()->json(['message' => 'Stripe is not available.'], 502);
+        }
     }
 
     /** A request, not a cancellation: the team decides the refund, as some of the work may be done (see /terms). */

@@ -578,6 +578,7 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .text-button{padding:10px 0;border:0;background:none;color:var(--soft);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.text-button:hover{color:var(--brand-text)}
 .account-form a,.order-help a:not(.outline-button),.order-items p a{text-decoration:underline;text-underline-offset:3px}
 .account-form{display:grid;gap:10px;margin-top:14px;padding:20px}.account-form label{margin:6px 0 0}.account-form p{margin:0}.order-items .small-copy:empty{margin:0}.account-form .outline-button,.account-form .pill{justify-self:start}.order-items .hero-actions{align-items:center;margin-top:14px}
+.account-plans{margin-bottom:34px}.account-plans header strong{white-space:nowrap}.plan-features{display:grid;gap:10px;margin:0;padding:0;list-style:none;color:var(--soft)}.plan-features li{display:flex;gap:10px;align-items:flex-start}.plan-features svg{flex:none;margin-top:4px;color:var(--brand-text)}
 :is(.outline-button,.text-button):disabled{opacity:.6;cursor:default}.order-items .is-error{color:#ff8a80}:root:not(.dark) & .order-items .is-error{color:#b42318}
 @media (max-width:680px){.order-stages{grid-template-columns:1fr 1fr}}
 

@@ -3,6 +3,9 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\Subscription;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Stripe\Event;
 use Stripe\StripeClient;
@@ -25,7 +28,7 @@ class StripeCheckout
     public function createSession(Order $order): array
     {
         $site = config('app.site_url');
-        $stripe = new StripeClient(config('services.stripe.secret'));
+        $stripe = $this->client();
         // A one-off coupon for exactly this order's discount, so the Stripe receipt shows "Discount (CODE) −£x".
         $discounts = $order->discount_amount > 0 ? [['coupon' => $stripe->coupons->create([
             'amount_off' => (int) round($order->discount_amount * 100),
@@ -55,6 +58,87 @@ class StripeCheckout
         ], ['idempotency_key' => 'order-'.$order->reference]);
 
         return ['id' => $session->id, 'url' => $session->url];
+    }
+
+    /**
+     * Hosted Stripe Checkout for one monthly plan. Stripe takes the payments, retries failed ones and makes the invoices.
+     *
+     * @return array{id: string, url: string}
+     */
+    public function createSubscriptionSession(Subscription $subscription): array
+    {
+        $site = config('app.site_url');
+        $metadata = ['subscription_id' => $subscription->id, 'reference' => $subscription->reference];
+        $session = $this->client()->checkout->sessions->create([
+            'mode' => 'subscription',
+            'customer_email' => $subscription->customer_email,
+            'client_reference_id' => $subscription->reference,
+            'metadata' => $metadata,
+            'subscription_data' => ['metadata' => $metadata],
+            // shortcut: each subscriber gets their own product in Stripe; keep one product per plan there if Stripe's reports by plan are needed.
+            'line_items' => [[
+                'quantity' => 1,
+                'price_data' => [
+                    'currency' => strtolower($subscription->currency),
+                    'unit_amount' => (int) round($subscription->amount * 100),
+                    'recurring' => ['interval' => 'month'],
+                    'product_data' => ['name' => $subscription->plan_name],
+                ],
+            ]],
+            'success_url' => $site.'/account?plan=started',
+            'cancel_url' => $site.'/subscribe/'.$subscription->plan_id,
+        ], ['idempotency_key' => 'subscription-'.$subscription->reference]);
+
+        return ['id' => $session->id, 'url' => $session->url];
+    }
+
+    /** A subscription's current state, as columns of our subscriptions table. */
+    public function subscription(string $id): array
+    {
+        $s = $this->client()->subscriptions->retrieve($id);
+        $date = fn (?int $time) => $time ? Carbon::createFromTimestamp($time) : null;
+        $periodEnd = $s->items->data[0]->current_period_end;
+
+        return [
+            'status' => $s->status,
+            'stripe_customer_id' => $s->customer,
+            'current_period_end' => $date($periodEnd),
+            // Stripe reports "cancel at the end of the month" either as a date or as a flag.
+            'cancel_at' => $date($s->cancel_at ?? ($s->cancel_at_period_end ? $periodEnd : null)),
+            'ended_at' => $date($s->ended_at),
+        ];
+    }
+
+    /** A short-lived link to Stripe's own page for this subscription's card, invoices and cancellation. */
+    public function portalUrl(Subscription $subscription, bool $cancel): string
+    {
+        $stripe = $this->client();
+        $site = config('app.site_url');
+        // Set up from here, so nobody has to do it by hand in the Stripe Dashboard. Test and live keys each have their own.
+        $configuration = Cache::remember('stripe-portal-'.hash('sha256', $site.config('services.stripe.secret')), now()->addMonth(), fn () => $stripe->billingPortal->configurations->create([
+            'business_profile' => ['privacy_policy_url' => $site.'/privacy', 'terms_of_service_url' => $site.'/terms'],
+            'features' => [
+                'invoice_history' => ['enabled' => true],
+                'payment_method_update' => ['enabled' => true],
+                'subscription_cancel' => ['enabled' => true, 'mode' => 'at_period_end'],
+            ],
+        ])->id);
+
+        return $stripe->billingPortal->sessions->create([
+            'customer' => $subscription->stripe_customer_id,
+            'configuration' => $configuration,
+            'return_url' => $site.'/account?plan=changed',
+            ...($cancel ? ['flow_data' => [
+                'type' => 'subscription_cancel',
+                'subscription_cancel' => ['subscription' => $subscription->stripe_subscription_id],
+                'after_completion' => ['type' => 'redirect', 'redirect' => ['return_url' => $site.'/account?plan=changed']],
+            ]] : []),
+        ])->url;
+    }
+
+    private function client(): StripeClient
+    {
+        return new StripeClient(config('services.stripe.secret'));
     }
 
     /** Throws \Stripe\Exception\SignatureVerificationException or \UnexpectedValueException when the request isn't from Stripe. */

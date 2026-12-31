@@ -1,12 +1,12 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useLoaderData, useRevalidator } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useLoaderData, useRevalidator, useSearchParams } from 'react-router'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { accountFetch, gbp, type Account, type AccountOrder } from '@/lib/api'
+import { accountFetch, gbp, type Account, type AccountOrder, type AccountSubscription } from '@/lib/api'
 import { PAYMENT, day } from '@/lib/order-text'
 
-/** `/account`: the sign-in form when signed out, otherwise every order placed with that email address. */
+/** `/account`: the sign-in form when signed out, otherwise every order and monthly plan bought with that email address. */
 export const loader = async () => (await accountFetch<{ data: Account | null }>('GET', '')).data
 
 /** Runs one request at a time and keeps the message to show under the form. */
@@ -52,6 +52,7 @@ function SignIn() {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [sent, setSent] = useState(false)
+  const bought = useSearchParams()[0].get('plan') === 'started'
 
   const askForCode = (e: FormEvent) => {
     e.preventDefault()
@@ -73,11 +74,15 @@ function SignIn() {
     <section className="page-hero section">
       <p className="eyebrow">MY ACCOUNT</p>
       <h1>
-        See all your
+        {bought ? 'Thank you.' : 'See all your'}
         <br />
-        <span>orders.</span>
+        <span>{bought ? 'Your plan is being set up.' : 'orders.'}</span>
       </h1>
-      <p className="intro">No password needed. Enter the email address you ordered with and we will send you a 6-digit code.</p>
+      <p className="intro">
+        {bought
+          ? 'We will email you as soon as it has started, usually within a minute. To see your plan and invoices, sign in with the same email address. No password needed: we send you a 6-digit code.'
+          : 'No password needed. Enter the email address you ordered with and we will send you a 6-digit code.'}
+      </p>
       {sent ? (
         <form key="code" className="order-lookup" onSubmit={signIn}>
           <Label htmlFor="account-code">6-digit code</Label>
@@ -111,6 +116,14 @@ function SignIn() {
 function Dashboard({ account }: { account: Account }) {
   const { revalidate } = useRevalidator()
   const { busy, send, status } = useSend()
+  const [params, setParams] = useSearchParams()
+  const change = params.get('plan') // back from Stripe: "started" or "changed"
+  // Stripe tells our server a moment after it sends the customer back here, so load the page's data once more.
+  useEffect(() => {
+    if (!change) return
+    const timer = setTimeout(() => void revalidate(), 4000)
+    return () => clearTimeout(timer)
+  }, [change, revalidate])
 
   return (
     <>
@@ -134,8 +147,29 @@ function Dashboard({ account }: { account: Account }) {
           Sign out
         </button>
         {status}
+        {change && (
+          <p className="small-copy" role="status">
+            {change === 'started' ? 'Thank you. Your new plan shows here' : 'Changes you made to your plan show here'} within a minute.{' '}
+            <button type="button" className="text-button" onClick={() => setParams({}, { replace: true, preventScrollReset: true })}>
+              Hide
+            </button>
+          </p>
+        )}
       </section>
       <div className="section order-layout">
+        <div>
+        {account.subscriptions.length > 0 && (
+          <section aria-labelledby="plans-title" className="account-plans">
+            <h2 className="eyebrow" id="plans-title">
+              YOUR MONTHLY PLANS
+            </h2>
+            <div className="order-items">
+              {account.subscriptions.map((s) => (
+                <PlanCard key={s.reference} plan={s} />
+              ))}
+            </div>
+          </section>
+        )}
         <section aria-labelledby="orders-title">
           <h2 className="eyebrow" id="orders-title">
             YOUR ORDERS
@@ -151,6 +185,7 @@ function Dashboard({ account }: { account: Account }) {
             )}
           </div>
         </section>
+        </div>
         <aside aria-labelledby="details-title">
           <h2 className="eyebrow" id="details-title">
             YOUR DETAILS
@@ -159,6 +194,47 @@ function Dashboard({ account }: { account: Account }) {
         </aside>
       </div>
     </>
+  )
+}
+
+/** Card, invoices and cancelling happen on Stripe's own page; it sends the customer back here. */
+function PlanCard({ plan: s }: { plan: AccountSubscription }) {
+  const { busy, send, status } = useSend()
+  const open = (cancel: boolean) =>
+    void send(async () => {
+      const { url } = await accountFetch<{ url: string }>('POST', `/subscriptions/${encodeURIComponent(s.reference)}/portal`, { cancel })
+      window.location.assign(url)
+      return 'Opening Stripe…'
+    })
+  const failed = s.status === 'past_due' || s.status === 'unpaid'
+
+  return (
+    <article>
+      <header>
+        <h3>{s.plan_name}</h3>
+        <strong>{gbp(s.amount)} a month</strong>
+      </header>
+      <p className="small-copy">
+        {s.reference} · since {day(s.started_at)}
+      </p>
+      <ul className="order-terms">
+        <li>{s.cancel_at && !s.ended_at ? 'Cancelled' : s.status_label}</li>
+        {s.ended_at ? <li>Ended: {day(s.ended_at)}</li> : s.cancel_at ? <li>Active until: {day(s.cancel_at)}</li> : s.current_period_end && !failed && <li>Next payment: {day(s.current_period_end)}</li>}
+      </ul>
+      {failed && <p>We could not take your last payment. Please check or change your card.</p>}
+      {s.cancel_at && !s.ended_at && <p>No more payments are taken. To keep the plan after all, open “Card and invoices” before that date, choose the plan and then “Reactivate plan”.</p>}
+      <div className="hero-actions">
+        <button type="button" className="outline-button" disabled={busy} onClick={() => open(false)}>
+          Card and invoices <span className="sr-only">for {s.plan_name}</span>
+        </button>
+        {s.can_cancel && (
+          <button type="button" className="text-button" disabled={busy} onClick={() => open(true)}>
+            Cancel plan <span className="sr-only">{s.plan_name}</span>
+          </button>
+        )}
+      </div>
+      {status}
+    </article>
   )
 }
 

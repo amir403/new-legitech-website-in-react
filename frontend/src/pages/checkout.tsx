@@ -93,7 +93,7 @@ function CheckoutSteps({ current }: { current: number }) {
   )
 }
 
-const FieldMessage = ({ id, error }: { id: string; error?: string }) =>
+export const FieldMessage = ({ id, error }: { id: string; error?: string }) =>
   error ? (
     <p id={`${id}-error`} className="field-error">
       {error}

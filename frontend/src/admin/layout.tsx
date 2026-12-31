@@ -1,4 +1,4 @@
-import { BellIcon, HistoryIcon, ImageIcon, SettingsIcon, BoxesIcon, BriefcaseIcon, ChevronDownIcon, ExternalLinkIcon, FactoryIcon, InboxIcon, KeyRoundIcon, LayersIcon, LayoutDashboardIcon, LogOutIcon, NewspaperIcon, PuzzleIcon, ReceiptIcon, ShieldCheckIcon, ShoppingBagIcon, TagIcon, TicketPercentIcon, UserRoundIcon, UsersIcon, type LucideIcon } from 'lucide-react'
+import { BellIcon, HistoryIcon, ImageIcon, SettingsIcon, BoxesIcon, BriefcaseIcon, ChevronDownIcon, ExternalLinkIcon, FactoryIcon, InboxIcon, KeyRoundIcon, LayersIcon, LayoutDashboardIcon, LogOutIcon, NewspaperIcon, PuzzleIcon, ReceiptIcon, RepeatIcon, ShieldCheckIcon, ShoppingBagIcon, TagIcon, TicketPercentIcon, UserRoundIcon, UsersIcon, type LucideIcon } from 'lucide-react'
 import { DropdownMenu, Popover } from 'radix-ui'
 import { Link, NavLink, Outlet, isRouteErrorResponse, redirect, useLoaderData, useNavigate, useNavigation, useRouteError } from 'react-router'
 import { toast } from 'sonner'
@@ -20,7 +20,7 @@ export async function loader() {
   return { me, notifications, unread }
 }
 
-const icons: Record<string, LucideIcon> = { services: LayersIcon, insights: NewspaperIcon, 'work-concepts': BriefcaseIcon, industries: FactoryIcon, team: UsersIcon, 'pricing-packages': TagIcon, 'pricing-addons': PuzzleIcon, 'pricing-bundles': BoxesIcon, 'pricing-categories': LayersIcon, 'shop-products': ShoppingBagIcon, 'shop-discounts': TicketPercentIcon }
+const icons: Record<string, LucideIcon> = { services: LayersIcon, insights: NewspaperIcon, 'work-concepts': BriefcaseIcon, industries: FactoryIcon, team: UsersIcon, 'pricing-packages': TagIcon, 'pricing-addons': PuzzleIcon, 'pricing-bundles': BoxesIcon, 'pricing-categories': LayersIcon, 'pricing-plans': RepeatIcon, 'shop-products': ShoppingBagIcon, 'shop-discounts': TicketPercentIcon }
 
 const contentGroup = (label: string, group?: 'pricing' | 'shop') => ({
   label,
@@ -33,6 +33,7 @@ const groups = [
   { label: 'Daily', items: [
     { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboardIcon },
     { key: 'orders', label: 'Orders', icon: ReceiptIcon },
+    { key: 'subscriptions', label: 'Subscriptions', icon: RepeatIcon },
     { key: 'enquiries', label: 'Enquiries', icon: InboxIcon },
   ] },
   contentGroup('Shop', 'shop'),

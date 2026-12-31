@@ -8,8 +8,10 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Models\Subscription;
 use App\Notifications\OrderPaid;
 use App\Services\StripeCheckout;
+use App\Services\Subscriptions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -206,7 +208,7 @@ class CheckoutController extends Controller
         ]]);
     }
 
-    public function webhook(Request $request): JsonResponse
+    public function webhook(Request $request, Subscriptions $subscriptions): JsonResponse
     {
         try {
             $event = $this->stripe->verifyWebhook($request->getContent(), (string) $request->header('Stripe-Signature'));
@@ -216,13 +218,30 @@ class CheckoutController extends Controller
 
         $object = $event->data->object;
 
+        // Monthly plans: a finished checkout names its subscription, later events are about the subscription itself.
+        $plan = match (true) {
+            $event->type === 'checkout.session.completed' && ($object->mode ?? null) === 'subscription' => [Subscription::where('stripe_session_id', $object->id)->first(), $object->subscription],
+            in_array($event->type, ['customer.subscription.updated', 'customer.subscription.deleted'], true) => [Subscription::where('stripe_subscription_id', $object->id)->first(), $object->id],
+            default => null,
+        };
+        if ($plan) {
+            if ($plan[0]) {
+                $subscriptions->sync(...$plan);
+            }
+
+            return response()->json(['received' => true]);
+        }
+
         match ($event->type) {
             // Cards and Klarna are usually paid at completion; slower methods report later via async_payment_*.
             'checkout.session.completed' => $object->payment_status === 'paid' ? $this->markPaid($object) : null,
             'checkout.session.async_payment_succeeded' => $this->markPaid($object),
             'checkout.session.async_payment_failed' => $this->orderFor($object)->where('status', 'pending')->update(['status' => 'failed']),
-            'checkout.session.expired' => $this->orderFor($object)->where('status', 'pending')->update(['status' => 'expired']),
-            'charge.refunded' => $object->refunded
+            // One of the two: the session belongs to an order or to a monthly plan.
+            'checkout.session.expired' => $this->orderFor($object)->where('status', 'pending')->update(['status' => 'expired'])
+                ?: Subscription::where('stripe_session_id', $object->id)->where('status', 'pending')->update(['status' => 'expired']),
+            // Without a payment intent, where() would match every unpaid order.
+            'charge.refunded' => $object->refunded && $object->payment_intent
                 ? Order::where('stripe_payment_intent', $object->payment_intent)->update(['status' => 'refunded'])
                 : null,
             default => null,

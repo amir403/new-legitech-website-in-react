@@ -289,6 +289,32 @@ export const contentTypes: ContentType[] = [
     empty: { pricing_category_id: null, package_id: null, name: '', description: '', min_price: 0, max_price: 0, addon_ids: [], sort_order: 0, is_active: false },
   },
   {
+    key: 'pricing-plans',
+    api: '/pricing/plans',
+    label: 'Monthly plans',
+    singular: 'monthly plan',
+    title: 'name',
+    slug: false,
+    group: 'pricing',
+    metaLabel: 'Price',
+    meta: (row) => (row.monthly_price === null ? 'No price yet' : `${gbp(row.monthly_price)} a month`),
+    // Must match PlanController::validated() in the backend.
+    fields: [
+      { name: 'name', label: 'Name', kind: 'text', max: 120 },
+      { name: 'description', label: 'Short description', kind: 'textarea', optional: true, max: 500 },
+      { name: 'features', label: 'What is included', kind: 'list', help: 'One per line. Customers pay for exactly this every month.' },
+      { name: 'monthly_price', label: 'Price per month (£)', kind: 'money', optional: true, help: 'Needed before the plan can be shown. A new price is for new subscribers only; existing ones keep theirs.' },
+      { name: 'sort_order', label: 'Order', kind: 'number', help: 'Lower numbers show first.' },
+      { name: 'is_active', label: 'Shown on the pricing page', kind: 'switch' },
+    ],
+    sections: [
+      { title: 'Plan', fields: ['name', 'description', 'features'] },
+      { title: 'Price', fields: ['monthly_price'], side: true },
+      { title: 'Visibility', fields: ['is_active', 'sort_order'], side: true },
+    ],
+    empty: { name: '', description: '', features: [], monthly_price: null, sort_order: 0, is_active: false },
+  },
+  {
     key: 'shop-products',
     api: '/shop/products',
     label: 'Products',

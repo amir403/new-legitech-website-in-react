@@ -16,6 +16,7 @@ import * as serviceDetail from '@/pages/service-detail'
 import * as pricing from '@/pages/pricing'
 import * as services from '@/pages/services'
 import * as shop from '@/pages/shop'
+import * as subscribe from '@/pages/subscribe'
 import * as work from '@/pages/work'
 
 /** Old static URLs (legacy-static/*.html) → new routes, so existing links and search results keep working. */
@@ -55,6 +56,7 @@ export const router = createBrowserRouter([
       { path: 'checkout/cancelled', Component: checkout.CheckoutCancelled, handle: noBand },
       { path: 'checkout', Component: checkout.default, loader: checkout.loader, handle: noBand },
       { path: 'checkout/:type/:id', loader: checkout.addLoader },
+      { path: 'subscribe/:id', Component: subscribe.default, loader: subscribe.loader, handle: noBand },
       { path: 'order/:reference?', Component: order.default, loader: order.loader, handle: noBand },
       { path: 'account', Component: account.default, loader: account.loader, handle: noBand },
       { path: 'contact', Component: contact.default, loader: contact.loader, handle: noBand },

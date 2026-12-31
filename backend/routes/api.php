@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\EnquiryController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PricingController;
 use App\Http\Controllers\Api\ShopController;
+use App\Http\Controllers\Api\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::controller(ContentController::class)->group(function () {
@@ -32,6 +33,7 @@ Route::get('shop/{slug}', [ShopController::class, 'show']);
 Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1');
 Route::post('checkout/discount', [CheckoutController::class, 'discount'])->middleware('throttle:10,1,checkout-discount');
 Route::get('checkout/{sessionId}', [CheckoutController::class, 'show']);
+Route::post('subscribe', [SubscriptionController::class, 'store'])->middleware('throttle:10,1,subscribe');
 // Called by Stripe, not the site: authenticated by its signature, so no throttle.
 Route::post('stripe/webhook', [CheckoutController::class, 'webhook']);
 

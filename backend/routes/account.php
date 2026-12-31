@@ -13,5 +13,6 @@ Route::controller(AccountController::class)->group(function () {
         Route::post('logout', 'logout');
         Route::patch('profile', 'profile');
         Route::post('orders/{reference}/cancel', 'cancel')->middleware('throttle:10,1,account-cancel');
+        Route::post('subscriptions/{reference}/portal', 'portal')->middleware('throttle:10,1,account-portal');
     });
 });

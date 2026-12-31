@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Addon;
 use App\Models\Bundle;
 use App\Models\Package;
+use App\Models\Plan;
 use App\Models\PricingCategory;
 use Illuminate\Database\Seeder;
 
@@ -135,6 +136,17 @@ class PricingSeeder extends Seeder
             ],
             [$addon('e-commerce', 'Logo + brand kit')],
         );
+
+        // Drafts, one per package with monthly maintenance: hidden until the team sets the price and switches them on.
+        foreach (['website' => 'Software and security updates', 'store' => 'Theme and app updates'] as $kind => $updates) {
+            foreach (['Starter', 'Standard', 'Premium'] as $i => $tier) {
+                Plan::firstOrCreate(['name' => "{$tier} {$kind} care"], [
+                    'description' => 'Monthly care for a '.strtolower($tier)." {$kind}.",
+                    'features' => array_slice([$updates, 'Regular backups', 'Small content changes', 'Priority replies'], 0, $i + 2),
+                    'sort_order' => ($kind === 'store' ? 4 : 1) + $i,
+                ]);
+            }
+        }
     }
 
     private function bundle(array $attributes, array $addonIds): void

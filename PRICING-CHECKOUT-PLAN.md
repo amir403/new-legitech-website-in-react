@@ -51,14 +51,14 @@ Validation: `max_price >= min_price`; `sort_order` unique within the same catego
 
 1. Create a Stripe account, stay in **Test mode**, and copy the secret key (`sk_test_…`) into `backend/.env` as `STRIPE_SECRET`.
 2. Dashboard → Settings → Payment methods: switch on Klarna (and Apple Pay / Google Pay). Klarna needs a UK business address and has minimum/maximum amounts.
-3. Install the Stripe CLI and run `stripe listen --forward-to localhost:8000/api/stripe/webhook`. Copy the `whsec_…` it prints into `STRIPE_WEBHOOK_SECRET`.
+3. Install the Stripe CLI and run `stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded,customer.subscription.updated,customer.subscription.deleted --forward-to localhost:8000/api/stripe/webhook`. Copy the `whsec_…` it prints into `STRIPE_WEBHOOK_SECRET`.
 4. `SITE_URL=http://localhost:5173` in `.env` (where Stripe sends people back to). Then `php artisan config:clear`.
 5. Pay with test card `4242 4242 4242 4242`, any future date, any CVC.
 
 ### Before taking real payments
 
 - Cancellation and refund terms on `/terms` are drafted (`pages/legal.tsx`, based on the UK 14-day cancellation right for services bought online). Get them checked before taking live payments.
-- Live keys and a live webhook endpoint (`https://<domain>/api/stripe/webhook`, same events as above) in the Stripe Dashboard; `SITE_URL` = the live site.
+- Live keys and a live webhook endpoint (`https://<domain>/api/stripe/webhook`, the seven events in the `stripe listen` command above; without the two `customer.subscription.*` ones, renewals, failed payments and cancellations of monthly plans are never recorded) in the Stripe Dashboard; `SITE_URL` = the live site.
 - A real mail driver, so the confirmation emails actually send.
 
 ## Open questions

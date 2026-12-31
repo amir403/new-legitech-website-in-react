@@ -32,6 +32,8 @@ legitech-new/
 | enquiries | name, email, company, service, budget, timeline, idea, status (new/contacted/closed), timestamps |
 | users | admin logins: role_id (0 = super admin), two_factor_secret (encrypted), two_factor_confirmed_at |
 | customers | email, name, company (customer accounts; orders belong to them by `customer_email`) |
+| plans | name, description, features (json), monthly_price (null = not set), is_active, sort_order |
+| subscriptions | reference, plan_id, plan_name, amount, customer_*, status (Stripe's), stripe_*_id, started_at, current_period_end, cancel_at, ended_at |
 | roles | name, permissions (json: module => view/manage) |
 | settings | key, value (fields listed in `Setting::FIELDS`) |
 | enquiry_notes | enquiry_id, user_id, body |
@@ -50,10 +52,11 @@ GET  /api/team
 GET  /api/settings            public site settings only
 GET  /api/orders/{reference}?key=…   the customer's private order page   POST /api/orders/resend (throttled)
 POST /api/enquiries           throttle 5/min per IP, returns 201
+POST /api/subscribe           buy a monthly plan; returns the Stripe Checkout URL
 
 # customer account (session + CSRF, guard `customer`)
 GET  /api/account             null when signed out   POST /api/account/code|login|logout   PATCH /api/account/profile
-POST /api/account/orders/{reference}/cancel
+POST /api/account/orders/{reference}/cancel   POST /api/account/subscriptions/{reference}/portal   (Stripe page: card, invoices, cancel)
 
 # admin (session + CSRF; auth required except me, login, two-factor code, forgot/reset password)
 GET  /api/admin/me            POST /api/admin/login (throttle 5/min)   POST /api/admin/login/two-factor   POST /api/admin/logout
@@ -82,7 +85,7 @@ Pricing (`/api/pricing*`, `/api/admin/pricing/*`), checkout (`/api/checkout*`, `
 
 9. **Pricing + checkout** (built) — DB-driven packages, add-ons and bundles with admin screens; Stripe Checkout (Klarna via Stripe) and admin orders. Off until Stripe keys are set; cancellation and refund terms are drafted in `legal.tsx` and need a legal check. See `PRICING-CHECKOUT-PLAN.md`.
 
-10. **Customer accounts** (part 1 built) — `/account`: emailed-code sign-in, all orders, profile, cancellation requests. Part 2: monthly maintenance as Stripe subscriptions, with Stripe's Customer Portal for cancelling, cards and invoices. It needs fixed monthly prices and Stripe test keys.
+10. **Customer accounts** (built) — `/account`: emailed-code sign-in, all orders, profile, cancellation requests, and monthly plans as Stripe subscriptions with Stripe's Customer Portal for cancelling, cards and invoices. The six draft plans stay hidden until the owner sets their prices in Admin → Monthly plans; the terms need a legal check.
 
 ## Dev commands
 
