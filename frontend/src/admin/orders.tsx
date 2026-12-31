@@ -1,5 +1,5 @@
-import { CopyIcon, ExternalLinkIcon } from 'lucide-react'
-import { Fragment, useEffect, useState, type FormEvent } from 'react'
+import { CheckIcon, CopyIcon, DownloadIcon, ExternalLinkIcon, EyeIcon, EyeOffIcon, Trash2Icon, UploadIcon } from 'lucide-react'
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useLoaderData, useOutletContext, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
@@ -14,7 +14,7 @@ import { fileSize, gbp, type OrderFile } from '@/lib/api'
 import { ListFilters, TablePagination, fetchTablePage } from './table-pagination'
 import { adminBase, adminFetch, adminUpload, apiError, canAccess, getMe, type Admin } from './api'
 import { ConfirmButton } from './confirm-button'
-import { DetailsShell, Fact, Facts, card, cardTitle } from './details'
+import { DetailsShell, card, cardTitle } from './details'
 
 type Order = {
   id: number
@@ -54,6 +54,9 @@ const ALL = 'all'
 const REFRESH_MS = 15_000
 // Same keys and order as App\Models\Order::STAGES.
 const STAGES = { received: 'Order received', kickoff: 'Kickoff', design: 'Design', build: 'Build', review: 'Your review', delivered: 'Delivered', support: 'Aftercare and support' } as const
+
+/** "31 Dec 2026, 11:39": the month as a word, so day and month can't be mixed up. */
+const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const params = new URL(request.url).searchParams
@@ -222,7 +225,7 @@ export function Orders() {
                     <Badge variant={o.status === 'paid' ? 'default' : o.status === 'pending' ? 'outline' : 'secondary'}>{o.source === 'manual' && o.status === 'pending' ? 'Manual · unpaid' : STATUSES[o.status]}</Badge>
                     {o.cancel_requested_at && !o.cancel_closed_at && <Badge variant="destructive" className="ml-1">Cancellation request</Badge>}
                   </TableCell>
-                  <TableCell className="hidden text-muted-foreground sm:table-cell">{new Date(o.created_at).toLocaleString()}</TableCell>
+                  <TableCell className="hidden text-muted-foreground sm:table-cell">{when(o.created_at)}</TableCell>
                   <TableCell className="space-x-2 text-right">
                     <Button variant="outline" size="sm" aria-expanded={open === o.id} onClick={() => setOpen(open === o.id ? null : o.id)}>
                       {open === o.id ? 'Hide' : 'View'}
@@ -248,79 +251,181 @@ export function Orders() {
   )
 }
 
-/** An open order: a summary strip, then the order and brief, files and progress side by side. */
+/** An open order: the key facts and stage on top, then what the customer gave us on the left and the team's work on the right. */
 function OrderDetails({ order: o, write, onSaved }: { order: Order; write: boolean; onSaved: () => void }) {
   const shop = o.status === 'paid' && !!o.delivery_method
   const progress = o.status === 'paid' || o.source === 'manual'
+  const about = [o.company, o.source === 'manual' ? 'Added in the admin' : 'Online checkout', o.delivery_method && (o.delivery_method === 'email' ? 'Files by email' : 'Files by download link')].filter(Boolean)
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(o.tracking_url)
+      toast.success('Customer link copied. Only send it to this customer: anyone who has it can see the order.')
+    } catch {
+      window.prompt('Copy the customer link:', o.tracking_url)
+    }
+  }
 
   return (
     <DetailsShell>
-      <Facts>
-        <Fact label="Reference"><span className="font-mono">{o.reference}</span></Fact>
-        <Fact label="Total">
-          {gbp(Number(o.amount))}
-          {o.discount_code && <span className="font-normal text-muted-foreground"> · {o.discount_code} −{gbp(Number(o.discount_amount))}</span>}
-        </Fact>
-        <Fact label="Paid">{o.paid_at ? new Date(o.paid_at).toLocaleDateString() : STATUSES[o.status]}</Fact>
-        <Fact label="Company">{o.company || 'Not provided'}</Fact>
-        <Fact label="Source">{o.source === 'manual' ? 'Added in the admin' : 'Online checkout'}</Fact>
-        <Fact label={o.delivery_method ? 'Files by' : 'Stripe payment'}>
-          {o.delivery_method ? (o.delivery_method === 'email' ? 'Email attachment' : 'Download link') : o.stripe_payment_intent ? (
-            <a className="font-mono underline underline-offset-2" href={`https://dashboard.stripe.com/payments/${encodeURIComponent(o.stripe_payment_intent)}`} target="_blank" rel="noreferrer">
-              {o.stripe_payment_intent} ↗<span className="sr-only"> (opens Stripe in a new tab)</span>
-            </a>
-          ) : '—'}
-        </Fact>
-      </Facts>
+      <section className={card + ' gap-5'} aria-label="Summary">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-baseline gap-x-3 text-lg font-bold">
+              <span>{o.reference}</span>
+              <span className="tabular-nums">{gbp(Number(o.amount))}</span>
+              {o.discount_code && <span className="text-sm font-normal text-muted-foreground">after {o.discount_code}: −{gbp(Number(o.discount_amount))}</span>}
+            </p>
+            <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{about.join(' · ')}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {o.stripe_payment_intent && (
+              <Button asChild variant="outline" size="sm">
+                <a href={`https://dashboard.stripe.com/payments/${encodeURIComponent(o.stripe_payment_intent)}`} target="_blank" rel="noreferrer">
+                  Stripe payment <ExternalLinkIcon aria-hidden="true" />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </Button>
+            )}
+            <Button asChild variant="outline" size="sm">
+              <a href={o.tracking_url} target="_blank" rel="noreferrer">
+                Customer page <ExternalLinkIcon aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </Button>
+            <Button type="button" size="sm" onClick={() => void copyLink()}>
+              <CopyIcon aria-hidden="true" /> Copy customer link
+            </Button>
+          </div>
+        </div>
+        {progress && <Stages stage={o.stage} />}
+      </section>
 
       {o.cancel_requested_at && <Cancellation order={o} write={write} onSaved={onSaved} />}
 
-      {/* Order and files on the left, progress on the right, so a wide screen shows the whole order. */}
-      <div className={'grid items-start gap-3 ' + (progress ? '@3xl:grid-cols-2' : '')}>
+      <div className="grid items-start gap-3 @3xl:grid-cols-2">
         <div className="grid gap-3">
-        <section className={card} aria-labelledby={`order-${o.id}`}>
-          <h3 id={`order-${o.id}`} className={cardTitle}>Order</h3>
-          <ul className="mt-3 grid gap-3 text-sm">
-            {o.items.map((i) => (
-              <li key={i.id}>
-                <div className="flex justify-between gap-3 font-medium">
-                  <span>{i.quantity > 1 && `${i.quantity} × `}{i.name}</span>
-                  <span className="tabular-nums">{gbp(Number(i.amount))}</span>
-                </div>
-                {i.details?.answers && i.details.answers.length > 0 && (
-                  <dl className="mt-2 grid gap-x-4 gap-y-1 rounded-md bg-muted/50 p-3 sm:grid-cols-[max-content_1fr]">
-                    {i.details.answers.map((a) => (
-                      <Fragment key={a.label}>
-                        <dt className="text-muted-foreground">{a.label}</dt>
-                        <dd className="whitespace-pre-line">{a.answer || '—'}</dd>
-                      </Fragment>
-                    ))}
-                  </dl>
-                )}
-              </li>
-            ))}
-          </ul>
-          {o.notes && <p className="mt-3 rounded-md bg-muted/50 p-3 text-sm whitespace-pre-line">{o.notes}</p>}
-          {o.delivery_method && o.stripe_payment_intent && (
-            <p className="mt-3 text-sm">
-              <span className="text-muted-foreground">Stripe payment: </span>
-              <a className="font-mono underline underline-offset-2" href={`https://dashboard.stripe.com/payments/${encodeURIComponent(o.stripe_payment_intent)}`} target="_blank" rel="noreferrer">
-                {o.stripe_payment_intent} ↗<span className="sr-only"> (opens Stripe in a new tab)</span>
-              </a>
-            </p>
-          )}
-          <ol className="mt-4 grid gap-1 border-t pt-3 text-xs" aria-label="Order timeline">
-            <li><span className="text-muted-foreground">{new Date(o.created_at).toLocaleString()}</span> · Order created</li>
-            {o.paid_at && <li><span className="text-muted-foreground">{new Date(o.paid_at).toLocaleString()}</span> · Payment received</li>}
-            {['failed', 'expired', 'refunded'].includes(o.status) && <li><span className="text-muted-foreground">{new Date(o.updated_at).toLocaleString()}</span> · {STATUSES[o.status]}</li>}
-          </ol>
-          {o.status === 'paid' && o.stripe_payment_intent && <p className="mt-2 text-xs text-muted-foreground">Refunds are made in Stripe; the order is marked as refunded here automatically.</p>}
-        </section>
-        {shop && <Files order={o} write={write} onSaved={onSaved} />}
+          <section className={card} aria-labelledby={`order-${o.id}`}>
+            <h3 id={`order-${o.id}`} className={cardTitle}>Order</h3>
+            <ul className="mt-2 grid gap-3 text-sm">
+              {o.items.map((i) => (
+                <OrderItem key={i.id} item={i} />
+              ))}
+            </ul>
+            {o.notes && (
+              <div className="mt-3 text-sm">
+                <h4 className="text-xs text-muted-foreground">Note</h4>
+                <p className="whitespace-pre-line [overflow-wrap:anywhere]">{o.notes}</p>
+              </div>
+            )}
+          </section>
+          {shop && <CustomerFiles order={o} />}
+          {progress && <History order={o} />}
         </div>
-        {progress && <Progress key={`${o.stage}-${o.due_date}`} order={o} write={write} onSaved={onSaved} />}
+        <div className="grid gap-3">
+          {progress && <Progress key={`${o.stage}-${o.due_date}`} order={o} write={write} onSaved={onSaved} />}
+          {shop && <TeamFiles order={o} write={write} onSaved={onSaved} />}
+          {!progress && <History order={o} />}
+        </div>
       </div>
     </DetailsShell>
+  )
+}
+
+/** Where the project is, as the customer sees it: done stages ticked, the current one filled. Narrow screens name only the current one. */
+function Stages({ stage }: { stage: Order['stage'] }) {
+  const stages = Object.entries(STAGES)
+  const current = stages.findIndex(([key]) => key === stage)
+  return (
+    <div>
+      <ol className="isolate grid grid-cols-7" aria-label="Project stages">
+        {stages.map(([key, label], i) => (
+          <li key={key} aria-current={i === current ? 'step' : undefined} className="relative flex flex-col items-center gap-1.5 text-center text-xs">
+            {i > 0 && <span aria-hidden="true" className={'absolute top-3.5 right-1/2 h-0.5 w-full ' + (i <= current ? 'bg-primary' : 'bg-border')} />}
+            <span
+              aria-hidden="true"
+              className={
+                'relative z-10 grid size-7 place-items-center rounded-full border-2 font-semibold ' +
+                (i < current ? 'border-primary bg-primary text-primary-foreground' : i === current ? 'border-primary bg-background ring-4 ring-primary/25' : 'border-border bg-background text-muted-foreground')
+              }
+            >
+              {i < current ? <CheckIcon className="size-4" strokeWidth={3} /> : i + 1}
+            </span>
+            <span className={'sr-only px-1 @3xl:not-sr-only @3xl:px-1 ' + (i === current ? 'font-semibold' : 'text-muted-foreground')}>
+              {label}
+              {i < current && <span className="sr-only"> (done)</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p aria-hidden="true" className="mt-3 text-center text-sm font-medium @3xl:hidden">
+        Now: {STAGES[stage]}
+      </p>
+    </div>
+  )
+}
+
+/** One line of the order and its brief. Questions left empty share one line instead of taking a row each. */
+function OrderItem({ item: i }: { item: Order['items'][number] }) {
+  const answers = i.details?.answers ?? []
+  const skipped = answers.filter((a) => !a.answer)
+  return (
+    <li>
+      <div className="flex justify-between gap-3 text-base font-semibold">
+        <span>
+          {i.quantity > 1 && `${i.quantity} × `}
+          {i.name}
+        </span>
+        <span className="tabular-nums">{gbp(Number(i.amount))}</span>
+      </div>
+      {answers.length > skipped.length && (
+        <dl className="mt-1.5 grid gap-x-6 gap-y-2 @5xl:grid-cols-2">
+          {answers.filter((a) => a.answer).map((a) => (
+            <div key={a.label}>
+              <dt className="text-xs text-muted-foreground">{a.label}</dt>
+              <dd className="whitespace-pre-line [overflow-wrap:anywhere]">{a.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {skipped.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Not answered: {skipped.map((a) => a.label).join(', ')}</p>}
+    </li>
+  )
+}
+
+/** Payment events and progress updates in one list, newest first; older ones are folded away. */
+function History({ order: o }: { order: Order }) {
+  const entries = [
+    ...o.updates.map((u) => ({ at: u.created_at, by: u.user?.name ?? 'Former user', title: u.stage && `Moved to ${STAGES[u.stage as keyof typeof STAGES] ?? u.stage}`, body: u.body })),
+    ...(['failed', 'expired', 'refunded'].includes(o.status) ? [{ at: o.updated_at, by: null, title: STATUSES[o.status], body: null }] : []),
+    ...(o.paid_at ? [{ at: o.paid_at, by: null, title: 'Payment received', body: null }] : []),
+    { at: o.created_at, by: null, title: 'Order created', body: null },
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  const list = (part: typeof entries) => (
+    <ol className="grid gap-2 border-l pl-3 text-sm">
+      {part.map((e, i) => (
+        <li key={i}>
+          {e.title && <strong className="block font-medium">{e.title}</strong>}
+          {e.body && <p className="whitespace-pre-line [overflow-wrap:anywhere]">{e.body}</p>}
+          <span className="text-xs text-muted-foreground">
+            {when(e.at)}
+            {e.by && ` · ${e.by}`}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+  return (
+    <section className={card} aria-labelledby={`history-${o.id}`}>
+      <h3 id={`history-${o.id}`} className={cardTitle + ' mb-2'}>History</h3>
+      {list(entries.slice(0, 3))}
+      {entries.length > 3 && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-sm underline underline-offset-2">Older ({entries.length - 3})</summary>
+          <div className="mt-2">{list(entries.slice(3))}</div>
+        </details>
+      )}
+    </section>
   )
 }
 
@@ -336,11 +441,11 @@ function Cancellation({ order: o, write, onSaved }: { order: Order; write: boole
     }
   }
   return (
-    <section className={card} aria-labelledby={`cancel-${o.id}`}>
+    <section className={card + (o.cancel_closed_at ? '' : ' border-destructive/60')} aria-labelledby={`cancel-${o.id}`}>
       <h3 id={`cancel-${o.id}`} className={cardTitle}>Cancellation request</h3>
       <p className="mt-2 text-sm text-muted-foreground">
-        Asked {new Date(o.cancel_requested_at!).toLocaleString()}.{' '}
-        {o.cancel_closed_at ? `Closed ${new Date(o.cancel_closed_at).toLocaleString()}.` : 'Nothing has been refunded yet: reply to the customer, and make any refund in Stripe.'}
+        Asked {when(o.cancel_requested_at!)}.{' '}
+        {o.cancel_closed_at ? `Closed ${when(o.cancel_closed_at)}.` : 'Nothing has been refunded yet: reply to the customer, and make any refund in Stripe.'}
       </p>
       <p className="mt-2 text-sm whitespace-pre-line">{o.cancel_reason || 'No reason given.'}</p>
       {write && !o.cancel_closed_at && (
@@ -352,15 +457,68 @@ function Cancellation({ order: o, write, onSaved }: { order: Order; write: boole
   )
 }
 
-/** Shop orders: the customer's brief uploads, and the team's finished files with "Deliver". */
-function Files({ order, write, onSaved }: { order: Order; write: boolean; onSaved: () => void }) {
+const fileUrl = (order: Order, f: OrderFile) => `${adminBase}/orders/${order.id}/files/${f.id}`
+
+/** A file's preview, name, size and note; `children` are its buttons. */
+function FileRow({ url, file: f, info, children }: { url: string; file: OrderFile; info?: string; children?: ReactNode }) {
+  return (
+    <li className="flex items-start gap-3 rounded-lg border bg-muted/30 p-2.5 text-sm">
+      {f.is_image ? (
+        <a href={url} target="_blank" rel="noreferrer" className="shrink-0">
+          <img src={url} alt={`Preview of ${f.original_name}`} loading="lazy" className="h-14 w-20 rounded-md border bg-muted object-cover" />
+        </a>
+      ) : (
+        <span aria-hidden="true" className="grid h-14 w-20 shrink-0 place-items-center rounded-md border bg-primary/10 text-sm font-bold">
+          {f.original_name.split('.').pop()?.slice(0, 5).toUpperCase()}
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="font-medium [overflow-wrap:anywhere]">{f.original_name}</p>
+        <p className="text-xs text-muted-foreground">
+          {fileSize(f.size)}
+          {info && ` · ${info}`}
+        </p>
+        {f.note && <p className="mt-1 whitespace-pre-line [overflow-wrap:anywhere]">{f.note}</p>}
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        <Button asChild variant="ghost" size="icon-sm">
+          <a href={`${url}?download=1`} title="Download">
+            <DownloadIcon aria-hidden="true" />
+            <span className="sr-only">Download {f.original_name}</span>
+          </a>
+        </Button>
+        {children}
+      </div>
+    </li>
+  )
+}
+
+/** Shop orders: what the customer sent with their brief. */
+function CustomerFiles({ order }: { order: Order }) {
+  const files = order.files.filter((f) => f.kind === 'brief')
+  return (
+    <section className={card} aria-labelledby={`brief-${order.id}`}>
+      <h3 id={`brief-${order.id}`} className={cardTitle}>Files from the customer{files.length > 0 && ` (${files.length})`}</h3>
+      {files.length > 0 ? (
+        <ul className="mt-3 grid gap-2">
+          {files.map((f) => (
+            <FileRow key={f.id} file={f} url={fileUrl(order, f)} />
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-muted-foreground">No uploads yet. They can add a sketch or old logo on their order page.</p>
+      )}
+    </section>
+  )
+}
+
+/** Shop orders: the team's finished files, with "Deliver". */
+function TeamFiles({ order, write, onSaved }: { order: Order; write: boolean; onSaved: () => void }) {
   const [busy, setBusy] = useState(false)
   const [picked, setPicked] = useState<File[]>([])
   const [note, setNote] = useState('')
   const [share, setShare] = useState(true)
-  const brief = order.files.filter((f) => f.kind === 'brief')
   const delivery = order.files.filter((f) => f.kind === 'delivery')
-  const url = (f: OrderFile) => `${adminBase}/orders/${order.id}/files/${f.id}`
 
   async function run(task: () => Promise<unknown>, done: string) {
     setBusy(true)
@@ -391,56 +549,33 @@ function Files({ order, write, onSaved }: { order: Order; write: boolean; onSave
     }, order.delivered_at || share ? 'Uploaded. The customer can see it on their order page.' : 'Uploaded. The customer sees the files once you press Deliver.')
   }
 
-  const fileList = (files: Order['files'], removable: boolean) => (
-    <ul className="mt-2 grid gap-2 text-sm">
-      {files.map((f) => (
-        <li key={f.id} className="flex items-center gap-3">
-          {f.is_image ? (
-            <a href={url(f)} target="_blank" rel="noreferrer" className="shrink-0">
-              <img src={url(f)} alt={`Preview of ${f.original_name}`} loading="lazy" className="size-16 rounded-md border bg-muted object-contain" />
-            </a>
-          ) : (
-            <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center rounded-md border bg-muted text-xs font-semibold text-muted-foreground">
-              {f.original_name.split('.').pop()?.slice(0, 5).toUpperCase()}
-            </span>
-          )}
-          <div className="min-w-0 flex-1">
-            <a className="underline underline-offset-2 [overflow-wrap:anywhere]" href={`${url(f)}?download=1`}>
-              <span className="sr-only">Download </span>
-              {f.original_name}
-            </a>
-            <p className="text-muted-foreground">
-              {fileSize(f.size)}
-              {removable && !order.delivered_at && (f.shared ? ' · Customer can see it' : ' · Hidden from the customer')}
-            </p>
-            {f.note && <p className="mt-1 whitespace-pre-line [overflow-wrap:anywhere]">{f.note}</p>}
-          </div>
-          {removable && write && !order.delivered_at && (
-            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(() => adminFetch('PATCH', `/orders/${order.id}/files/${f.id}`, { shared: !f.shared }), f.shared ? 'Hidden from the customer.' : 'The customer can now see this file.')}>
-              {f.shared ? 'Hide' : 'Show to customer'} <span className="sr-only">{f.original_name}</span>
-            </Button>
-          )}
-          {removable && write && (
-            <ConfirmButton variant="ghost" size="sm" disabled={busy} title={`Delete ${f.original_name}?`} confirmLabel="Delete" onConfirm={() => void run(() => adminFetch('DELETE', `/orders/${order.id}/files/${f.id}`), 'File deleted.')}>
-              Delete <span className="sr-only">{f.original_name}</span>
-            </ConfirmButton>
-          )}
-        </li>
-      ))}
-    </ul>
-  )
-
   return (
     <section className={card} aria-labelledby={`files-${order.id}`}>
-      <h3 id={`files-${order.id}`} className={cardTitle}>Files</h3>
-      <h4 className="mt-3 text-sm font-medium">From the customer</h4>
-      {brief.length ? fileList(brief, false) : <p className="mt-1 text-sm text-muted-foreground">No uploads yet. They can add a sketch or old logo on their order page.</p>}
-      <h4 className="mt-4 text-sm font-medium">Files for the customer</h4>
-      <p className="mt-1 text-sm text-muted-foreground">
-        The customer chose {order.delivery_method === 'email' ? 'email: files up to 20 MB in total are attached' : 'a download link'}.{' '}
-        {order.delivered_at ? `Delivered ${new Date(order.delivered_at).toLocaleString()}.` : 'Delivering shows every file, emails the customer and moves the order to Delivered.'}
+      <h3 id={`files-${order.id}`} className={cardTitle}>Files for the customer{delivery.length > 0 && ` (${delivery.length})`}</h3>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {order.delivered_at ? `Delivered ${when(order.delivered_at)}.` : 'Delivering shows every file, emails the customer and moves the order to Delivered.'}
+        {order.delivery_method === 'email' && ' Files up to 20 MB in total are attached to the email.'}
       </p>
-      {delivery.length > 0 && fileList(delivery, true)}
+      {delivery.length > 0 && (
+        <ul className="mt-3 grid gap-2">
+          {delivery.map((f) => (
+            <FileRow key={f.id} file={f} url={fileUrl(order, f)} info={order.delivered_at ? undefined : f.shared ? 'Customer can see it' : 'Hidden from the customer'}>
+              {write && !order.delivered_at && (
+                <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(() => adminFetch('PATCH', `/orders/${order.id}/files/${f.id}`, { shared: !f.shared }), f.shared ? 'Hidden from the customer.' : 'The customer can now see this file.')}>
+                  {f.shared ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+                  {f.shared ? 'Hide' : 'Show'} <span className="sr-only">{f.original_name} {f.shared ? 'from' : 'to'} the customer</span>
+                </Button>
+              )}
+              {write && (
+                <ConfirmButton variant="ghost" size="icon-sm" disabled={busy} title={`Delete ${f.original_name}?`} confirmLabel="Delete" onConfirm={() => void run(() => adminFetch('DELETE', `/orders/${order.id}/files/${f.id}`), 'File deleted.')}>
+                  <Trash2Icon aria-hidden="true" />
+                  <span className="sr-only">Delete {f.original_name}</span>
+                </ConfirmButton>
+              )}
+            </FileRow>
+          ))}
+        </ul>
+      )}
       {write && picked.length > 0 && (
         <form onSubmit={(e) => void upload(e)} className="mt-3 grid gap-2 rounded-md border p-3">
           <p className="text-sm font-medium [overflow-wrap:anywhere]">{picked.map((f) => f.name).join(', ')}</p>
@@ -459,8 +594,8 @@ function Files({ order, write, onSaved }: { order: Order; write: boolean; onSave
       )}
       {write && picked.length === 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <Label className="relative inline-flex h-8 cursor-pointer items-center rounded-md border px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring">
-            {busy ? 'Working…' : 'Upload files'}
+          <Label className="relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring">
+            <UploadIcon className="size-4" aria-hidden="true" /> {busy ? 'Working…' : 'Upload files'}
             <input type="file" multiple className="absolute inset-0 cursor-pointer opacity-0" disabled={busy} onChange={(e) => (setPicked(Array.from(e.target.files ?? [])), (e.target.value = ''))} />
           </Label>
           <ConfirmButton
@@ -475,7 +610,7 @@ function Files({ order, write, onSaved }: { order: Order; write: boolean; onSave
           </ConfirmButton>
         </div>
       )}
-      <p className="mt-2 text-xs text-muted-foreground">Up to 25 MB per file: images, SVG, PDF, ZIP, AI, EPS, PSD, Word, HTML or text.</p>
+      {write && <p className="mt-2 text-xs text-muted-foreground">Up to 25 MB per file: images, SVG, PDF, ZIP, AI, EPS, PSD, Word, HTML or text.</p>}
     </section>
   )
 }
@@ -505,34 +640,12 @@ function Progress({ order, write, onSaved }: { order: Order; write: boolean; onS
     }
   }
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(order.tracking_url)
-      toast.success('Customer link copied.')
-    } catch {
-      window.prompt('Copy the customer link:', order.tracking_url)
-    }
-  }
-
   return (
     <section className={card} aria-labelledby={`progress-${order.id}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={`progress-${order.id}`} className={cardTitle}>Project progress</h3>
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => void copyLink()}>
-            <CopyIcon aria-hidden="true" /> Copy customer link
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <a href={order.tracking_url} target="_blank" rel="noreferrer">
-              Open <ExternalLinkIcon aria-hidden="true" />
-              <span className="sr-only">the customer page in a new tab</span>
-            </a>
-          </Button>
-        </div>
-      </div>
-      <p className="mt-1 text-sm text-muted-foreground">Only send the link to the customer: anyone who has it can see this order.</p>
+      <h3 id={`progress-${order.id}`} className={cardTitle}>{write ? 'Update progress' : 'Progress'}</h3>
+      {!write && <p className="mt-2 text-sm">Expected delivery: {order.due_date ? new Date(order.due_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'not set'}</p>}
       {write && (
-        <form onSubmit={(e) => void save(e)} className="mt-4 grid gap-3">
+        <form onSubmit={(e) => void save(e)} className="mt-2 grid gap-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor={`stage-${order.id}`}>Stage</Label>
@@ -565,19 +678,6 @@ function Progress({ order, write, onSaved }: { order: Order; write: boolean; onS
             {saving ? 'Saving…' : 'Save progress'}
           </Button>
         </form>
-      )}
-      {order.updates.length > 0 && (
-        <ol className="mt-4 grid gap-2 border-l pl-4 text-sm" aria-label="Updates sent">
-          {order.updates.map((u) => (
-            <li key={u.id}>
-              <span className="text-muted-foreground">
-                {new Date(u.created_at).toLocaleString()} · {u.user?.name ?? 'Former user'}
-              </span>
-              {u.stage && <strong className="block">Moved to {STAGES[u.stage as keyof typeof STAGES] ?? u.stage}</strong>}
-              {u.body && <p className="whitespace-pre-line">{u.body}</p>}
-            </li>
-          ))}
-        </ol>
       )}
     </section>
   )
