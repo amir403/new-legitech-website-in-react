@@ -80,6 +80,7 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
         Route::post('orders/{order}/cancellation/close', [OrderController::class, 'closeCancellation']);
         Route::post('orders/{order}/files', [OrderController::class, 'upload'])->middleware('throttle:60,1');
         Route::get('orders/{order}/files/{file}', [OrderController::class, 'file'])->whereNumber('file');
+        Route::patch('orders/{order}/files/{file}', [OrderController::class, 'shareFile'])->whereNumber('file');
         Route::delete('orders/{order}/files/{file}', [OrderController::class, 'deleteFile'])->whereNumber('file');
         Route::post('orders/{order}/deliver', [OrderController::class, 'deliver']);
         Route::delete('orders/{order}', [OrderController::class, 'destroy']);

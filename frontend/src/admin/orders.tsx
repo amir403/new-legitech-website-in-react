@@ -1,5 +1,5 @@
 import { CopyIcon, ExternalLinkIcon } from 'lucide-react'
-import { Fragment, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useState, type FormEvent } from 'react'
 import { useLoaderData, useOutletContext, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
@@ -25,7 +25,7 @@ type Order = {
   delivery_method: 'email' | 'link' | null
   discount_code: string | null
   discount_amount: string
-  files: (OrderFile & { user_id: number | null })[]
+  files: (OrderFile & { user_id: number | null; shared: boolean })[]
   delivered_at: string | null
   cancel_requested_at: string | null
   cancel_reason: string | null
@@ -51,6 +51,7 @@ type OrderOption = { id: number; type: string; name: string; min_price: string }
 // Same keys as App\Models\Order::STATUSES.
 const STATUSES = { pending: 'Awaiting payment', paid: 'Paid', failed: 'Failed', expired: 'Expired', refunded: 'Refunded' } as const
 const ALL = 'all'
+const REFRESH_MS = 15_000
 // Same keys and order as App\Models\Order::STAGES.
 const STAGES = { received: 'Order received', kickoff: 'Kickoff', design: 'Design', build: 'Build', review: 'Your review', delivered: 'Delivered', support: 'Aftercare and support' } as const
 
@@ -78,6 +79,27 @@ export function Orders() {
   for (const item of row?.items ?? []) {
     choices.set(item.item_type + ':' + item.item_id, { id: item.item_id, type: item.item_type, name: item.name, min_price: item.amount })
   }
+
+  // New uploads, payments and requests show up without a reload. The check runs outside the loader, so a failed one
+  // is skipped instead of replacing the page (and any half-typed update) with the error screen.
+  useEffect(() => {
+    const abort = new AbortController()
+    const check = async () => {
+      if (document.hidden) return
+      try {
+        const latest = await fetchTablePage<Order>('/orders', params)
+        if (!abort.signal.aborted && JSON.stringify(latest) !== JSON.stringify(page)) void revalidate()
+      } catch {
+        // The next check tries again.
+      }
+    }
+    const timer = setInterval(() => void check(), REFRESH_MS)
+    document.addEventListener('visibilitychange', () => void check(), { signal: abort.signal })
+    return () => {
+      clearInterval(timer)
+      abort.abort()
+    }
+  }, [page, params, revalidate])
 
   function edit(order: Order | 'new' | null) {
     setFormError('')
@@ -333,9 +355,12 @@ function Cancellation({ order: o, write, onSaved }: { order: Order; write: boole
 /** Shop orders: the customer's brief uploads, and the team's finished files with "Deliver". */
 function Files({ order, write, onSaved }: { order: Order; write: boolean; onSaved: () => void }) {
   const [busy, setBusy] = useState(false)
+  const [picked, setPicked] = useState<File[]>([])
+  const [note, setNote] = useState('')
+  const [share, setShare] = useState(true)
   const brief = order.files.filter((f) => f.kind === 'brief')
   const delivery = order.files.filter((f) => f.kind === 'delivery')
-  const href = (f: OrderFile) => `${adminBase}/orders/${order.id}/files/${f.id}?download=1`
+  const url = (f: OrderFile) => `${adminBase}/orders/${order.id}/files/${f.id}`
 
   async function run(task: () => Promise<unknown>, done: string) {
     setBusy(true)
@@ -350,25 +375,51 @@ function Files({ order, write, onSaved }: { order: Order; write: boolean; onSave
     }
   }
 
-  async function upload(list: FileList | null) {
-    if (!list?.length) return
+  async function upload(e: FormEvent) {
+    e.preventDefault()
     await run(async () => {
-      for (const file of Array.from(list)) {
+      for (const file of picked) {
         const body = new FormData()
         body.append('file', file)
+        if (note.trim()) body.append('note', note.trim())
+        body.append('shared', share ? '1' : '0')
         await adminUpload(`/orders/${order.id}/files`, body)
+        // One by one, so after a failure only the files still to send are left.
+        setPicked((files) => files.filter((f) => f !== file))
       }
-    }, 'Uploaded. The customer sees the files once you press Deliver.')
+      setNote('')
+    }, order.delivered_at || share ? 'Uploaded. The customer can see it on their order page.' : 'Uploaded. The customer sees the files once you press Deliver.')
   }
 
   const fileList = (files: Order['files'], removable: boolean) => (
-    <ul className="mt-2 grid gap-1 text-sm">
+    <ul className="mt-2 grid gap-2 text-sm">
       {files.map((f) => (
-        <li key={f.id} className="flex flex-wrap items-center gap-2">
-          <a className="underline underline-offset-2" href={href(f)}>
-            {f.original_name}
-          </a>
-          <span className="text-muted-foreground">{fileSize(f.size)}</span>
+        <li key={f.id} className="flex items-center gap-3">
+          {f.is_image ? (
+            <a href={url(f)} target="_blank" rel="noreferrer" className="shrink-0">
+              <img src={url(f)} alt={`Preview of ${f.original_name}`} loading="lazy" className="size-16 rounded-md border bg-muted object-contain" />
+            </a>
+          ) : (
+            <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center rounded-md border bg-muted text-xs font-semibold text-muted-foreground">
+              {f.original_name.split('.').pop()?.slice(0, 5).toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <a className="underline underline-offset-2 [overflow-wrap:anywhere]" href={`${url(f)}?download=1`}>
+              <span className="sr-only">Download </span>
+              {f.original_name}
+            </a>
+            <p className="text-muted-foreground">
+              {fileSize(f.size)}
+              {removable && !order.delivered_at && (f.shared ? ' · Customer can see it' : ' · Hidden from the customer')}
+            </p>
+            {f.note && <p className="mt-1 whitespace-pre-line [overflow-wrap:anywhere]">{f.note}</p>}
+          </div>
+          {removable && write && !order.delivered_at && (
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(() => adminFetch('PATCH', `/orders/${order.id}/files/${f.id}`, { shared: !f.shared }), f.shared ? 'Hidden from the customer.' : 'The customer can now see this file.')}>
+              {f.shared ? 'Hide' : 'Show to customer'} <span className="sr-only">{f.original_name}</span>
+            </Button>
+          )}
           {removable && write && (
             <ConfirmButton variant="ghost" size="sm" disabled={busy} title={`Delete ${f.original_name}?`} confirmLabel="Delete" onConfirm={() => void run(() => adminFetch('DELETE', `/orders/${order.id}/files/${f.id}`), 'File deleted.')}>
               Delete <span className="sr-only">{f.original_name}</span>
@@ -384,17 +435,33 @@ function Files({ order, write, onSaved }: { order: Order; write: boolean; onSave
       <h3 id={`files-${order.id}`} className={cardTitle}>Files</h3>
       <h4 className="mt-3 text-sm font-medium">From the customer</h4>
       {brief.length ? fileList(brief, false) : <p className="mt-1 text-sm text-muted-foreground">No uploads yet. They can add a sketch or old logo on their order page.</p>}
-      <h4 className="mt-4 text-sm font-medium">Finished files</h4>
+      <h4 className="mt-4 text-sm font-medium">Files for the customer</h4>
       <p className="mt-1 text-sm text-muted-foreground">
         The customer chose {order.delivery_method === 'email' ? 'email: files up to 20 MB in total are attached' : 'a download link'}.{' '}
-        {order.delivered_at ? `Delivered ${new Date(order.delivered_at).toLocaleString()}.` : 'Hidden from the customer until you deliver.'}
+        {order.delivered_at ? `Delivered ${new Date(order.delivered_at).toLocaleString()}.` : 'Delivering shows every file, emails the customer and moves the order to Delivered.'}
       </p>
       {delivery.length > 0 && fileList(delivery, true)}
-      {write && (
+      {write && picked.length > 0 && (
+        <form onSubmit={(e) => void upload(e)} className="mt-3 grid gap-2 rounded-md border p-3">
+          <p className="text-sm font-medium [overflow-wrap:anywhere]">{picked.map((f) => f.name).join(', ')}</p>
+          <Label htmlFor={`file-note-${order.id}`}>Note for the customer (optional)</Label>
+          <Textarea id={`file-note-${order.id}`} rows={2} maxLength={500} autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Use this one on dark backgrounds." />
+          {!order.delivered_at && (
+            <Label className="font-normal">
+              <Checkbox checked={share} onCheckedChange={(c) => setShare(c === true)} /> Show to the customer now (no email is sent)
+            </Label>
+          )}
+          <div className="flex gap-2">
+            <Button size="sm" disabled={busy}>{busy ? 'Uploading…' : 'Upload'}</Button>
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setPicked([])}>Cancel</Button>
+          </div>
+        </form>
+      )}
+      {write && picked.length === 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           <Label className="relative inline-flex h-8 cursor-pointer items-center rounded-md border px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring">
             {busy ? 'Working…' : 'Upload files'}
-            <input type="file" multiple className="absolute inset-0 cursor-pointer opacity-0" disabled={busy} onChange={(e) => (void upload(e.target.files), (e.target.value = ''))} />
+            <input type="file" multiple className="absolute inset-0 cursor-pointer opacity-0" disabled={busy} onChange={(e) => (setPicked(Array.from(e.target.files ?? [])), (e.target.value = ''))} />
           </Label>
           <ConfirmButton
             size="sm"

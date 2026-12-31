@@ -197,20 +197,27 @@ export type CustomerOrder = {
   updates: { stage: string | null; body: string | null; created_at: string }[]
 }
 
-export type OrderFile = { id: number; kind: 'brief' | 'delivery'; original_name: string; size: number; is_image: boolean; created_at: string }
+export type OrderFile = { id: number; kind: 'brief' | 'delivery'; original_name: string; note: string | null; size: number; is_image: boolean; created_at: string }
 
 /** A file on the customer's order; the order key in the link is the proof, as for the page itself. */
 export const orderFileUrl = (reference: string, key: string, id: number, download = false) =>
   `${base}/orders/${encodeURIComponent(reference)}/files/${id}?${new URLSearchParams({ key, ...(download && { download: '1' }) })}`
 
-export async function uploadOrderFile(reference: string, key: string, file: File): Promise<void> {
+export async function uploadOrderFile(reference: string, key: string, file: File, note: string): Promise<void> {
   const body = new FormData()
   body.append('file', file)
+  if (note) body.append('note', note)
   const res = await fetch(`${base}/orders/${encodeURIComponent(reference)}/files?${new URLSearchParams({ key })}`, { method: 'POST', headers: { Accept: 'application/json' }, body })
   const json = await res.json().catch(() => ({}))
-  if (res.status === 413) throw new Error('This file is too large. Files can be up to 10 MB.')
+  if (res.status === 413) throw new Error('This file is too large. Files can be up to 25 MB.')
   if (res.status === 429) throw new Error('Too many uploads. Please try again in a minute.')
-  if (!res.ok) throw new Error(json.errors?.file?.[0] ?? json.message ?? 'The upload failed. Please try again.')
+  if (!res.ok) throw new Error(json.errors?.file?.[0] ?? json.errors?.note?.[0] ?? json.message ?? 'The upload failed. Please try again.')
+}
+
+export async function deleteOrderFile(reference: string, key: string, id: number): Promise<void> {
+  const res = await fetch(orderFileUrl(reference, key, id), { method: 'DELETE', headers: { Accept: 'application/json' } })
+  // 404: already gone, for example deleted in another tab.
+  if (!res.ok && res.status !== 404) throw new Error((await res.json().catch(() => ({}))).message || 'The file could not be deleted. Please try again.')
 }
 
 /** "2.4 MB", "820 KB". */
@@ -267,6 +274,9 @@ export type AccountOrder = Pick<CustomerOrder, 'reference' | 'status' | 'created
   item_name: string
   /** The stage's label, not its key. */
   stage: string
+  /** Position of the stage, 1 to `steps`. */
+  step: number
+  steps: number
   tracking_url: string
   can_cancel: boolean
   cancel_requested_at: string | null

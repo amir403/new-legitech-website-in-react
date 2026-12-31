@@ -47,6 +47,10 @@ class OrderDelivered extends Notification
                 : 'View and download them on your order page.');
         }
 
+        foreach ($o->files->where('kind', 'delivery')->whereNotNull('note') as $file) {
+            $mail->line("{$file->original_name}: {$file->note}");
+        }
+
         return $mail->action('View your files', $o->trackingUrl())
             ->line('Need a change? Reply to this email.')
             ->line('Keep this email: anyone with the link can see your order.');

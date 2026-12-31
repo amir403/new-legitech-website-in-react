@@ -37,6 +37,8 @@ class AccountController extends Controller
                 ...$o->only('reference', 'item_name', 'status', 'created_at', 'cancel_requested_at', 'cancel_closed_at'),
                 'amount' => (float) $o->amount,
                 'stage' => Order::STAGES[$o->stage] ?? $o->stage,
+                'step' => (int) array_search($o->stage, array_keys(Order::STAGES), true) + 1,
+                'steps' => count(Order::STAGES),
                 'due_date' => in_array($o->stage, ['delivered', 'support'], true) ? null : $o->due_date?->toDateString(),
                 'tracking_url' => $o->trackingUrl(),
                 'can_cancel' => $o->canRequestCancellation(),

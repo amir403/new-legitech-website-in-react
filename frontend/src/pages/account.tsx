@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { CreditCard, FileDown, LogOut, PackageCheck, Repeat, Rocket, UserRound } from 'lucide-react'
 import { Link, useLoaderData, useRevalidator, useSearchParams } from 'react-router'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -71,11 +72,10 @@ function SignIn() {
   }
 
   return (
-    <section className="page-hero section">
+    <section className="page-hero section order-hero">
       <p className="eyebrow">MY ACCOUNT</p>
       <h1>
-        {bought ? 'Thank you.' : 'See all your'}
-        <br />
+        {bought ? 'Thank you.' : 'See all your'}{' '}
         <span>{bought ? 'Your plan is being set up.' : 'orders.'}</span>
       </h1>
       <p className="intro">
@@ -83,32 +83,45 @@ function SignIn() {
           ? 'We will email you as soon as it has started, usually within a minute. To see your plan and invoices, sign in with the same email address. No password needed: we send you a 6-digit code.'
           : 'No password needed. Enter the email address you ordered with and we will send you a 6-digit code.'}
       </p>
-      {sent ? (
-        <form key="code" className="order-lookup" onSubmit={signIn}>
-          <Label htmlFor="account-code">6-digit code</Label>
-          <div className="order-lookup-row">
-            <Input id="account-code" autoFocus required inputMode="numeric" autoComplete="one-time-code" pattern="\s*[0-9]{6}\s*" title="The 6 digits from the email" value={code} onChange={(e) => setCode(e.target.value)} />
-            <button className="pill" type="submit" disabled={busy}>
-              {busy ? 'Checking…' : 'Sign in'}
+      <div className="account-signin">
+        {sent ? (
+          <form key="code" className="order-lookup" onSubmit={signIn}>
+            <Label htmlFor="account-code">6-digit code</Label>
+            <div className="order-lookup-row">
+              <Input id="account-code" autoFocus required inputMode="numeric" autoComplete="one-time-code" pattern="\s*[0-9]{6}\s*" title="The 6 digits from the email" value={code} onChange={(e) => setCode(e.target.value)} />
+              <button className="pill" type="submit" disabled={busy}>
+                {busy ? 'Checking…' : 'Sign in'}
+              </button>
+            </div>
+            {status}
+            <button type="button" className="text-button" disabled={busy} onClick={() => (setSent(false), setCode(''), void send(async () => {}))}>
+              Use another email or get a new code
             </button>
-          </div>
-          {status}
-          <button type="button" className="text-button" disabled={busy} onClick={() => (setSent(false), setCode(''), void send(async () => {}))}>
-            Use another email or get a new code
-          </button>
-        </form>
-      ) : (
-        <form key="email" className="order-lookup" onSubmit={askForCode}>
-          <Label htmlFor="account-email">Email address</Label>
-          <div className="order-lookup-row">
-            <Input id="account-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <button className="pill" type="submit" disabled={busy}>
-              {busy ? 'Sending…' : 'Email me a code'}
-            </button>
-          </div>
-          {status}
-        </form>
-      )}
+          </form>
+        ) : (
+          <form key="email" className="order-lookup" onSubmit={askForCode}>
+            <Label htmlFor="account-email">Email address</Label>
+            <div className="order-lookup-row">
+              <Input id="account-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <button className="pill" type="submit" disabled={busy}>
+                {busy ? 'Sending…' : 'Email me a code'}
+              </button>
+            </div>
+            {status}
+          </form>
+        )}
+        <ul>
+          <li>
+            <Rocket size={20} strokeWidth={1.75} aria-hidden="true" /> Follow each project step by step
+          </li>
+          <li>
+            <FileDown size={20} strokeWidth={1.75} aria-hidden="true" /> Send us files and download finished work
+          </li>
+          <li>
+            <CreditCard size={20} strokeWidth={1.75} aria-hidden="true" /> Manage monthly plans, cards and invoices
+          </li>
+        </ul>
+      </div>
     </section>
   )
 }
@@ -132,20 +145,22 @@ function Dashboard({ account }: { account: Account }) {
         <h1>
           Hello, <span>{account.name.split(' ')[0]}.</span>
         </h1>
-        <p className="small-copy">Signed in as {account.email}</p>
-        <button
-          type="button"
-          className="outline-button"
-          disabled={busy}
-          onClick={() =>
-            void send(async () => {
-              await accountFetch('POST', '/logout')
-              await revalidate()
-            })
-          }
-        >
-          Sign out
-        </button>
+        <div className="account-who">
+          <p className="small-copy">Signed in as {account.email}</p>
+          <button
+            type="button"
+            className="outline-button"
+            disabled={busy}
+            onClick={() =>
+              void send(async () => {
+                await accountFetch('POST', '/logout')
+                await revalidate()
+              })
+            }
+          >
+            <LogOut size={15} aria-hidden="true" /> Sign out
+          </button>
+        </div>
         {status}
         {change && (
           <p className="small-copy" role="status">
@@ -158,37 +173,37 @@ function Dashboard({ account }: { account: Account }) {
       </section>
       <div className="section order-layout">
         <div>
-        {account.subscriptions.length > 0 && (
-          <section aria-labelledby="plans-title" className="account-plans">
-            <h2 className="eyebrow" id="plans-title">
-              YOUR MONTHLY PLANS
+          {account.subscriptions.length > 0 && (
+            <section aria-labelledby="plans-title" className="account-plans">
+              <h2 className="panel-title" id="plans-title">
+                <Repeat size={19} aria-hidden="true" /> Your monthly plans
+              </h2>
+              <div className="order-items">
+                {account.subscriptions.map((s) => (
+                  <PlanCard key={s.reference} plan={s} />
+                ))}
+              </div>
+            </section>
+          )}
+          <section aria-labelledby="orders-title">
+            <h2 className="panel-title" id="orders-title">
+              <PackageCheck size={19} aria-hidden="true" /> Your orders
             </h2>
             <div className="order-items">
-              {account.subscriptions.map((s) => (
-                <PlanCard key={s.reference} plan={s} />
+              {account.orders.map((o) => (
+                <OrderCard key={o.reference} order={o} />
               ))}
+              {account.orders.length === 0 && (
+                <p className="order-empty">
+                  No orders yet. See our <Link to="/pricing">packages</Link> or the <Link to="/shop">shop</Link>.
+                </p>
+              )}
             </div>
           </section>
-        )}
-        <section aria-labelledby="orders-title">
-          <h2 className="eyebrow" id="orders-title">
-            YOUR ORDERS
-          </h2>
-          <div className="order-items">
-            {account.orders.map((o) => (
-              <OrderCard key={o.reference} order={o} />
-            ))}
-            {account.orders.length === 0 && (
-              <p>
-                No orders yet. See our <Link to="/pricing">packages</Link> or the <Link to="/shop">shop</Link>.
-              </p>
-            )}
-          </div>
-        </section>
         </div>
         <aside aria-labelledby="details-title">
-          <h2 className="eyebrow" id="details-title">
-            YOUR DETAILS
+          <h2 className="panel-title" id="details-title">
+            <UserRound size={19} aria-hidden="true" /> Your details
           </h2>
           <Profile account={account} />
         </aside>
@@ -218,7 +233,7 @@ function PlanCard({ plan: s }: { plan: AccountSubscription }) {
         {s.reference} · since {day(s.started_at)}
       </p>
       <ul className="order-terms">
-        <li>{s.cancel_at && !s.ended_at ? 'Cancelled' : s.status_label}</li>
+        <li className={failed ? 'is-bad' : s.cancel_at || s.ended_at ? undefined : 'is-good'}>{s.cancel_at && !s.ended_at ? 'Cancelled' : s.status_label}</li>
         {s.ended_at ? <li>Ended: {day(s.ended_at)}</li> : s.cancel_at ? <li>Active until: {day(s.cancel_at)}</li> : s.current_period_end && !failed && <li>Next payment: {day(s.current_period_end)}</li>}
       </ul>
       {failed && <p>We could not take your last payment. Please check or change your card.</p>}
@@ -263,10 +278,19 @@ function OrderCard({ order: o }: { order: AccountOrder }) {
         {o.reference} · {day(o.created_at)}
       </p>
       <ul className="order-terms">
-        <li>{PAYMENT[o.status]}</li>
-        {o.status !== 'refunded' && <li>Stage: {o.stage}</li>}
+        <li className={o.status === 'paid' ? 'is-good' : o.status === 'failed' ? 'is-bad' : undefined}>{PAYMENT[o.status]}</li>
         {o.status !== 'refunded' && o.due_date && <li>Expected: {day(o.due_date)}</li>}
       </ul>
+      {(o.status === 'paid' || o.status === 'pending') && (
+        <div className="order-step">
+          <p>
+            <strong>{o.stage}</strong> Step {o.step} of {o.steps}
+          </p>
+          <div className="order-bar" aria-hidden="true">
+            <span style={{ width: `${(o.step / o.steps) * 100}%` }} />
+          </div>
+        </div>
+      )}
       {o.cancel_requested_at && (
         <p>
           {o.cancel_closed_at

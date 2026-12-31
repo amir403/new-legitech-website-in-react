@@ -69,16 +69,29 @@ class OrderController extends Controller
         return response()->json(null, 204);
     }
 
-    /** The team's finished files, kept private until "Deliver". */
+    /** The team's files: private until "Deliver", unless they are shown to the customer straight away. */
     public function upload(Request $request, Order $order): JsonResponse
     {
         abort_unless($order->status === 'paid', 409, 'Files can only be added to paid orders.');
         $request->validate(
-            ['file' => ['required', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,gif,svg,pdf,zip,ai,eps,psd,doc,docx,html,txt']],
+            ['file' => ['required', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,gif,svg,pdf,zip,ai,eps,psd,doc,docx,html,txt'], 'note' => ['nullable', 'string', 'max:500'], 'shared' => ['boolean']],
             ['file.max' => 'Files can be up to 25 MB.'],
         );
 
-        return response()->json(['data' => OrderFile::store($order, $request->file('file'), 'delivery', $request->user()->id)], 201);
+        $file = OrderFile::store($order, $request->file('file'), 'delivery', $request->input('note'), $request->user()->id);
+        $file->update(['shared' => $request->boolean('shared')]);
+
+        return response()->json(['data' => $file], 201);
+    }
+
+    /** Shows (or hides again) one of the team's files before delivery. */
+    public function shareFile(Request $request, Order $order, int $file): JsonResponse
+    {
+        $data = $request->validate(['shared' => ['required', 'boolean']]);
+        $file = $order->files()->where('kind', 'delivery')->findOrFail($file);
+        $file->update($data);
+
+        return response()->json(['data' => $file]);
     }
 
     public function file(Request $request, Order $order, int $file): StreamedResponse

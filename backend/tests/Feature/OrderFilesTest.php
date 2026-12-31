@@ -57,7 +57,8 @@ class OrderFilesTest extends TestCase
         $this->get("/api/orders/{$order->reference}/files/$id?key=wrong")->assertNotFound();
 
         $this->postJson($this->url($order, '/files'), ['file' => UploadedFile::fake()->create('evil.php', 10, 'application/x-php')])->assertUnprocessable();
-        $this->postJson($this->url($order, '/files'), ['file' => UploadedFile::fake()->create('big.pdf', 11000, 'application/pdf')])->assertUnprocessable();
+        $this->postJson($this->url($order, '/files'), ['file' => UploadedFile::fake()->create('big.pdf', 26000, 'application/pdf')])->assertUnprocessable();
+        $this->postJson($this->url($order, '/files'), ['file' => UploadedFile::fake()->create('photo.pdf', 25000, 'application/pdf')])->assertCreated();
     }
 
     public function test_uploads_need_a_paid_shop_order_and_stop_at_five(): void
@@ -120,6 +121,61 @@ class OrderFilesTest extends TestCase
         $path = OrderFile::find($svg['id'])->path;
         $this->deleteJson("/api/admin/orders/{$order->id}/files/{$svg['id']}")->assertNoContent();
         Storage::disk('local')->assertMissing($path);
+    }
+
+    public function test_files_carry_a_note_from_whoever_uploaded_them(): void
+    {
+        $order = $this->shopOrder();
+        $png = fn () => UploadedFile::fake()->image('a.png');
+        $this->postJson($this->url($order, '/files'), ['file' => $png(), 'note' => 'Our old logo'])->assertCreated()->assertJsonPath('data.note', 'Our old logo');
+        $this->postJson($this->url($order, '/files'), ['file' => $png(), 'note' => str_repeat('a', 501)])->assertUnprocessable()->assertJsonValidationErrors('note');
+        $this->admin()->getJson('/api/admin/orders')->assertJsonPath('data.0.files.0.note', 'Our old logo');
+
+        $this->postJson("/api/admin/orders/{$order->id}/files", ['file' => $png(), 'note' => 'For your website'])->assertCreated()->assertJsonPath('data.note', 'For your website');
+        $order->update(['delivered_at' => now()]);
+        $this->getJson($this->url($order))->assertJsonPath('data.files.1.note', 'For your website');
+        $this->assertStringContainsString('a.png: For your website', (string) (new OrderDelivered($order->load('files')))->toMail(new AnonymousNotifiable)->render());
+    }
+
+    public function test_team_can_show_a_file_before_delivery_and_hide_it_again(): void
+    {
+        $order = $this->shopOrder();
+        $upload = fn (array $extra) => $this->admin()->postJson("/api/admin/orders/{$order->id}/files", ['file' => UploadedFile::fake()->image('draft.png'), ...$extra])->assertCreated();
+        $hidden = $upload([])->assertJsonPath('data.shared', false)->json('data.id');
+        $shown = $upload(['shared' => '1', 'note' => 'First draft'])->assertJsonPath('data.shared', true)->json('data.id');
+
+        $this->getJson($this->url($order))->assertJsonCount(1, 'data.files')->assertJsonPath('data.files.0.id', $shown)->assertJsonPath('data.files.0.note', 'First draft')->assertJsonPath('data.delivered_at', null);
+        $this->get($this->url($order, "/files/$shown"))->assertOk();
+        $this->get($this->url($order, "/files/$hidden"))->assertNotFound();
+
+        $this->patchJson("/api/admin/orders/{$order->id}/files/$hidden", ['shared' => true])->assertOk();
+        $this->getJson($this->url($order))->assertJsonCount(2, 'data.files');
+        $this->patchJson("/api/admin/orders/{$order->id}/files/$hidden", ['shared' => false])->assertOk();
+        $this->get($this->url($order, "/files/$hidden"))->assertNotFound();
+
+        $viewer = User::factory()->create(['role_id' => Role::create(['name' => 'Viewer', 'permissions' => ['orders' => 'view']])->id]);
+        $this->actingAs($viewer)->patchJson("/api/admin/orders/{$order->id}/files/$hidden", ['shared' => true])->assertForbidden();
+    }
+
+    public function test_customer_deletes_only_their_own_files_and_only_before_delivery(): void
+    {
+        $order = $this->shopOrder();
+        $id = $this->postJson($this->url($order, '/files'), ['file' => UploadedFile::fake()->image('old.png')])->json('data.id');
+        $team = OrderFile::store($order, UploadedFile::fake()->image('logo.png'), 'delivery');
+        $path = OrderFile::find($id)->path;
+
+        $this->deleteJson("/api/orders/{$order->reference}/files/$id?key=wrong")->assertNotFound();
+        $this->deleteJson($this->url($this->shopOrder(), "/files/$id"))->assertNotFound();
+        $this->deleteJson($this->url($order, "/files/{$team->id}"))->assertNotFound();
+
+        $order->update(['delivered_at' => now()]);
+        $this->deleteJson($this->url($order, "/files/$id"))->assertStatus(409);
+        Storage::disk('local')->assertExists($path);
+
+        $order->update(['delivered_at' => null]);
+        $this->deleteJson($this->url($order, "/files/$id"))->assertNoContent();
+        Storage::disk('local')->assertMissing($path);
+        $this->assertModelExists($team);
     }
 
     public function test_file_routes_need_the_orders_module(): void

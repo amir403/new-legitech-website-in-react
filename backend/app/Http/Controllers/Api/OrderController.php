@@ -19,6 +19,8 @@ class OrderController extends Controller
     /** Customers may send up to this many brief files (a sketch, an old logo, ideas). */
     public const MAX_BRIEF_FILES = 5;
 
+    private const FILE_FIELDS = ['id', 'kind', 'original_name', 'note', 'size', 'is_image', 'created_at'];
+
     public function show(Request $request, string $reference): JsonResponse
     {
         $order = $this->order($request, $reference)->load(['items', 'updates', 'files']);
@@ -37,9 +39,8 @@ class OrderController extends Controller
             'paid_at' => $order->paid_at,
             'delivery_method' => $order->delivery_method,
             'delivered_at' => $order->delivered_at,
-            // The team's files appear once they press Deliver, not while they are still uploading.
-            'files' => $order->files->filter(fn (OrderFile $f) => $f->kind === 'brief' || $order->delivered_at)
-                ->map(fn (OrderFile $f) => $f->only('id', 'kind', 'original_name', 'size', 'is_image', 'created_at'))->values(),
+            'files' => $order->files->filter(fn (OrderFile $f) => $f->visibleToCustomer($order))
+                ->map(fn (OrderFile $f) => $f->only(self::FILE_FIELDS))->values(),
             'can_upload' => $this->canUpload($order),
             'items' => $order->items->map(fn ($i) => ['name' => $i->name, 'type' => $i->item_type, 'quantity' => $i->quantity, 'amount' => (float) $i->amount, 'details' => $i->details]),
             'updates' => $order->updates->map(fn (OrderUpdate $u) => ['stage' => $u->stage, 'body' => $u->body, 'created_at' => $u->created_at]),
@@ -51,20 +52,31 @@ class OrderController extends Controller
     {
         $order = $this->order($request, $reference);
         abort_unless($this->canUpload($order), 409, 'Files can be added to paid shop orders, up to '.self::MAX_BRIEF_FILES.' files.');
-        $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,gif,pdf']], ['file.max' => 'Files can be up to 10 MB.']);
+        $request->validate(['file' => ['required', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,gif,pdf'], 'note' => ['nullable', 'string', 'max:500']], ['file.max' => 'Files can be up to 25 MB.', 'file.mimes' => 'Only images (JPG, PNG, WebP, GIF) and PDF files can be added.']);
 
-        $file = OrderFile::store($order, $request->file('file'), 'brief');
+        $file = OrderFile::store($order, $request->file('file'), 'brief', $request->input('note'));
 
-        return response()->json(['data' => $file->only('id', 'kind', 'original_name', 'size', 'is_image', 'created_at')], 201);
+        return response()->json(['data' => $file->only(self::FILE_FIELDS)], 201);
     }
 
     public function file(Request $request, string $reference, int $file): StreamedResponse
     {
         $order = $this->order($request, $reference);
         $file = $order->files()->findOrFail($file);
-        abort_if($file->kind === 'delivery' && ! $order->delivered_at, 404);
+        abort_unless($file->visibleToCustomer($order), 404);
 
         return $file->respond($request->boolean('download'));
+    }
+
+    /** Customers can take back their own uploads until the finished files are delivered. */
+    public function deleteFile(Request $request, string $reference, int $file): JsonResponse
+    {
+        $order = $this->order($request, $reference);
+        $file = $order->files()->where('kind', 'brief')->findOrFail($file);
+        abort_if($order->delivered_at, 409, 'This order has been delivered, so its files can no longer be removed.');
+        $file->delete();
+
+        return response()->json(null, 204);
     }
 
     private function order(Request $request, string $reference): Order

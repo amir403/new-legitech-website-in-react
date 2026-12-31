@@ -89,7 +89,7 @@ GET  /api/shop                          active products + options (cached, flush
 GET  /api/shop/{slug}                   one product + related
 POST /api/checkout/discount             { code, items } → { discount, total } (throttle 10/min)
 POST /api/checkout                      items may be { type:'product', id, option_id, quantity, answers }, plus discount_code, delivery_method
-POST /api/orders/{reference}/files?key= customer upload: images/PDF, 10 MB, max 5 files (throttled)
+POST /api/orders/{reference}/files?key= customer upload: images/PDF, 25 MB, max 5 files (throttled)
 GET  /api/orders/{reference}/files/{file}?key=   view/download (brief and delivered files)
 
 # admin

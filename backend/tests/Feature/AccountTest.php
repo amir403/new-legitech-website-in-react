@@ -64,7 +64,8 @@ class AccountTest extends TestCase
         $this->getJson('/api/account')->assertOk()
             ->assertJsonPath('data.email', 'ada@example.com')->assertJsonPath('data.name', 'Ada Lovelace')->assertJsonPath('data.company', 'Engines')
             ->assertJsonCount(1, 'data.orders')->assertJsonPath('data.orders.0.reference', $mine->reference)
-            ->assertJsonPath('data.orders.0.can_cancel', true);
+            ->assertJsonPath('data.orders.0.can_cancel', true)
+            ->assertJsonPath('data.orders.0.step', 1)->assertJsonPath('data.orders.0.steps', 7);
         $this->patchJson('/api/account/profile', ['name' => 'Ada King', 'company' => ''])->assertOk()->assertJsonPath('data.name', 'Ada King');
         $this->patchJson('/api/account/profile', ['name' => 'Ada King', 'email' => 'bob@example.com'])->assertOk()->assertJsonPath('data.email', 'ada@example.com');
 
