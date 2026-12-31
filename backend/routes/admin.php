@@ -21,17 +21,17 @@ use App\Http\Controllers\Admin\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('me', [AuthController::class, 'me']);
-Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1');
-Route::post('login/two-factor', [AuthController::class, 'loginCode'])->middleware('throttle:5,1');
-Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1');
-Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1,admin-login');
+Route::post('login/two-factor', [AuthController::class, 'loginCode'])->middleware('throttle:5,1,admin-login-code');
+Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1,admin-forgot');
+Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1,admin-reset');
 
 Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::patch('profile', [AuthController::class, 'profile']);
     Route::patch('password', [AuthController::class, 'password']);
     Route::post('two-factor', [AuthController::class, 'twoFactorSetup']);
-    Route::post('two-factor/confirm', [AuthController::class, 'twoFactorConfirm'])->middleware('throttle:10,1');
+    Route::post('two-factor/confirm', [AuthController::class, 'twoFactorConfirm'])->middleware('throttle:10,1,admin-two-factor');
     Route::delete('two-factor', [AuthController::class, 'twoFactorDisable']);
 
     Route::middleware('admin.module:settings')->group(function () {
@@ -41,7 +41,7 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
     Route::get('activity', [ActivityController::class, 'index'])->middleware('admin.module:activity');
     Route::middleware('admin.module:media')->group(function () {
         Route::get('media', [MediaController::class, 'index']);
-        Route::post('media', [MediaController::class, 'store'])->middleware('throttle:120,1'); // one request per file, so a drop of many images needs room
+        Route::post('media', [MediaController::class, 'store'])->middleware('throttle:120,1,admin-media'); // one request per file, so a drop of many images needs room
         Route::patch('media/{media}', [MediaController::class, 'update']);
         Route::delete('media/{media}', [MediaController::class, 'destroy']);
     });
@@ -78,7 +78,7 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
         Route::put('orders/{order}', [OrderController::class, 'update']);
         Route::post('orders/{order}/progress', [OrderController::class, 'progress']);
         Route::post('orders/{order}/cancellation/close', [OrderController::class, 'closeCancellation']);
-        Route::post('orders/{order}/files', [OrderController::class, 'upload'])->middleware('throttle:60,1');
+        Route::post('orders/{order}/files', [OrderController::class, 'upload'])->middleware('throttle:60,1,admin-order-files');
         Route::get('orders/{order}/files/{file}', [OrderController::class, 'file'])->whereNumber('file');
         Route::patch('orders/{order}/files/{file}', [OrderController::class, 'shareFile'])->whereNumber('file');
         Route::delete('orders/{order}/files/{file}', [OrderController::class, 'deleteFile'])->whereNumber('file');

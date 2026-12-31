@@ -95,6 +95,8 @@ class MediaTest extends TestCase
 
         $this->assertSame(6, MediaController::jpegOrientation($jpeg));
         $this->assertSame(1, MediaController::jpegOrientation("\x89PNG\r\n"));
+        // A cut-off EXIF block must not fail the upload.
+        $this->assertSame(1, MediaController::jpegOrientation("\xFF\xD8\xFF\xE1\x00\x20Exif\0\0II*\0\x08\0\0\0"));
 
         $portrait = MediaController::upright(imagecreatetruecolor(40, 20), 6);
         $this->assertSame([20, 40], [imagesx($portrait), imagesy($portrait)]);

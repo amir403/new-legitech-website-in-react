@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { Logo, navLinks } from '@/components/site-header'
 import { whatsappLink } from '@/lib/api'
-import { useSiteSettings } from '@/lib/site-settings'
+import { useNavServices, useSiteSettings } from '@/lib/site-settings'
 
 const footerServices = [
   { to: '/services/custom-software', label: 'Custom software development' },
@@ -46,6 +46,9 @@ const socials = [
  */
 export function SiteFooter() {
   const s = useSiteSettings()
+  const services = useNavServices()
+  // Leave out a service that is hidden in the admin: its page is a 404.
+  const shownServices = footerServices.filter((l) => !services.length || services.some((x) => l.to === `/services/${x.slug}`))
   const links = socials.filter(([key]) => s[key])
   const company = s.company_name || 'LegiTech.io'
   return (
@@ -77,7 +80,7 @@ export function SiteFooter() {
         </nav>
         <div>
           <h3>What we do</h3>
-          {footerServices.map((l) => (
+          {shownServices.map((l) => (
             <Link key={l.to} to={l.to}>
               {l.label}
             </Link>

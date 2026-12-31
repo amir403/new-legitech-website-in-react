@@ -380,8 +380,8 @@ function OrderItem({ item: i }: { item: Order['items'][number] }) {
       </div>
       {answers.length > skipped.length && (
         <dl className="mt-1.5 grid gap-x-6 gap-y-2 @5xl:grid-cols-2">
-          {answers.filter((a) => a.answer).map((a) => (
-            <div key={a.label}>
+          {answers.filter((a) => a.answer).map((a, i) => (
+            <div key={i}>
               <dt className="text-xs text-muted-foreground">{a.label}</dt>
               <dd className="whitespace-pre-line [overflow-wrap:anywhere]">{a.answer}</dd>
             </div>

@@ -109,9 +109,9 @@ function FeatureIcon({ value }: { value: string }) {
   )
 }
 
-/** Comparison rows: the package's feature rows (same label order across a category), then the fixed package columns. */
+/** Comparison rows: every feature row used by any package in the category, then the fixed package columns. */
 function rows(packages: Package[]) {
-  const labels = packages[0]?.features.map((f) => f.label) ?? []
+  const labels = [...new Set(packages.flatMap((p) => p.features.map((f) => f.label)))]
   return [
     ...labels.map((label) => ({ label, values: packages.map((p) => p.features.find((f) => f.label === label)?.value ?? '—') })),
     { label: 'Support after launch', values: packages.map((p) => p.support_period) },

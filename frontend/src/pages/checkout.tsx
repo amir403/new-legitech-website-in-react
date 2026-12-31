@@ -1,6 +1,7 @@
 import { Lock } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { data, Link, redirect, useLoaderData, useLocation, useRevalidator, type LoaderFunctionArgs } from 'react-router'
+import { QuantityInput } from '@/components/quantity-input'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -64,9 +65,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const [pricing, products] = await Promise.all([
     get<Pricing>('/pricing', request.signal),
     // The cart still works for packages if the shop can't be loaded.
-    get<Product[]>('/shop', request.signal).catch(() => [] as Product[]),
+    get<Product[]>('/shop', request.signal).catch(() => null),
   ])
-  return { pricing, products }
+  return { pricing, products: products ?? [], shopLoaded: products !== null }
 }
 
 /** Old "Buy now" links (/checkout/package/2): put the item in the cart and show the cart. */
@@ -102,10 +103,14 @@ export const FieldMessage = ({ id, error }: { id: string; error?: string }) =>
   ) : null
 
 export default function Checkout() {
-  const { pricing, products } = useLoaderData<typeof loader>()
+  const { pricing, products, shopLoaded } = useLoaderData<typeof loader>()
   const refs = useCart()
-  // Items that were switched off since they were added simply drop out; the API rejects them anyway.
+  // Items that were switched off since they were added drop out; the API rejects them anyway.
   const items = refs.map((r) => lineFor(pricing, products, r)).filter((i) => i !== undefined)
+  // Take them out of the saved cart too, or the header keeps counting them.
+  useEffect(() => {
+    for (const r of refs) if (!lineFor(pricing, products, r) && (r.type !== 'product' || shopLoaded)) cart.remove(r)
+  }, [refs, pricing, products, shopLoaded])
   const total = items.reduce((sum, i) => sum + i.amount, 0)
   const shop = items.some((i) => i.product)
   // Set by the pricing and shop pages when adding something took other items out of the cart.
@@ -146,11 +151,13 @@ export default function Checkout() {
     }
   }
 
-  // The discount depends on the cart, so re-check it whenever the cart changes.
+  // The discount depends on the cart, so re-check it when the cart changes (after a pause: the API allows 10 checks a minute).
   const cartKey = JSON.stringify(refs)
   const appliedCode = applied?.code
   useEffect(() => {
-    if (appliedCode) void checkCode(appliedCode)
+    if (!appliedCode) return
+    const timer = setTimeout(() => void checkCode(appliedCode), 500)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the cart should trigger this
   }, [cartKey])
 
@@ -269,13 +276,12 @@ export default function Checkout() {
                   {item.product && (
                     <label className="cart-quantity">
                       Quantity
-                      <input
-                        type="number"
-                        aria-label={`Quantity of ${item.name}`}
+                      <QuantityInput
+                        label={`Quantity of ${item.name}`}
                         min={1}
                         max={10}
                         value={item.product.quantity}
-                        onChange={(e) => cart.update({ type: 'product', id: item.id, option_id: item.product!.option_id, quantity: Math.min(10, Math.max(1, e.target.valueAsNumber || 1)) })}
+                        onChange={(quantity) => cart.update({ type: 'product', id: item.id, option_id: item.product!.option_id, quantity })}
                       />
                       {item.product.quantity > 1 && <span className="small-copy">× {gbp(item.product.unit)}</span>}
                     </label>

@@ -81,7 +81,7 @@ class MediaController extends Controller
 
     /**
      * The EXIF Orientation tag (1–8) of a JPEG, or 1. Phones save portrait photos sideways and set this tag;
-     * GD ignores it. Read by hand because the exif extension is not always installed.
+     * GD ignores it. Read by hand because the exif extension is not always installed. @unpack: a cut-off block reads as 0, not as an error.
      */
     public static function jpegOrientation(string $bytes): int
     {
@@ -95,8 +95,8 @@ class MediaController extends Controller
             if ($marker === 0xE1 && substr($bytes, $offset + 4, 6) === "Exif\0\0") {
                 $tiff = $offset + 10;
                 $little = substr($bytes, $tiff, 2) === 'II';
-                $short = fn (int $at) => unpack($little ? 'v' : 'n', substr($bytes, $at, 2))[1] ?? 0;
-                $long = fn (int $at) => unpack($little ? 'V' : 'N', substr($bytes, $at, 4))[1] ?? 0;
+                $short = fn (int $at) => @unpack($little ? 'v' : 'n', substr($bytes, $at, 2))[1] ?? 0;
+                $long = fn (int $at) => @unpack($little ? 'V' : 'N', substr($bytes, $at, 4))[1] ?? 0;
                 $ifd = $tiff + $long($tiff + 4);
                 for ($i = 0, $count = $short($ifd); $i < $count; $i++) {
                     $entry = $ifd + 2 + $i * 12;

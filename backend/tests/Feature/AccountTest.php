@@ -148,4 +148,16 @@ class AccountTest extends TestCase
         $this->postJson("/api/admin/orders/{$order->id}/cancellation/close")->assertNoContent();
         $this->postJson("/api/admin/orders/{$order->id}/cancellation/close")->assertStatus(409);
     }
+
+    public function test_only_five_codes_an_hour_work_for_one_address(): void
+    {
+        $this->order();
+        for ($i = 0; $i < 6; $i++) {
+            $this->travel(2)->minutes(); // past the per-minute limit
+            $this->postJson('/api/account/code', ['email' => 'ada@example.com'])->assertOk();
+        }
+        Notification::assertSentTimes(AccountCode::class, 5);
+        // The sixth request replaced the code with one nobody has.
+        $this->postJson('/api/account/login', ['code' => $this->sentCode()])->assertUnprocessable();
+    }
 }

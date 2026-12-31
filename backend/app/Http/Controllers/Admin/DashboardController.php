@@ -67,7 +67,7 @@ class DashboardController extends Controller
             'services' => ['services', 'is_published'], 'work-concepts' => ['work_concepts', 'is_published'],
             'industries' => ['industries', 'is_published'], 'team' => ['team_members', 'is_published'],
             'pricing-packages' => ['packages', 'is_active'], 'pricing-addons' => ['addons', 'is_active'], 'pricing-bundles' => ['bundles', 'is_active'],
-            'pricing-plans' => ['plans', 'is_active'],
+            'pricing-plans' => ['plans', 'is_active'], 'shop-products' => ['products', 'is_active'],
         ];
         foreach ($hidden as $module => [$table, $column]) {
             if ($user->hasModule($module) && $count = DB::table($table)->where($column, false)->count()) {

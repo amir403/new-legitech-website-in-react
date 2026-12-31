@@ -276,4 +276,28 @@ class CheckoutTest extends TestCase
             ->assertJsonPath('total', 1)
             ->assertJsonPath('data.0.customer_email', 'ada@example.com');
     }
+
+    public function test_the_customer_is_emailed_even_if_the_teams_mailbox_fails(): void
+    {
+        $order = $this->pendingOrder();
+        $sent = [];
+        Notification::shouldReceive('send')->andReturnUsing(function (AnonymousNotifiable $to, OrderPaid $n) use (&$sent) {
+            if (! $n->forCustomer) {
+                throw new \RuntimeException('mailbox unavailable');
+            }
+            $sent[] = array_key_first($to->routes['mail']);
+        });
+
+        $this->webhook('checkout.session.completed', ['id' => $order->stripe_session_id, 'object' => 'checkout.session', 'payment_status' => 'paid', 'amount_total' => (int) round($order->amount * 100), 'currency' => 'gbp', 'payment_intent' => 'pi_1'])->assertOk();
+        $this->assertSame('paid', $order->refresh()->status);
+        $this->assertSame(['ada@example.com'], $sent);
+    }
+
+    public function test_checkout_attempts_do_not_use_up_the_enquiry_limit(): void
+    {
+        foreach (range(1, 6) as $_) {
+            $this->postJson('/api/checkout', [])->assertUnprocessable();
+        }
+        $this->postJson('/api/enquiries', [])->assertUnprocessable();
+    }
 }

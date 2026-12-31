@@ -59,10 +59,10 @@ class ContentController extends Controller
         $services = Service::published()->pluck('name', 'slug');
 
         return $this->data(Industry::published()->get(['slug', 'name', 'summary', 'service_slug'])
-            ->map(fn (Industry $i) => [...$i->toArray(), 'service_name' => $services[$i->service_slug] ?? null]));
+            // A hidden service has no page, so the sector must not link to it.
+            ->map(fn (Industry $i) => [...$i->toArray(), 'service_slug' => isset($services[$i->service_slug]) ? $i->service_slug : null, 'service_name' => $services[$i->service_slug] ?? null]));
     }
 
-    /** "01".."08" labels shown on cards come from sort_order, so reordering in the admin renumbers them. */
     /** Only the public fields; the enquiry email and other private settings stay on the server. */
     public function settings(): JsonResponse
     {
@@ -74,6 +74,7 @@ class ContentController extends Controller
         return $this->data(TeamMember::published()->get(['slug', 'name', 'role', 'bio', 'photo_url', 'linkedin_url']));
     }
 
+    /** "01".."08" labels shown on cards come from sort_order, so reordering in the admin renumbers them. */
     private function numbered(Service $service): array
     {
         return [...$service->makeHidden('sort_order')->toArray(), 'number' => str_pad((string) $service->sort_order, 2, '0', STR_PAD_LEFT)];

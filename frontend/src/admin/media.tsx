@@ -77,7 +77,7 @@ function UploadZone({ onUploaded }: { onUploaded: (media: Media[]) => void }) {
     >
       <ImagePlusIcon aria-hidden="true" className="size-7 text-muted-foreground" />
       <p>{busy ? 'Uploading…' : 'Drag images here, or'}</p>
-      <input ref={input} id={id} type="file" accept={ACCEPT} multiple className="sr-only" onChange={(e) => void handle(e.target.files)} disabled={busy} />
+      <input ref={input} id={id} type="file" aria-label="Upload images" accept={ACCEPT} multiple className="sr-only" onChange={(e) => void handle(e.target.files)} disabled={busy} />
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>Choose files</Button>
       <p className="text-xs text-muted-foreground">JPG, PNG or WebP, up to 5 MB. Saved as WebP, up to 1600px wide.</p>
     </div>

@@ -152,8 +152,8 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
                   </ul>
                   {item.details?.includes && item.details.includes.length > 0 && (
                     <ul className="plan-features order-includes">
-                      {item.details.includes.map((text) => (
-                        <li key={text}>
+                      {item.details.includes.map((text, i) => (
+                        <li key={i}>
                           <Check size={16} aria-hidden="true" /> {text}
                         </li>
                       ))}
@@ -163,8 +163,8 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
                     <details className="order-brief">
                       <summary>Your brief</summary>
                       <dl className="order-features">
-                        {item.details.answers.map((a) => (
-                          <div key={a.label}>
+                        {item.details.answers.map((a, i) => (
+                          <div key={i}>
                             <dt>{a.label}</dt>
                             <dd>{a.answer || '—'}</dd>
                           </div>
@@ -174,8 +174,8 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
                   )}
                   {item.details?.features && item.details.features.length > 0 && (
                     <dl className="order-features">
-                      {item.details.features.map((f) => (
-                        <div key={f.label}>
+                      {item.details.features.map((f, i) => (
+                        <div key={i}>
                           <dt>{f.label}</dt>
                           <dd>{f.value}</dd>
                         </div>

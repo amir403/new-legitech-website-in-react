@@ -30,15 +30,16 @@ Route::controller(PricingController::class)->prefix('pricing')->group(function (
 Route::get('shop', [ShopController::class, 'index']);
 Route::get('shop/{slug}', [ShopController::class, 'show']);
 
-Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1');
+Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1,checkout');
 Route::post('checkout/discount', [CheckoutController::class, 'discount'])->middleware('throttle:10,1,checkout-discount');
 Route::get('checkout/{sessionId}', [CheckoutController::class, 'show']);
 Route::post('subscribe', [SubscriptionController::class, 'store'])->middleware('throttle:10,1,subscribe');
+// Every limit has its own name: without one, Laravel counts all unnamed routes together per visitor.
 // Called by Stripe, not the site: authenticated by its signature, so no throttle.
 Route::post('stripe/webhook', [CheckoutController::class, 'webhook']);
 
 Route::get('enquiry-options', [EnquiryController::class, 'options']);
-Route::post('enquiries', [EnquiryController::class, 'store'])->middleware('throttle:5,1');
+Route::post('enquiries', [EnquiryController::class, 'store'])->middleware('throttle:5,1,enquiry');
 
 // The customer's private order page (key from the emailed link) and "email me my links".
 Route::get('orders/{reference}', [OrderController::class, 'show'])->middleware('throttle:30,1,order-page');

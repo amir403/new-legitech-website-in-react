@@ -68,6 +68,8 @@ class ApiTest extends TestCase
 
         $this->getJson('/api/services')->assertJsonCount(7, 'data');
         $this->getJson('/api/services/ecommerce')->assertNotFound();
+        // Its sectors stay listed, but no longer link to the missing page.
+        $this->assertNotContains('ecommerce', $this->getJson('/api/industries')->assertJsonCount(21, 'data')->json('data.*.service_slug'));
         // A hidden service can no longer be picked in the contact form either.
         $this->postJson('/api/enquiries', $this->validEnquiry(['service' => 'E-commerce development']))
             ->assertUnprocessable()->assertJsonValidationErrors('service');

@@ -8,7 +8,6 @@ use App\Models\Subscription;
 use App\Notifications\SubscriptionChanged;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Throwable;
 
 /** Copies a subscription's state from Stripe and emails both sides when something important changed. */
 class Subscriptions
@@ -36,12 +35,9 @@ class Subscriptions
         });
 
         if ($change) {
-            try {
-                Notification::route('mail', Setting::enquiryEmail())->notify(new SubscriptionChanged($sub, $change, forCustomer: false));
-                Notification::route('mail', [$sub->customer_email => $sub->customer_name])->notify(new SubscriptionChanged($sub, $change, forCustomer: true));
-            } catch (Throwable $e) {
-                report($e); // saved, and shown in the account and the admin either way
-            }
+            // Two separate sends: a problem with the team's mailbox must not cost the customer their email.
+            rescue(fn () => Notification::route('mail', Setting::enquiryEmail())->notify(new SubscriptionChanged($sub, $change, forCustomer: false)));
+            rescue(fn () => Notification::route('mail', [$sub->customer_email => $sub->customer_name])->notify(new SubscriptionChanged($sub, $change, forCustomer: true)));
         }
     }
 

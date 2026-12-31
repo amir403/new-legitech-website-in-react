@@ -19,7 +19,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Stripe\Exception\ApiErrorException;
-use Throwable;
 
 /** The customer's account: sign in with an emailed code, see every order, ask to cancel, manage monthly plans. Uses the "customer" guard, never the admin's. */
 class AccountController extends Controller
@@ -58,13 +57,15 @@ class AccountController extends Controller
         // ascii: MySQL compares "gmaíl.com" and "gmail.com" as equal, so a lookalike address must not get someone's orders.
         $email = Str::lower($request->validate(['email' => ['required', 'email', 'ascii', 'max:254']])['email']);
         $code = (string) random_int(100000, 999999);
+        // At most 5 codes an hour per address. After that the code is never sent and never works, so nobody can keep asking for new ones to guess.
+        $allowed = RateLimiter::attempt('account-code:'.$email, 5, fn () => true, 3600);
         // Kept in this browser's session, so a code only works where it was asked for.
-        $request->session()->put('account.code', ['id' => Str::random(20), 'email' => $email, 'hash' => Hash::make($code), 'until' => now()->addMinutes(self::CODE_MINUTES)->timestamp]);
+        $request->session()->put('account.code', ['id' => Str::random(20), 'email' => $email, 'hash' => Hash::make($allowed ? $code : Str::random(40)), 'until' => now()->addMinutes(self::CODE_MINUTES)->timestamp]);
 
-        // After the response, so how long it takes doesn't reveal a customer either. At most 5 emails an hour per address.
-        defer(function () use ($email, $code) {
-            if (Order::ofCustomer($email)->isNotEmpty() || Customer::where('email', $email)->exists()) {
-                RateLimiter::attempt('account-code:'.$email, 5, fn () => Notification::route('mail', $email)->notify(new AccountCode($code)), 3600);
+        // After the response, so how long it takes doesn't reveal a customer either.
+        defer(function () use ($email, $code, $allowed) {
+            if ($allowed && (Order::ofCustomer($email)->isNotEmpty() || Customer::where('email', $email)->exists())) {
+                Notification::route('mail', $email)->notify(new AccountCode($code));
             }
         });
 
@@ -139,12 +140,9 @@ class AccountController extends Controller
         $saved = Order::whereKey($order->id)->whereNull('cancel_requested_at')->update(['cancel_requested_at' => now(), 'cancel_reason' => $data['reason'] ?? null]);
         if ($saved) {
             $order->refresh();
-            try {
-                Notification::route('mail', Setting::enquiryEmail())->notify(new CancellationRequested($order, forCustomer: false));
-                Notification::route('mail', [$order->customer_email => $order->customer_name])->notify(new CancellationRequested($order, forCustomer: true));
-            } catch (Throwable $e) {
-                report($e); // saved, and shown to the team in the admin either way
-            }
+            // Two separate sends: a problem with the team's mailbox must not cost the customer their email.
+            rescue(fn () => Notification::route('mail', Setting::enquiryEmail())->notify(new CancellationRequested($order, forCustomer: false)));
+            rescue(fn () => Notification::route('mail', [$order->customer_email => $order->customer_name])->notify(new CancellationRequested($order, forCustomer: true)));
         }
 
         return $this->show();

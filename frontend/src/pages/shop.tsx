@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLoaderData, useNavigate, type LoaderFunctionArgs } from 'react-router'
+import { QuantityInput } from '@/components/quantity-input'
 import { RichText } from '@/components/rich-text'
 import { gbp, get, type Product } from '@/lib/api'
 import { cart, useCart } from '@/lib/cart'
@@ -146,7 +147,7 @@ export function ProductPage() {
             {more && (
               <label className="quantity-field">
                 How many?
-                <input type="number" min={2} max={10} value={quantity} onChange={(e) => setQuantity(Math.min(10, Math.max(2, e.target.valueAsNumber || 2)))} />
+                <QuantityInput min={2} max={10} value={quantity} onChange={setQuantity} />
               </label>
             )}
           </fieldset>
@@ -180,8 +181,8 @@ export function ProductPage() {
         <div>
           <p className="eyebrow">WHAT YOU GET</p>
           <ul className="product-list">
-            {product.includes.map((i) => (
-              <li key={i}>{i}</li>
+            {product.includes.map((text, i) => (
+              <li key={i}>{text}</li>
             ))}
           </ul>
         </div>
@@ -189,8 +190,8 @@ export function ProductPage() {
           <div>
             <p className="eyebrow">WHAT WE NEED FROM YOU</p>
             <ul className="product-list">
-              {asks.map((f) => (
-                <li key={f.label}>{f.label}</li>
+              {asks.map((f, i) => (
+                <li key={i}>{f.label}</li>
               ))}
             </ul>
             {product.brief_fields.some((f) => f.kind === 'upload_note') && <p className="pricing-note">{product.brief_fields.find((f) => f.kind === 'upload_note')!.label}</p>}

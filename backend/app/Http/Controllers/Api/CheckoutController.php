@@ -23,7 +23,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Stripe\Exception\ApiErrorException;
 use Stripe\Exception\SignatureVerificationException;
-use Throwable;
 use UnexpectedValueException;
 
 /**
@@ -274,11 +273,8 @@ class CheckoutController extends Controller
         ]);
 
         // The payment is already recorded and visible in /admin, so a mail outage must not fail the webhook.
-        try {
-            Notification::route('mail', Setting::enquiryEmail())->notify(new OrderPaid($order, forCustomer: false));
-            Notification::route('mail', [$order->customer_email => $order->customer_name])->notify(new OrderPaid($order, forCustomer: true));
-        } catch (Throwable $e) {
-            report($e);
-        }
+        // Two separate sends: a problem with the team's mailbox must not cost the customer their email.
+        rescue(fn () => Notification::route('mail', Setting::enquiryEmail())->notify(new OrderPaid($order, forCustomer: false)));
+        rescue(fn () => Notification::route('mail', [$order->customer_email => $order->customer_name])->notify(new OrderPaid($order, forCustomer: true)));
     }
 }
