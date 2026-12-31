@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { applyDiscount, gbp, get, startCheckout, ValidationError, type BriefField, type ItemType, type OrderStatus, type Pricing, type Product } from '@/lib/api'
+import { usePageRestored } from '@/hooks/use-page-restored'
 import { cart, useCart, type CartItem } from '@/lib/cart'
 
 type Item = {
@@ -118,6 +119,7 @@ export default function Checkout() {
   const [status, setStatus] = useState('')
   const [sending, setSending] = useState(false)
   const [accepted, setAccepted] = useState(false)
+  usePageRestored(() => (setSending(false), setStatus('')))
   const invalid = (k: string) => (errors[k] ? { 'aria-invalid': true, 'aria-describedby': `${k}-error` } : {})
   const [codeInput, setCodeInput] = useState('')
   const [applied, setApplied] = useState<{ code: string; discount: number } | null>(null)

@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { accountFetch, gbp, get, startCheckout, ValidationError, type Account, type Pricing } from '@/lib/api'
+import { usePageRestored } from '@/hooks/use-page-restored'
 import { FieldMessage } from './checkout'
 
 /** `/subscribe/{plan id}`: the buyer's details for one monthly plan, then Stripe's payment page. */
@@ -26,6 +27,7 @@ export default function Subscribe() {
   const [status, setStatus] = useState('')
   const [sending, setSending] = useState(false)
   const [accepted, setAccepted] = useState(false)
+  usePageRestored(() => (setSending(false), setStatus('')))
   const invalid = (k: string) => (errors[k] ? { 'aria-invalid': true, 'aria-describedby': `${k}-error` } : {})
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {

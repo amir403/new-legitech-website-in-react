@@ -137,6 +137,23 @@ class OrderFilesTest extends TestCase
         $this->assertStringContainsString('a.png: For your website', (string) (new OrderDelivered($order->load('files')))->toMail(new AnonymousNotifiable)->render());
     }
 
+    public function test_line_breaks_in_a_note_count_once(): void
+    {
+        $order = $this->shopOrder();
+        $note = str_repeat('a', 249)."\r\n".str_repeat('b', 250); // 500 characters in the browser, 501 as sent
+        $this->postJson($this->url($order, '/files'), ['file' => UploadedFile::fake()->image('a.png'), 'note' => $note])
+            ->assertCreated()->assertJsonPath('data.note', str_replace("\r\n", "\n", $note));
+        $this->postJson($this->url($order, '/files'), ['file' => UploadedFile::fake()->image('a.png'), 'note' => str_repeat('a', 501)])->assertUnprocessable();
+    }
+
+    public function test_customer_cannot_add_files_after_delivery(): void
+    {
+        $order = $this->shopOrder();
+        $order->update(['delivered_at' => now()]);
+        $this->getJson($this->url($order))->assertJsonPath('data.can_upload', false);
+        $this->postJson($this->url($order, '/files'), ['file' => UploadedFile::fake()->image('a.png')])->assertStatus(409);
+    }
+
     public function test_team_can_show_a_file_before_delivery_and_hide_it_again(): void
     {
         $order = $this->shopOrder();

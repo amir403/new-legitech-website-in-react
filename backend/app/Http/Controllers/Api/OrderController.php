@@ -51,7 +51,9 @@ class OrderController extends Controller
     public function upload(Request $request, string $reference): JsonResponse
     {
         $order = $this->order($request, $reference);
-        abort_unless($this->canUpload($order), 409, 'Files can be added to paid shop orders, up to '.self::MAX_BRIEF_FILES.' files.');
+        abort_unless($this->canUpload($order), 409, 'Files can be added until the order is delivered, up to '.self::MAX_BRIEF_FILES.' files.');
+        // Browsers send line breaks in uploads as two characters, which would count against the note's limit.
+        $request->merge(['note' => str_replace("\r\n", "\n", $request->input('note') ?? '') ?: null]);
         $request->validate(['file' => ['required', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,gif,pdf'], 'note' => ['nullable', 'string', 'max:500']], ['file.max' => 'Files can be up to 25 MB.', 'file.mimes' => 'Only images (JPG, PNG, WebP, GIF) and PDF files can be added.']);
 
         $file = OrderFile::store($order, $request->file('file'), 'brief', $request->input('note'));
@@ -90,7 +92,7 @@ class OrderController extends Controller
 
     private function canUpload(Order $order): bool
     {
-        return $order->status === 'paid' && $order->delivery_method !== null && $order->files()->where('kind', 'brief')->count() < self::MAX_BRIEF_FILES;
+        return $order->status === 'paid' && $order->delivery_method !== null && $order->delivered_at === null && $order->files()->where('kind', 'brief')->count() < self::MAX_BRIEF_FILES;
     }
 
     /** "Lost your link?": emails the customer their order links. The answer is the same whether or not orders exist. */

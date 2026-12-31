@@ -4,6 +4,7 @@ import { Link, useLoaderData, useRevalidator, useSearchParams } from 'react-rout
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { usePageRestored } from '@/hooks/use-page-restored'
 import { accountFetch, gbp, type Account, type AccountOrder, type AccountSubscription } from '@/lib/api'
 import { PAYMENT, day } from '@/lib/order-text'
 
@@ -15,6 +16,7 @@ function useSend() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
+  usePageRestored(() => setMessage(''))
   async function send(task: () => Promise<string | void>) {
     setBusy(true)
     setMessage('')
@@ -131,6 +133,7 @@ function Dashboard({ account }: { account: Account }) {
   const { busy, send, status } = useSend()
   const [params, setParams] = useSearchParams()
   const change = params.get('plan') // back from Stripe: "started" or "changed"
+  usePageRestored(() => void revalidate()) // the plan may have changed on Stripe's page
   // Stripe tells our server a moment after it sends the customer back here, so load the page's data once more.
   useEffect(() => {
     if (!change) return

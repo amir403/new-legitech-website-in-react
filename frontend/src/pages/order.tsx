@@ -53,7 +53,7 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
   const date = (delivered && (order.delivered_at ?? order.updates.find((u) => u.stage === 'delivered')?.created_at)) || order.due_date
   const facts: [string, ReactNode, LucideIcon][] = [
     ['Payment', `${PAYMENT[order.status]}${order.paid_at && order.status === 'paid' ? ` · ${day(order.paid_at)}` : ''}`, CreditCard],
-    [delivered ? 'Delivered' : 'Expected delivery', date ? day(date) : 'Agreed at the kickoff call', CalendarDays],
+    ...(working || delivered ? [[delivered ? 'Delivered' : 'Expected delivery', date ? day(date) : 'Agreed at the kickoff call', CalendarDays] as [string, ReactNode, LucideIcon]] : []),
     [
       'Total',
       <>
@@ -63,6 +63,12 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
       Receipt,
     ],
   ]
+  // Newest first. Manual orders can move on before they are paid, so payment isn't always the oldest entry.
+  const timeline = [
+    ...order.updates.map((u) => ({ at: u.created_at, title: u.stage && `Moved to ${order.stages[u.stage] ?? u.stage}`, body: u.body })),
+    ...(order.paid_at ? [{ at: order.paid_at, title: 'Payment received', body: null }] : []),
+    { at: order.created_at, title: 'Order placed', body: null },
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
 
   return (
     <>
@@ -129,8 +135,8 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
               <PackageCheck size={19} aria-hidden="true" /> What you bought
             </h2>
             <div className="order-items">
-              {order.items.map((item) => (
-                <article key={item.name}>
+              {order.items.map((item, i) => (
+                <article key={i}>
                   <header>
                     <h3>
                       {item.quantity > 1 && `${item.quantity} × `}
@@ -188,23 +194,13 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
           </h2>
           <div className="order-timeline">
             <ol className="order-updates">
-              {order.updates.map((u, i) => (
+              {timeline.map((entry, i) => (
                 <li key={i}>
-                  <time dateTime={u.created_at}>{day(u.created_at)}</time>
-                  {u.stage && <strong>Moved to {order.stages[u.stage] ?? u.stage}</strong>}
-                  {u.body && <p>{u.body}</p>}
+                  <time dateTime={entry.at}>{day(entry.at)}</time>
+                  {entry.title && <strong>{entry.title}</strong>}
+                  {entry.body && <p>{entry.body}</p>}
                 </li>
               ))}
-              {order.paid_at && (
-                <li>
-                  <time dateTime={order.paid_at}>{day(order.paid_at)}</time>
-                  <strong>Payment received</strong>
-                </li>
-              )}
-              <li>
-                <time dateTime={order.created_at}>{day(order.created_at)}</time>
-                <strong>Order placed</strong>
-              </li>
             </ol>
           </div>
           <div className="order-help">
@@ -271,6 +267,8 @@ function OrderFiles({ order }: { order: CustomerOrder }) {
   /** Says at once what is wrong with a file, instead of after a long upload. */
   function pick(files: File[]) {
     setStatus('')
+    const room = MAX_FILES - brief.length
+    if (files.length > room) return setError(`An order can have ${MAX_FILES} files, so you can add ${room} more. You picked ${files.length}.`)
     const bad = files.find((f) => f.size > MAX_FILE_BYTES || !FILE_TYPES.includes(f.type))
     if (!bad) {
       setError('')
@@ -319,89 +317,92 @@ function OrderFiles({ order }: { order: CustomerOrder }) {
           </p>
         )}
       </section>
-      <section className="order-files" aria-labelledby="brief-title">
-        <h2 className="panel-title" id="brief-title">
-          <Paperclip size={19} aria-hidden="true" /> Your sketch, old logo or ideas
-        </h2>
-        {brief.length > 0 && (
-          <ul className="file-rows">
-            {brief.map((f) => (
-              <li key={f.id}>
-                <FilePreview file={f} url={orderFileUrl(order.reference, key, f.id)} />
-                <div>
-                  <a className="file-name" href={orderFileUrl(order.reference, key, f.id)} target="_blank" rel="noreferrer">
-                    {f.original_name}
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                  <p className="file-meta">
-                    {fileSize(f.size)}
-                    {!order.delivered_at && (
-                      <button
-                        type="button"
-                        className="file-delete"
-                        disabled={busy}
-                        onBlur={() => setDeleting(null)}
-                        onClick={() => {
-                          if (deleting !== f.id) return setDeleting(f.id)
-                          setDeleting(null)
-                          void run(() => deleteOrderFile(order.reference, key, f.id), 'Deleting…', 'File deleted.')
-                        }}
-                      >
-                        {deleting === f.id ? 'Yes, delete it' : 'Delete'} <span className="sr-only">{f.original_name}</span>
-                      </button>
-                    )}
-                  </p>
-                  {f.note && <p className="file-note">{f.note}</p>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {picked.length > 0 ? (
-          <form className="file-draft" onSubmit={(e) => void upload(e)}>
-            <p className="file-name">{picked.map((f) => f.name).join(', ')}</p>
-            <Label htmlFor="file-note">{picked.length > 1 ? 'What are these files for?' : 'What is this file for?'} (optional)</Label>
-            <Textarea id="file-note" rows={3} maxLength={500} autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Our old logo. Please keep the blue." />
-            <div className="hero-actions">
-              <button className="pill" type="submit" disabled={busy}>
-                {busy ? 'Uploading…' : 'Upload'}
-              </button>
-              <button className="outline-button" type="button" disabled={busy} onClick={() => (setPicked([]), setError(''))}>
-                Cancel
-              </button>
-            </div>
-          </form>
-        ) : (
-          !order.delivered_at &&
-          (order.can_upload ? (
-            <label className="file-upload">
-              <Upload size={22} strokeWidth={1.75} aria-hidden="true" />
-              <strong>Add files</strong>
-              <span>{brief.length ? `${brief.length} of ${MAX_FILES} added.` : 'A sketch, your current logo, or designs you like.'} Images or PDF, up to 25 MB each.</span>
-              <input
-                type="file"
-                multiple
-                accept={FILE_TYPES.join(',')}
-                disabled={busy}
-                onChange={(e) => {
-                  pick(Array.from(e.target.files ?? []))
-                  e.target.value = ''
-                }}
-              />
-            </label>
+      {/* After delivery nothing can be added, so without files there is nothing to show. */}
+      {(!order.delivered_at || brief.length > 0) && (
+        <section className="order-files" aria-labelledby="brief-title">
+          <h2 className="panel-title" id="brief-title">
+            <Paperclip size={19} aria-hidden="true" /> Your sketch, old logo or ideas
+          </h2>
+          {brief.length > 0 && (
+            <ul className="file-rows">
+              {brief.map((f) => (
+                <li key={f.id}>
+                  <FilePreview file={f} url={orderFileUrl(order.reference, key, f.id)} />
+                  <div>
+                    <a className="file-name" href={orderFileUrl(order.reference, key, f.id)} target="_blank" rel="noreferrer">
+                      {f.original_name}
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                    <p className="file-meta">
+                      {fileSize(f.size)}
+                      {!order.delivered_at && (
+                        <button
+                          type="button"
+                          className="file-delete"
+                          disabled={busy}
+                          onBlur={() => setDeleting(null)}
+                          onClick={() => {
+                            if (deleting !== f.id) return setDeleting(f.id)
+                            setDeleting(null)
+                            void run(() => deleteOrderFile(order.reference, key, f.id), 'Deleting…', 'File deleted.')
+                          }}
+                        >
+                          {deleting === f.id ? 'Yes, delete it' : 'Delete'} <span className="sr-only">{f.original_name}</span>
+                        </button>
+                      )}
+                    </p>
+                    {f.note && <p className="file-note">{f.note}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {picked.length > 0 ? (
+            <form className="file-draft" onSubmit={(e) => void upload(e)}>
+              <p className="file-name">{picked.map((f) => f.name).join(', ')}</p>
+              <Label htmlFor="file-note">{picked.length > 1 ? 'What are these files for?' : 'What is this file for?'} (optional)</Label>
+              <Textarea id="file-note" rows={3} maxLength={500} autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Our old logo. Please keep the blue." />
+              <div className="hero-actions">
+                <button className="pill" type="submit" disabled={busy}>
+                  {busy ? 'Uploading…' : 'Upload'}
+                </button>
+                <button className="outline-button" type="button" disabled={busy} onClick={() => (setPicked([]), setError(''))}>
+                  Cancel
+                </button>
+              </div>
+            </form>
           ) : (
-            <p className="order-empty">You have added {MAX_FILES} files, the most an order can have. Delete one to add another.</p>
-          ))
-        )}
-        {error && (
-          <p className="file-error" role="alert">
-            {error}
+            !order.delivered_at &&
+            (order.can_upload ? (
+              <label className="file-upload">
+                <Upload size={22} strokeWidth={1.75} aria-hidden="true" />
+                <strong>Add files</strong>
+                <span>{brief.length ? `${brief.length} of ${MAX_FILES} added.` : 'A sketch, your current logo, or designs you like.'} Images or PDF, up to 25 MB each.</span>
+                <input
+                  type="file"
+                  multiple
+                  accept={FILE_TYPES.join(',')}
+                  disabled={busy}
+                  onChange={(e) => {
+                    pick(Array.from(e.target.files ?? []))
+                    e.target.value = ''
+                  }}
+                />
+              </label>
+            ) : (
+              <p className="order-empty">You have added {MAX_FILES} files, the most an order can have. Delete one to add another.</p>
+            ))
+          )}
+          {error && (
+            <p className="file-error" role="alert">
+              {error}
+            </p>
+          )}
+          <p className="small-copy" role="status">
+            {status}
           </p>
-        )}
-        <p className="small-copy" role="status">
-          {status}
-        </p>
-      </section>
+        </section>
+      )}
     </>
   )
 }

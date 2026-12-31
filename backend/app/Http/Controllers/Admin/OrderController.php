@@ -73,6 +73,8 @@ class OrderController extends Controller
     public function upload(Request $request, Order $order): JsonResponse
     {
         abort_unless($order->status === 'paid', 409, 'Files can only be added to paid orders.');
+        // Browsers send line breaks in uploads as two characters, which would count against the note's limit.
+        $request->merge(['note' => str_replace("\r\n", "\n", $request->input('note') ?? '') ?: null]);
         $request->validate(
             ['file' => ['required', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,gif,svg,pdf,zip,ai,eps,psd,doc,docx,html,txt'], 'note' => ['nullable', 'string', 'max:500'], 'shared' => ['boolean']],
             ['file.max' => 'Files can be up to 25 MB.'],
