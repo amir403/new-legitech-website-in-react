@@ -1,4 +1,4 @@
-import { CalendarCheck, Check, Clock, CreditCard, Minus, PenTool, PoundSterling, Rocket, ShieldCheck, ShoppingBag } from 'lucide-react'
+import { CalendarCheck, Check, CreditCard, Minus, PenTool, PoundSterling, Rocket, ShieldCheck, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLoaderData, useNavigate } from 'react-router'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
@@ -17,7 +17,6 @@ const pricingNote = 'Prices in GBP, no VAT. Checkout charges the starting price;
 const trust = [
   [ShieldCheck, 'Secure checkout by Stripe'],
   [CreditCard, 'Card, Apple Pay and Google Pay'],
-  [Clock, 'Pay later with Klarna, where available'],
   [PoundSterling, 'Prices in GBP, no VAT'],
 ] as const
 
@@ -32,7 +31,6 @@ const pricingFaqs: [string, React.ReactNode][] = [
   ['Why is each price a range?', 'The range covers the usual variation in a project of that size: the number of pages, the amount of content and how much custom design is involved. We confirm a fixed price once we understand your scope.'],
   ['What do I pay at checkout?', 'Checkout charges the starting price of each item in your cart. If your project needs more than that covers, we agree the extra scope and cost with you before anything else is charged.'],
   ['Is VAT included?', 'We are not VAT registered, so no VAT is added. The price you see is the price you pay.'],
-  ['Can I spread the cost?', 'Where Klarna is available to you, it appears as a payment option at checkout and lets you pay later or in instalments, subject to Klarna’s own approval.'],
   [
     'What if I change my mind?',
     <>

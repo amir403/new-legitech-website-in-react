@@ -427,7 +427,7 @@ export default function Checkout() {
           </div>
           <p className="checkout-secure">
             <Lock aria-hidden="true" size={16} strokeWidth={2} />
-            You will pay on Stripe’s secure page: card, Apple Pay, Google Pay or Klarna, depending on what is available to you. We never see your card details.
+            You will pay on Stripe’s secure page: card, Apple Pay, Google Pay or another option available to you. We never see your card details.
           </p>
           <p id="form-status" role="status" aria-live="polite">
             {status}
