@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { usePageRestored } from '@/hooks/use-page-restored'
-import { accountFetch, gbp, type Account, type AccountOrder, type AccountSubscription } from '@/lib/api'
+import { accountFetch, gbp, orderEmail, type Account, type AccountOrder, type AccountSubscription } from '@/lib/api'
 import { PAYMENT, day } from '@/lib/order-text'
 
 /** `/account`: the sign-in form when signed out, otherwise every order and monthly plan bought with that email address. */
@@ -52,7 +52,7 @@ export default function AccountPage() {
 function SignIn() {
   const { revalidate } = useRevalidator()
   const { busy, send, status } = useSend()
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(orderEmail)
   const [code, setCode] = useState('')
   const [sent, setSent] = useState(false)
   const bought = useSearchParams()[0].get('plan') === 'started'

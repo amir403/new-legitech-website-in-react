@@ -227,6 +227,17 @@ export const fileSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 10485
 export const gbp = (n: number) => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })
 
 /** Returns the Stripe Checkout URL to send the visitor to. */
+const ORDER_EMAIL = 'legitech-order-email'
+
+/** The address just used at checkout (this tab only), to fill in the account sign-in. It is a convenience, never proof: the emailed code is. */
+export function orderEmail() {
+  try {
+    return sessionStorage.getItem(ORDER_EMAIL) ?? ''
+  } catch {
+    return ''
+  }
+}
+
 export async function startCheckout(request: CheckoutRequest | SubscribeRequest, path: '/checkout' | '/subscribe' = '/checkout'): Promise<string> {
   const res = await fetch(base + path, {
     method: 'POST',
@@ -238,6 +249,11 @@ export async function startCheckout(request: CheckoutRequest | SubscribeRequest,
   if (res.status === 429) throw new Error('Too many attempts from this connection. Please try again in a minute.')
   // 503 = checkout switched off, 502 = Stripe unreachable; both carry a message written for visitors.
   if (!res.ok) throw new Error(json.message || 'We could not start the payment. Please try again.')
+  try {
+    sessionStorage.setItem(ORDER_EMAIL, request.email)
+  } catch {
+    // Storage blocked: they type the address again at sign-in.
+  }
   return json.url
 }
 

@@ -506,7 +506,11 @@ export function CheckoutSuccess() {
               Back to home <span aria-hidden="true">↗</span>
             </Link>
           )}
-          {order.status !== 'paid' && (
+          {order.status === 'paid' ? (
+            <Link className="outline-button" to="/account">
+              See all your orders
+            </Link>
+          ) : (
             <Link className="outline-button" to="/contact">
               Contact us
             </Link>
