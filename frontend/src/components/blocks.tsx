@@ -1,8 +1,9 @@
-import { Code, PenTool, RefreshCw, Rocket, Search, type LucideIcon } from 'lucide-react'
+import { Code, MousePointerClick, PenTool, RefreshCw, Rocket, Search, type LucideIcon } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Industry, Insight, Service, Tile, WorkConcept } from '@/lib/api'
 import { tileIcons } from '@/lib/tile-icons'
+import { demos } from '@/components/demos'
 import { countUp } from '@/components/live'
 
 /** Renders "\n" in API text as <br>, the way the original headings break. */
@@ -49,100 +50,8 @@ export function ServiceCards({ services }: { services: ServiceCard[] }) {
   )
 }
 
-/** The three illustrative mock interfaces, keyed by work concept slug. New concepts without a mockup get the plain backdrop. */
-const mockups: Record<string, React.ReactNode> = {
-  operations: (
-    <div className="mini-app">
-      <aside>
-        L<span>Overview</span>
-        <span>Projects</span>
-        <span>Team</span>
-      </aside>
-      <div className="mini-main">
-        <small>WORKSPACE / OVERVIEW</small>
-        <h4>A little more clarity.</h4>
-        <div className="mini-stats">
-          <div>12<small>Active projects</small></div>
-          <div>08<small>In progress</small></div>
-          <div>04<small>Ready for review</small></div>
-        </div>
-        <div className="mini-row"><span>Website experience</span><b>In progress</b></div>
-        <div className="mini-row"><span>Customer portal</span><b>Review</b></div>
-        <div className="mini-row"><span>Workflow automation</span><b>Planned</b></div>
-      </div>
-    </div>
-  ),
-  learning: (
-    <div className="learning-app">
-      <div className="mini-nav">learn / <span>My classroom</span></div>
-      <small>YOUR NEXT CHAPTER</small>
-      <h4>Make room<br />for discovery.</h4>
-      <div className="lesson"><span>01</span><div>Introduction to design<small>Lesson resources · 25 min</small></div><b>↗</b></div>
-      <div className="lesson"><span>02</span><div>Build your first prototype<small>Practical workshop · 40 min</small></div><b>↗</b></div>
-    </div>
-  ),
-  commerce: (
-    <div className="commerce-app">
-      <div className="mini-nav">OBJECT / <span>Collection 01</span></div>
-      <h4>Everyday.<br />Considered.</h4>
-      <div className="catalogue">
-        <div><span className="sample-swatch swatch1"></span><small>STONE / 01</small></div>
-        <div><span className="sample-swatch swatch2"></span><small>BLUE / 02</small></div>
-        <div><span className="sample-swatch swatch3"></span><small>CARBON / 03</small></div>
-      </div>
-      <div className="shop-line">A material palette for modern living <span>↗</span></div>
-    </div>
-  ),
-  booking: (
-    <div className="learning-app">
-      <div className="mini-nav">BOOK / <span>Clinic visit</span></div>
-      <h4>Pick a time<br />that suits you.</h4>
-      <div className="slot-days">
-        <span>Mon 12</span><span className="is-on">Tue 13</span><span>Wed 14</span><span>Thu 15</span>
-      </div>
-      <div className="slot-grid">
-        <span>09:00</span><span className="is-off">09:30</span><span className="is-on">10:15</span><span>11:00</span><span className="is-off">14:30</span><span>15:15</span>
-      </div>
-      <div className="shop-line">Confirm Tue 13 · 10:15 <span>↗</span></div>
-    </div>
-  ),
-  field: (
-    <div className="learning-app">
-      <div className="mini-nav">TODAY / <span>4 jobs</span></div>
-      <h4>Next stop:<br />12 Park Road.</h4>
-      <div className="mini-row"><span>Boiler service</span><b>On site</b></div>
-      <div className="mini-row"><span>Kitchen survey</span><b>Next</b></div>
-      <div className="mini-row"><span>Bathroom refit</span><b>14:00</b></div>
-      <div className="shop-line">Add photos and sign off <span>↗</span></div>
-    </div>
-  ),
-  assistant: (
-    <div className="learning-app">
-      <div className="mini-nav">ASSISTANT / <span>Invoices</span></div>
-      <p className="chat-q">Pull the totals from this week’s supplier invoices.</p>
-      <p className="chat-a">Done: 6 invoices read. One total does not match its order, so I have flagged it for you.</p>
-      <div className="mini-stats">
-        <div>6<small>Invoices read</small></div>
-        <div>£4.2k<small>Total</small></div>
-        <div>1<small>To check</small></div>
-      </div>
-      <div className="shop-line">Send to accounts for approval <span>↗</span></div>
-    </div>
-  ),
-}
-
-/** The small floating stat card that pops onto each mockup, like a live notification. */
-const toasts: Record<string, [value: string, label: string]> = {
-  operations: ['+3', 'Tasks done today'],
-  learning: ['62%', 'Course complete'],
-  commerce: ['✓', 'Added to basket'],
-  booking: ['✓', 'Slot held for you'],
-  field: ['4/4', 'Photos uploaded'],
-  assistant: ['1', 'Mismatch flagged'],
-}
-
 /** The parts of a mockup that assemble one after another when it first scrolls into view. */
-const MOCK_PARTS = '.mini-stats>div,.mini-row,.lesson,.catalogue>div,.slot-days>span,.slot-grid>span,.chat-q,.chat-a,.shop-line'
+const MOCK_PARTS = '.mini-stats>div,.mini-row,.lesson,.catalogue>*,.slot-days>*,.slot-grid>*,.chat-q,.chat-a,.shop-line'
 
 /**
  * Makes a mockup feel live: the first time it scrolls into view its parts assemble and its numbers count up;
@@ -178,21 +87,22 @@ function useLiveMockup() {
   return ref
 }
 
-/** On Home the visual is decorative (the card caption names it); on Work it is labelled. */
+/** A work concept's interface. On Work it can be used; on Home it is decorative and switched off (the card caption names it). */
 export function ProjectVisual({ concept, decorative }: { concept: Pick<WorkConcept, 'slug' | 'name'>; decorative?: boolean }) {
   const ref = useLiveMockup()
+  // New concepts without a demo get the plain backdrop.
+  const { Demo, hint } = demos[concept.slug] ?? {}
   return (
     <div
       ref={ref}
       className={`project-visual visual-${concept.slug}`}
-      {...(decorative ? { 'aria-hidden': true } : { 'aria-label': `Illustrative ${concept.name} interface`, role: 'img' })}
+      {...(decorative ? { 'aria-hidden': true, inert: true } : { 'aria-label': `Illustrative ${concept.name} interface`, role: 'group' })}
     >
-      {mockups[concept.slug]}
-      {toasts[concept.slug] && (
-        <div className="mock-toast">
-          <b>{toasts[concept.slug][0]}</b>
-          <small>{toasts[concept.slug][1]}</small>
-        </div>
+      {Demo && <Demo />}
+      {hint && !decorative && (
+        <p className="demo-hint">
+          <MousePointerClick aria-hidden="true" size={18} strokeWidth={2} /> {hint}
+        </p>
       )}
     </div>
   )

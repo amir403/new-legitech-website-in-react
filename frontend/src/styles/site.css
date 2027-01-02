@@ -345,7 +345,6 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .guide-answer li{display:flex;align-items:center;gap:10px;font-weight:600}
 .guide-answer li svg{flex:none;color:var(--brand-text)}
 .guide-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px}
-@keyframes guide-in{from{opacity:0;transform:translateY(8px)}}
 @media (prefers-reduced-motion:reduce){.guide-answer{animation:none}}
 .ways-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .ways-grid article{display:flex;flex-direction:column;align-items:flex-start;padding:24px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045)}
@@ -443,16 +442,50 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .slot-days,.slot-grid{display:grid;gap:8px;margin-top:18px}
 .slot-days{grid-template-columns:repeat(4,1fr)}
 .slot-grid{grid-template-columns:repeat(3,1fr);margin-bottom:14px}
-.slot-days span,.slot-grid span{padding:10px 6px;border:1px solid var(--line);border-radius:12px;text-align:center;color:var(--soft);font-size:.85rem;font-weight:800}
+:is(.slot-days,.slot-grid)>*{padding:10px 6px;border:1px solid var(--line);border-radius:12px;text-align:center;color:var(--soft);font-size:.85rem;font-weight:800}
 .slot-days .is-on,.slot-grid .is-on{border-color:var(--brand);background:var(--brand);color:var(--night)}
 .slot-grid .is-off{opacity:.35;text-decoration:line-through}
 .chat-q,.chat-a{max-width:85%;margin:0 0 10px;padding:12px 14px;border-radius:16px;font-size:.92rem;line-height:1.45}
 .chat-q{margin-left:auto;background:rgba(255,255,255,.08);color:var(--ink);border-bottom-right-radius:4px}
 .chat-a{background:rgba(var(--brand-rgb),.12);color:var(--soft);border:1px solid rgba(var(--brand-rgb),.25);border-bottom-left-radius:4px}
 :root:not(.dark) & .chat-q{background:rgba(var(--night-rgb),.06)}
-@media (max-width:680px){.slot-days span,.slot-grid span{padding:8px 4px;font-size:.78rem}.chat-q,.chat-a{font-size:.85rem}}
+@media (max-width:680px){:is(.slot-days,.slot-grid)>*{padding:8px 4px;font-size:.78rem}.chat-q,.chat-a{font-size:.85rem}}
 /* About: service list with drawings, promises checklist, sector chips. */
-.values-grid h3{margin-top:auto;padding-top:28px}
+.values-grid h3{margin:6px 0 8px}
+/* The cards' small things to try (components/habits.tsx). */
+.values-grid article{display:flex;flex-direction:column}
+:is(.values-grid,.ways-grid) .habit-visual{position:relative;height:196px;margin-bottom:22px;padding:16px;display:flex;flex-direction:column;justify-content:center;gap:10px;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:rgba(var(--brand-rgb),.08);color:var(--ink);font-size:.88rem}
+:is(.values-grid,.ways-grid) .habit-visual p{margin:0;color:var(--ink);font-weight:700;line-height:1.35}
+.habit-visual button{min-height:44px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.06);color:var(--ink);font-size:.88rem;cursor:pointer;transition:background-color .18s ease,border-color .18s ease}
+.habit-visual button:hover{border-color:var(--brand-text)}
+.habit-visual button:active{transform:scale(.98)}
+:root:not(.dark) & .habit-visual button{background:#fff}
+.habit-lens{cursor:none;touch-action:pan-y}
+.habit-lens>p{text-align:center;font-size:1.15rem}
+.habit-lens>div{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 6px 12px rgba(var(--shade-rgb),.35))}
+.habit-lens ul{height:100%;margin:0;padding:14px 12px;display:grid;grid-template-columns:1fr 1fr;place-items:center;list-style:none;background:var(--brand);color:var(--night);font-weight:800;line-height:1.25;text-align:center;clip-path:circle(58px at 27% 30%);animation:habit-lens 12s var(--ease-in-out) infinite}
+.habit-lens.is-held ul{animation:none;clip-path:circle(64px at var(--x) var(--y))}
+.habit-tradeoff dl{display:grid;gap:10px;margin:0}
+.habit-tradeoff dt{margin-bottom:5px;color:var(--muted);font-size:.8rem;font-weight:700}
+.habit-tradeoff dd{height:10px;margin:0;border-radius:999px;background:linear-gradient(90deg,var(--brand),var(--teal));transform-origin:left;transition:transform 300ms var(--ease-out)}
+.habit-tradeoff input{width:100%;min-height:0;height:28px;margin:0;padding:0;border:0;background:none;accent-color:var(--brand-text);cursor:grab}
+.habit-people{gap:8px}
+.habit-people button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;text-align:left}
+.habit-people button[aria-pressed=false]{border-style:dashed;border-color:var(--muted);background:none!important;color:var(--muted)}
+.habit-people button[aria-pressed=true]{border-color:rgba(var(--brand-rgb),.7)}
+.habit-people b{font-size:.82rem;white-space:nowrap}
+.habit-people em{color:var(--brand-text);font-size:.82rem;font-style:normal;font-weight:600;line-height:1.2;text-align:right;animation:guide-in 240ms var(--ease-out)}
+.habit-versions{align-items:stretch;text-align:center}
+.habit-screen{width:132px;height:84px;margin:0 auto;padding:10px;display:grid;grid-template-columns:44px 1fr;grid-template-rows:10px 10px 18px;align-content:space-between;column-gap:10px;border:2px solid var(--ink);border-radius:var(--radius);background:var(--raised-hi)}
+:root:not(.dark) & .habit-screen{background:#fff}
+.habit-screen i{border-radius:3px;background:var(--muted);opacity:.45;transform-origin:left;transition:background-color 300ms ease,opacity 300ms ease,transform 300ms var(--ease-out),border-radius 300ms ease}
+.habit-screen i:first-child{grid-row:1/-1}
+.habit-screen i:last-child{transform:scaleX(.55)}
+.habit-screen:is(.is-v2,.is-v3) i:last-child{background:var(--brand-text);opacity:1;border-radius:9px;transform:none}
+.habit-screen.is-v3 i:first-child{background:var(--brand);opacity:1;border-radius:8px}
+.habit-screen.is-v3 i:nth-child(2){background:var(--ink);opacity:1}
+.habit-screen.is-v3 i:nth-child(3){transform:scaleX(.75)}
+@media (prefers-reduced-motion:reduce){.habit-lens ul,.habit-people em{animation:none}.habit-tradeoff dd,.habit-screen i{transition:none}}
 .about-services{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
 .about-services a{height:100%;display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);font-weight:800;transition:border-color .18s ease,transform .18s ease}
 .about-services a:hover{border-color:rgba(var(--brand-rgb),.65);transform:translateY(-3px)}
@@ -471,7 +504,7 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 @media (max-width:900px){.about-photo{aspect-ratio:3/2}}
 :root:not(.dark) & .about-services a,:root:not(.dark) & .about-promises li{background:rgba(255,255,255,.66)}
 @media (max-width:1180px){.about-services{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:680px){.about-services{grid-template-columns:1fr}.about-services a{flex-direction:row;align-items:center}.about-services span{min-width:0}.about-services .about-service-art{width:64px;flex:none}.about-services b{margin:0 0 0 auto}.about-promises ul{grid-template-columns:1fr}.values-grid article{min-height:0}.values-grid h3{padding-top:18px}}
+@media (max-width:680px){.about-services{grid-template-columns:1fr}.about-services a{flex-direction:row;align-items:center}.about-services span{min-width:0}.about-services .about-service-art{width:64px;flex:none}.about-services b{margin:0 0 0 auto}.about-promises ul{grid-template-columns:1fr}.values-grid article{min-height:0}}
 /* About: team cards. Tall photo (a link from the admin, or initials on a soft gradient) with a role badge. */
 .team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .team-grid article{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);transition:border-color .18s ease,transform .18s ease}
@@ -773,8 +806,8 @@ section.order-hero>.order-lookup{margin-bottom:56px}
 .reveal-pending.reveal-in{opacity:1;transform:none;transition:opacity 600ms var(--ease-out),transform 600ms var(--ease-out);transition-delay:var(--reveal-delay,0ms)}
 
 /* Live mockups (useLiveMockup in blocks.tsx): parts assemble once in order, then live details pulse while on screen. */
-.mock-waiting :is(.mini-stats>div,.mini-row,.lesson,.catalogue>div,.slot-days>span,.slot-grid>span,.chat-q,.chat-a,.shop-line){opacity:0}
-.mock-in :is(.mini-stats>div,.mini-row,.lesson,.catalogue>div,.slot-days>span,.slot-grid>span,.chat-q,.chat-a,.shop-line){animation:mock-part 650ms var(--ease-out) calc(var(--i,0) * 90ms + 200ms) backwards}
+.mock-waiting :is(.mini-stats>div,.mini-row,.lesson,.catalogue>*,.slot-days>*,.slot-grid>*,.chat-q,.chat-a,.shop-line){opacity:0}
+.mock-in :is(.mini-stats>div,.mini-row,.lesson,.catalogue>*,.slot-days>*,.slot-grid>*,.chat-q,.chat-a,.shop-line){animation:mock-part 650ms var(--ease-out) calc(var(--i,0) * 90ms + 200ms) backwards}
 .mock-in .chat-a{animation-delay:calc(var(--i,0) * 90ms + 750ms)}
 /* Floating stat card: pops in after the parts, then drifts gently while on screen. */
 .project-visual{position:relative}
@@ -788,14 +821,60 @@ section.order-hero>.order-lookup{margin-bottom:56px}
 .is-live.mock-in .mock-toast{animation:mock-pop 700ms cubic-bezier(.34,1.56,.64,1) 1100ms backwards,mock-float 4s ease-in-out 1800ms infinite}
 /* Operations: each project's progress bar fills along the top of its row. */
 .visual-operations .mini-row{position:relative}
-.visual-operations .mini-row::after{content:"";position:absolute;left:0;top:-1px;height:2px;width:var(--p);background:var(--brand-text);border-radius:2px;transform-origin:left}
-.visual-operations .mini-row:nth-of-type(2){--p:64%}
-.visual-operations .mini-row:nth-of-type(3){--p:88%}
-.visual-operations .mini-row:nth-of-type(4){--p:18%}
+.visual-operations .mini-row::after{content:"";position:absolute;left:0;top:-1px;height:2px;width:var(--p);background:var(--brand-text);border-radius:2px;transform-origin:left;transition:width 400ms var(--ease-out)}
 .mock-in.visual-operations .mini-row::after{animation:mock-fill 1200ms var(--ease-out) calc(var(--i,0) * 90ms + 500ms) backwards}
 :is(.mini-stats,h4)+.mini-row b::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:currentColor;vertical-align:.08em}
 .is-live :is(.mini-stats,h4)+.mini-row b::before{animation:mock-dot 1.8s ease-in-out infinite}
 .is-live :is(.slot-days,.slot-grid) .is-on{animation:mock-pick 2.4s ease-in-out infinite}
+/* The demos' buttons (components/demos.tsx) look like the parts of an app they stand for. */
+:where(.project-visual) button{width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .18s ease,background-color .18s ease}
+.project-visual button.mini-row{align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.project-visual button.mini-row:hover{background:rgba(var(--brand-rgb),.08)}
+.project-visual button:is(.lesson,.shop-line):hover,.slot-days button:hover,.slot-grid button:not(:disabled):hover{border-color:var(--brand-text)}
+.project-visual button:is(.lesson,.shop-line):active,.slot-days button:active,.slot-grid button:active{transform:scale(.98)}
+.project-visual button.shop-line{display:flex;align-items:center;color:var(--ink)}
+.project-visual button.lesson[aria-pressed=true]{border-color:rgba(var(--brand-rgb),.7);background:rgba(var(--brand-rgb),.12)}
+.lesson-name{flex:1}
+/* Narrow cards: shrink with the card instead of running out of it. */
+.project-visual{container-type:inline-size;grid-template-columns:minmax(0,1fr);justify-items:center}
+.mini-main{min-width:0}
+.mini-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.project-card .mini-stats div{padding:10px 8px}
+.project-card .mini-stats small{font-size:.58rem;line-height:1.25}
+@container (max-width:420px){.mini-app{grid-template-columns:minmax(0,1fr)}.mini-app aside{flex-direction:row;align-items:center;gap:16px;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden}.mini-main{padding:16px}.mini-stats{gap:6px;margin:14px 0}.project-card .mini-main h4{font-size:1.5rem}}
+.slot-grid button:disabled{cursor:not-allowed}
+.catalogue{align-items:start}
+.catalogue button .sample-swatch{outline:2px solid transparent;outline-offset:3px;transition:outline-color .18s ease}
+.catalogue button[aria-pressed=true] .sample-swatch{outline-color:var(--brand-text)}
+.catalogue button[aria-pressed=true] small{color:var(--brand-text)}
+.learning-app .mini-row b,.mini-app .mini-row b{white-space:nowrap}
+.mini-row.is-done span{color:var(--muted);text-decoration:line-through}
+.chat-log{min-height:160px}
+.chat-log .chat-a{width:fit-content}
+.project-visual .chat-log+.slot-grid{margin:0 0 14px}
+.learning-app .chat-log~.mini-stats{margin:14px 0}
+.demo-hint{display:flex;align-items:center;gap:8px;margin:18px 0 0;color:var(--soft);font-size:.92rem;font-weight:700}
+.demo-hint svg{flex:none;color:var(--brand-text)}
+/* Industries: three steps to try (components/habits.tsx). */
+.ways-grid .habit-visual{width:100%}
+.habit-voices>p{min-height:3.9em;display:grid;place-items:center;font-size:1.1rem;text-align:center;animation:guide-in 240ms var(--ease-out)}
+.habit-voices>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.habit-voices button,.habit-test button{padding:0 6px;font-size:.82rem;font-weight:700}
+.habit-visual button[aria-pressed=true]{border-color:rgba(var(--brand-rgb),.8)}
+:is(.habit-voices,.habit-tools,.habit-test) button[aria-pressed=true],:root:not(.dark) & :is(.habit-voices,.habit-tools,.habit-test) button[aria-pressed=true]{background:var(--brand);color:var(--night)}
+.ways-grid .habit-tools{flex-direction:row;align-items:center;justify-content:space-between;gap:0}
+.habit-tools>div{flex:1;display:grid;gap:10px}
+.habit-tools button{position:relative;width:calc(100% - 44px);font-weight:700}
+.habit-tools button::after{content:"";position:absolute;left:100%;top:50%;width:45px;border-top:2px dashed var(--line)}
+.habit-tools button[aria-pressed=true]::after{border-top:2px solid var(--brand-text)}
+.ways-grid .habit-tools>p{align-self:stretch;width:112px;display:grid;place-content:center;border:2px solid var(--line);border-radius:var(--radius);font-size:.82rem;text-align:center;transition:background-color 240ms ease,border-color 240ms ease}
+.ways-grid .habit-tools>p.is-complete{border-color:var(--brand);background:var(--brand);color:var(--night)}
+.habit-tools>p b{font-size:1.6rem;line-height:1.1}
+.habit-test{text-align:center}
+.habit-test>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.habit-test button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ways-grid .habit-test>p:last-child{min-height:2.7em;font-size:.86rem;font-weight:600}
+@media (prefers-reduced-motion:reduce){.habit-voices>p{animation:none}}
 
 /* Press feedback: anything you click gives a small physical press. */
 .pill,.outline-button,.nav-cta,.footer-cta,.cart-link,.theme-toggle,.topic-filter button,.round-cta{transition:transform 160ms var(--ease-out),background-color .18s ease,border-color .18s ease,color .18s ease}
@@ -1243,6 +1322,8 @@ select[aria-hidden=true]{min-height:0}
 @keyframes float{50%{transform:translateY(-6px)}}
 @keyframes step-fill{to{transform:none}}
 @keyframes marquee{to{transform:translateX(-100%)}}
+@keyframes guide-in{from{opacity:0;transform:translateY(8px)}}
+@keyframes habit-lens{0%,18%,100%{clip-path:circle(58px at 27% 30%)}25%,43%{clip-path:circle(58px at 73% 30%)}50%,68%{clip-path:circle(58px at 73% 72%)}75%,93%{clip-path:circle(58px at 27% 72%)}}
 @keyframes mock-part{from{opacity:0;transform:translateY(16px) scale(.97)}}
 @keyframes mock-pop{from{opacity:0;transform:translateY(20px) scale(.85)}}
 @keyframes mock-float{50%{transform:translateY(-8px)}}

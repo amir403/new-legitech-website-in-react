@@ -1,6 +1,6 @@
-import { Map as MapIcon, MessagesSquare, UsersRound } from 'lucide-react'
 import { Link, useLoaderData, useSearchParams } from 'react-router'
 import { IndustryGrid, ServiceArt } from '@/components/blocks'
+import { sectorVisuals } from '@/components/habits'
 import { get, type Industry } from '@/lib/api'
 import { HeroRotator, Marquee } from '@/components/live'
 
@@ -9,9 +9,9 @@ export const loader = ({ request }: { request: Request }) => get<Industry[]>('/i
 const rotator = ['Better connected.', 'Simpler to run.', 'Ready to grow.']
 
 const approach = [
-  [MessagesSquare, 'Listen to your team', 'We start with the people who do the work: what slows them down, what customers ask for, and what must not change.'],
-  [MapIcon, 'Map the rules and systems', 'Regulations, approvals, data and the tools you already use. We design around them instead of working against them.'],
-  [UsersRound, 'Test with real users', 'Prototypes go in front of the people who will use them, so the first release fits your sector on day one.'],
+  ['Listen to your team', 'We start with the people who do the work: what slows them down, what customers ask for, and what must not change.'],
+  ['Map the rules and systems', 'Regulations, approvals, data and the tools you already use. We design around them instead of working against them.'],
+  ['Test with real users', 'Prototypes go in front of the people who will use them, so the first release fits your sector on day one.'],
 ] as const
 
 export default function Industries() {
@@ -79,16 +79,17 @@ export default function Industries() {
           </div>
         </div>
         <div className="ways-grid">
-          {approach.map(([Icon, title, body], i) => (
-            <article key={title}>
-              <span className="tile-icon" aria-hidden="true">
-                <Icon size={22} strokeWidth={1.75} />
-              </span>
-              <p className="ways-meta">Step {i + 1}</p>
-              <h3>{title}</h3>
-              <p>{body}</p>
-            </article>
-          ))}
+          {approach.map(([title, body], i) => {
+            const Visual = sectorVisuals[i]
+            return (
+              <article key={title}>
+                <Visual />
+                <p className="ways-meta">Step {i + 1}</p>
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </article>
+            )
+          })}
         </div>
       </section>
       <section className="section detail-intro">

@@ -1,7 +1,8 @@
-import { Check, ExternalLink, MessagesSquare, RefreshCw, Search, Users } from 'lucide-react'
+import { Check, ExternalLink } from 'lucide-react'
 import { Link, useLoaderData } from 'react-router'
 import peoplePhoto from '@/assets/about-people.webp'
 import { ProcessGrid, ServiceArt } from '@/components/blocks'
+import { habitVisuals } from '@/components/habits'
 import { get, type Industry, type Service, type TeamMember } from '@/lib/api'
 import { HeroRotator, Marquee } from '@/components/live'
 
@@ -18,10 +19,10 @@ export async function loader({ request }: { request: Request }) {
 const rotator = ['Purposeful technology.', 'Honest advice.', 'Lasting partnerships.']
 
 const values = [
-  ['Understand first', 'We ask questions and make space for the context behind a brief.', Search],
-  ['Make it clear', 'We explain trade-offs and keep decisions connected to your goals.', MessagesSquare],
-  ['Work together', 'Design, engineering and your team stay part of the same conversation.', Users],
-  ['Keep improving', 'We treat feedback as part of the work, from the first prototype onward.', RefreshCw],
+  ['Understand first', 'We ask questions and make space for the context behind a brief.'],
+  ['Make it clear', 'We explain trade-offs and keep decisions connected to your goals.'],
+  ['Work together', 'Design, engineering and your team stay part of the same conversation.'],
+  ['Keep improving', 'We treat feedback as part of the work, from the first prototype onward.'],
 ] as const
 
 /** Working commitments, kept to things this site already states elsewhere (pricing, terms, process). */
@@ -103,18 +104,17 @@ export default function About() {
           </div>
         </div>
         <div className="values-grid">
-          {values.map(([title, body, Icon], i) => (
-            <article key={title}>
-              <div className="tile-top">
+          {values.map(([title, body], i) => {
+            const Visual = habitVisuals[i]
+            return (
+              <article key={title}>
+                <Visual />
                 <span>{String(i + 1).padStart(2, '0')}</span>
-                <span className="tile-icon" aria-hidden="true">
-                  <Icon size={22} strokeWidth={1.75} />
-                </span>
-              </div>
-              <h3>{title}</h3>
-              <p>{body}</p>
-            </article>
-          ))}
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </article>
+            )
+          })}
         </div>
       </section>
 

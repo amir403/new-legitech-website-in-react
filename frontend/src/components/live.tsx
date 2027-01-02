@@ -56,7 +56,10 @@ export function countUp(el: Element, ms = 1100) {
     const numbers = [...text.matchAll(/\d[\d,]*(\.\d+)?/g)].map((m) => m[0])
     if (!numbers.length) return
     const start = performance.now()
+    let written = text
     const tick = (now: number) => {
+      // Changed by a click in the meantime: leave the new number alone.
+      if (node.textContent !== written) return
       const t = Math.min((now - start) / ms, 1)
       const ease = 1 - (1 - t) ** 3
       let i = 0
@@ -70,6 +73,7 @@ export function countUp(el: Element, ms = 1100) {
       })
       if (t < 1) requestAnimationFrame(tick)
       else node.textContent = text
+      written = node.textContent ?? ''
     }
     requestAnimationFrame(tick)
   })
