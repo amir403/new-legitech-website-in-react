@@ -450,7 +450,7 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .chat-a{background:rgba(var(--brand-rgb),.12);color:var(--soft);border:1px solid rgba(var(--brand-rgb),.25);border-bottom-left-radius:4px}
 :root:not(.dark) & .chat-q{background:rgba(var(--night-rgb),.06)}
 @media (max-width:680px){:is(.slot-days,.slot-grid)>*{padding:8px 4px;font-size:.78rem}.chat-q,.chat-a{font-size:.85rem}}
-/* About: service list with drawings, promises checklist, sector chips. */
+/* About: sector chips and the habits. */
 .values-grid h3{margin:6px 0 8px}
 /* The cards' small things to try (components/habits.tsx). */
 .values-grid article{display:flex;flex-direction:column}
@@ -486,15 +486,6 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .habit-screen.is-v3 i:nth-child(2){background:var(--ink);opacity:1}
 .habit-screen.is-v3 i:nth-child(3){transform:scaleX(.75)}
 @media (prefers-reduced-motion:reduce){.habit-lens ul,.habit-people em{animation:none}.habit-tradeoff dd,.habit-screen i{transition:none}}
-.about-services{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
-.about-services a{height:100%;display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);font-weight:800;transition:border-color .18s ease,transform .18s ease}
-.about-services a:hover{border-color:rgba(var(--brand-rgb),.65);transform:translateY(-3px)}
-.about-services .about-service-art{margin:0}
-.about-services .about-service-art svg{max-height:80px}
-.about-services b{margin-top:auto;color:var(--brand-text)}
-.about-promises ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
-.about-promises li{display:flex;gap:12px;align-items:flex-start;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);color:var(--soft);font-weight:600}
-.about-promises svg{flex:none;margin-top:2px;color:var(--brand-text)}
 .about-sectors{display:flex;flex-wrap:wrap;gap:10px}
 .about-sectors a{min-height:44px;display:inline-flex;align-items:center;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04);color:var(--soft);font-size:.92rem;font-weight:700}
 .about-sectors a:hover{border-color:var(--brand-text);color:var(--ink)}
@@ -502,9 +493,9 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .about-statement p.eyebrow{color:var(--muted);font-size:.82rem;line-height:1.35}
 .about-photo{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:60% 50%;margin-top:20px;border:1px solid var(--line);border-radius:var(--radius)}
 @media (max-width:900px){.about-photo{aspect-ratio:3/2}}
-:root:not(.dark) & .about-services a,:root:not(.dark) & .about-promises li{background:rgba(255,255,255,.66)}
-@media (max-width:1180px){.about-services{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:680px){.about-services{grid-template-columns:1fr}.about-services a{flex-direction:row;align-items:center}.about-services span{min-width:0}.about-services .about-service-art{width:64px;flex:none}.about-services b{margin:0 0 0 auto}.about-promises ul{grid-template-columns:1fr}.values-grid article{min-height:0}}
+:root:not(.dark) & :is(.service-shelf>li,.promise-panel){background:rgba(255,255,255,.66)}
+
+@media (max-width:680px){.values-grid article{min-height:0}}
 /* About: team cards. Tall photo (a link from the admin, or initials on a soft gradient) with a role badge. */
 .team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .team-grid article{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);transition:border-color .18s ease,transform .18s ease}
@@ -910,6 +901,91 @@ section.order-hero>.order-lookup{margin-bottom:56px}
 .route-step .tile-icon{width:72px;height:72px}
 }
 @media (prefers-reduced-motion:reduce){.route-step.is-open{animation:none}.delivery-route ol::after{transition:none}}
+/* About (components/about-parts.tsx): the services as spines on a shelf; the open one shows its panel. */
+.service-shelf{--spine:80px;--gap:10px;container-type:inline-size;display:flex;gap:var(--gap);height:400px;margin:0;padding:0;list-style:none}
+.service-shelf>li{flex:none;width:calc((100cqw - var(--open) - (var(--n) - 1)*var(--gap))/(var(--n) - 1));--open:calc(100cqw - (var(--n) - 1)*(var(--spine) + var(--gap)));display:flex;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);transition:width 420ms var(--ease-out),border-color .18s ease}
+.service-shelf>li.is-open{width:var(--open);border-color:rgba(var(--brand-rgb),.65)}
+.service-shelf button{flex:none;width:calc(var(--spine) - 2px);display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px 0;border:0;background:none;color:var(--soft);font:inherit;cursor:pointer;transition:background-color .25s ease,color .18s ease}
+.service-shelf button:focus-visible{outline-offset:-4px}
+.service-shelf button>span{color:var(--brand-text);font-weight:800}
+.service-shelf button b{flex:1;writing-mode:vertical-rl;rotate:180deg;text-align:right;font-size:1.05rem;line-height:1.2;white-space:nowrap}
+.service-shelf button svg{color:var(--brand-text);transition:rotate 300ms var(--ease-out),opacity 200ms ease}
+.service-shelf button[aria-expanded=true]{background:var(--brand);color:var(--night)}
+.service-shelf button[aria-expanded=true] :is(span,svg){color:inherit}
+.service-shelf button[aria-expanded=true] svg{rotate:90deg;opacity:0}
+/* A fixed width, so the text does not rewrap while the spine slides open. */
+.shelf-panel{flex:none;width:calc(var(--open) - var(--spine));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:32px;padding:32px;visibility:hidden;opacity:0;transition:opacity 200ms ease,visibility 0s 200ms}
+.is-open>.shelf-panel{visibility:visible;opacity:1;transition:opacity 300ms ease 160ms,visibility 0s}
+.shelf-panel .service-art{margin:0}
+.shelf-panel .service-art svg{width:100%;height:auto;max-height:230px}
+.shelf-panel h3{margin:0 0 10px;font-size:clamp(1.35rem,2vw,1.75rem);line-height:1.2}
+.shelf-panel p{margin:0;color:var(--muted)}
+.shelf-panel .pill{display:inline-block;margin-top:24px;white-space:nowrap}
+@media (max-width:1320px){
+.service-shelf{display:grid;height:auto}
+.service-shelf>li,.service-shelf>li.is-open{width:auto;display:block}
+.service-shelf button{width:100%;min-height:60px;flex-direction:row;padding:10px 18px}
+.service-shelf button b{writing-mode:horizontal-tb;rotate:none;text-align:left;white-space:normal}
+.shelf-panel{width:auto}
+.service-shelf>li:not(.is-open)>.shelf-panel{display:none}
+}
+@media (max-width:680px){.shelf-panel{grid-template-columns:minmax(0,1fr);gap:18px;padding:20px 18px}.shelf-panel .service-art svg{max-height:150px}}
+/* About: promises. On wide screens the open one's picture sits in the left column, under the heading. */
+.promise-list{position:relative;display:grid;gap:8px;min-height:540px;margin:0;padding:0;list-style:none}
+.promise-list>li{display:grid}
+.promise-list button{display:flex;align-items:center;gap:16px;min-height:64px;padding:12px 18px;border:1px solid var(--line);border-radius:var(--radius);background:none;color:var(--soft);font:inherit;font-weight:600;line-height:1.35;text-align:left;cursor:pointer;scroll-margin:110px 0 24px;transition:background-color .18s ease,border-color .18s ease}
+.promise-list button:hover{border-color:var(--brand-text)}
+.promise-list button[aria-expanded=true]{border-color:rgba(var(--brand-rgb),.65);background:rgba(var(--brand-rgb),.14);color:var(--ink)}
+.promise-tick{flex:none;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;color:var(--brand-text);transition:background-color .25s ease}
+[aria-expanded=true]>.promise-tick{border-color:var(--brand);background:var(--brand);color:var(--night)}
+.promise-panel{position:absolute;right:calc(100% + clamp(32px,7vw,100px));bottom:0;width:72%;height:330px;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);overflow:hidden;animation:guide-in 260ms var(--ease-out)}
+.promise-panel[hidden]{display:none}
+.promise-panel>p{margin:0;padding:16px 22px;border-top:1px solid var(--line);color:var(--soft);font-size:.98rem}
+.promise-scene{--in:420ms var(--ease-out) backwards;display:flex;align-items:center;justify-content:center;gap:14px;padding:22px;background:rgba(var(--brand-rgb),.1);color:var(--ink);font-weight:700}
+.promise-scene :is(b,span,s){line-height:1.35}
+.scene-quote{position:relative;flex-direction:column;gap:8px}
+.scene-quote>span{display:flex;justify-content:space-between;align-items:center;width:min(260px,100%);padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--scene-card)}
+.scene-quote svg{color:var(--brand-text)}
+.scene-quote>b{padding:6px 18px;border-radius:99px;background:var(--brand);color:var(--night)}
+.scene-plain{flex-direction:column;align-items:stretch;text-align:center}
+.scene-plain s{color:var(--muted);font-weight:600}
+.scene-plain b{align-self:center;max-width:300px;padding:14px 18px;border-radius:16px 16px 16px 4px;background:var(--brand);color:var(--night);font-size:1.1rem}
+.scene-screen{display:grid;grid-template-rows:1fr auto auto;gap:7px;width:150px;height:150px;padding:10px;border:2px solid var(--muted);border-radius:10px;background:var(--scene-card)}
+.scene-screen i{min-height:8px;border-radius:4px;background:rgba(var(--brand-rgb),.35)}
+.scene-screen i:nth-child(2){width:75%;background:var(--line)}
+.scene-screen i:nth-child(3){width:50%;min-height:16px;border-radius:99px;background:var(--brand-text)}
+.scene-early>.scene-screen i:nth-child(3){animation:scene-wide 500ms var(--ease-out) 1000ms both}
+.scene-early>b{max-width:150px;padding:12px 14px;border-radius:16px 16px 16px 4px;background:var(--brand);color:var(--night);font-size:.95rem}
+.scene-screens{align-items:flex-end}
+@media (max-width:480px){.scene-screens{zoom:.8}}
+.scene-screens .is-desktop{width:170px;height:130px}
+.scene-screens .is-tablet{width:96px;height:120px}
+.scene-screens .is-phone{width:58px;height:106px;padding:7px}
+.scene-progress{align-items:flex-end;gap:10px}
+.scene-progress>span{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;font-size:.82rem;text-align:center;animation:none}
+.scene-progress i{border-radius:8px 8px 0 0;background:var(--brand);transform-origin:bottom;animation:scene-grow 600ms var(--ease-out) backwards}
+.scene-support{position:relative;gap:0}
+.scene-support>span{position:relative;flex:1;display:grid;justify-items:center;gap:12px;font-size:.88rem;text-align:center}
+.scene-support>span+span::before{content:"";position:absolute;top:14px;right:50%;width:100%;height:3px;background:var(--brand-text)}
+.scene-support i{position:relative;z-index:1;width:30px;height:30px;border:4px solid var(--brand-text);border-radius:50%;background:var(--scene-card)}
+.scene-support>span:first-child i{background:var(--brand-text)}
+.promise-scene{--scene-card:var(--night)}
+:root:not(.dark) & .promise-scene{--scene-card:#fff}
+.promise-scene:not(.scene-progress)>*{animation:guide-in var(--in)}
+.promise-scene:not(.scene-progress)>:nth-child(2){animation-delay:180ms}
+.promise-scene:not(.scene-progress)>:nth-child(3){animation-delay:360ms}
+.promise-scene:not(.scene-progress)>:nth-child(4){animation-delay:540ms}
+.scene-early>b,.scene-plain>b{animation-delay:450ms!important}
+.scene-progress>:nth-child(1) i{height:20%;animation-delay:0ms}
+.scene-progress>:nth-child(2) i{height:40%;animation-delay:140ms}
+.scene-progress>:nth-child(3) i{height:60%;animation-delay:280ms}
+.scene-progress>:nth-child(4) i{height:80%;animation-delay:420ms}
+@media (max-width:900px){
+.promise-list{min-height:0}
+.promise-panel{position:static;width:auto;height:290px;margin-top:8px}
+.promise-list button,.service-shelf button{scroll-margin:110px 0 24px}
+}
+@media (prefers-reduced-motion:reduce){.service-shelf>li,.shelf-panel,.is-open>.shelf-panel,.service-shelf button svg{transition:none}.promise-panel,.promise-scene>*,.promise-scene i{animation:none!important}}
 /* Industries: three steps to try (components/habits.tsx). */
 .ways-grid .habit-visual{width:100%}
 .habit-voices>p{min-height:3.9em;display:grid;place-items:center;font-size:1.1rem;text-align:center;animation:guide-in 240ms var(--ease-out)}
@@ -933,14 +1009,14 @@ section.order-hero>.order-lookup{margin-bottom:56px}
 
 /* Press feedback: anything you click gives a small physical press. */
 .pill,.outline-button,.nav-cta,.footer-cta,.cart-link,.theme-toggle,.topic-filter button,.round-cta{transition:transform 160ms var(--ease-out),background-color .18s ease,border-color .18s ease,color .18s ease}
-.service-card,.article-card,.project-card,.industry-grid a,.related-links a,.reading-path a,.about-services a,.lost-links a,.featured-insight{transition:transform 200ms var(--ease-out),border-color .18s ease}
+.service-card,.article-card,.project-card,.industry-grid a,.related-links a,.reading-path a,.lost-links a,.featured-insight{transition:transform 200ms var(--ease-out),border-color .18s ease}
 /* Touch screens fire hover on tap; keep the lift for mouse users only. */
 @media (hover:none){
-.pill:hover,.outline-button:hover,.nav-cta:hover,.theme-toggle:hover,.service-card:hover,.article-card:hover,.project-card:hover,.industry-grid a:hover,.related-links a:hover,.reading-path a:hover,.about-services a:hover,.lost-links a:hover,.featured-insight:hover,.team-grid article:hover,.whatsapp-button:hover{transform:none}
+.pill:hover,.outline-button:hover,.nav-cta:hover,.theme-toggle:hover,.service-card:hover,.article-card:hover,.project-card:hover,.industry-grid a:hover,.related-links a:hover,.reading-path a:hover,.lost-links a:hover,.featured-insight:hover,.team-grid article:hover,.whatsapp-button:hover{transform:none}
 }
 .pill:active,.outline-button:active,.nav-cta:active,.footer-cta:active,.cart-link:active,.theme-toggle:active,.topic-filter button:active,.whatsapp-button:active{transform:scale(.97)}
 .round-cta:active{transform:scale(.95)}
-.service-card:active,.article-card:active,.project-card:active,.industry-grid a:active,.related-links a:active,.reading-path a:active,.about-services a:active,.lost-links a:active,.featured-insight:active{transform:scale(.985)}
+.service-card:active,.article-card:active,.project-card:active,.industry-grid a:active,.related-links a:active,.reading-path a:active,.lost-links a:active,.featured-insight:active{transform:scale(.985)}
 
 /* Mobile menu: fades and drops in from the header, and leaves the same way. */
 @media (max-width:900px){
@@ -1377,6 +1453,8 @@ select[aria-hidden=true]{min-height:0}
 @keyframes float{50%{transform:translateY(-6px)}}
 @keyframes step-fill{to{transform:none}}
 @keyframes marquee{to{transform:translateX(-100%)}}
+@keyframes scene-wide{from{width:50%;min-height:16px}to{width:100%;min-height:26px}}
+@keyframes scene-grow{from{transform:scaleY(0)}}
 @keyframes guide-in{from{opacity:0;transform:translateY(8px)}}
 @keyframes habit-lens{0%,18%,100%{clip-path:circle(58px at 27% 30%)}25%,43%{clip-path:circle(58px at 73% 30%)}50%,68%{clip-path:circle(58px at 73% 72%)}75%,93%{clip-path:circle(58px at 27% 72%)}}
 @keyframes mock-part{from{opacity:0;transform:translateY(16px) scale(.97)}}

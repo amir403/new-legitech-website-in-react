@@ -1,7 +1,8 @@
-import { Check, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { Link, useLoaderData } from 'react-router'
 import peoplePhoto from '@/assets/about-people.webp'
-import { ProcessGrid, ServiceArt } from '@/components/blocks'
+import { Promises, ServiceShelf } from '@/components/about-parts'
+import { ProcessGrid } from '@/components/blocks'
 import { habitVisuals } from '@/components/habits'
 import { get, type Industry, type Service, type TeamMember } from '@/lib/api'
 import { HeroRotator, Marquee } from '@/components/live'
@@ -24,16 +25,6 @@ const values = [
   ['Work together', 'Design, engineering and your team stay part of the same conversation.'],
   ['Keep improving', 'We treat feedback as part of the work, from the first prototype onward.'],
 ] as const
-
-/** Working commitments, kept to things this site already states elsewhere (pricing, terms, process). */
-const promises = [
-  'A clear scope and price agreed before any build starts.',
-  'Plain English: trade-offs explained, no jargon.',
-  'Designs shared early, so you can shape them before code.',
-  'Fast, accessible and mobile-friendly by default.',
-  'Regular progress you can see, not a big reveal at the end.',
-  'Support and improvements available after launch.',
-]
 
 const initials = (name: string) =>
   name
@@ -176,17 +167,7 @@ export default function About() {
             <p>From a first website to the systems that run a business, the same people plan, design and build it with you.</p>
           </div>
         </div>
-        <ul className="about-services">
-          {services.map((s) => (
-            <li key={s.slug}>
-              <Link to={`/services/${s.slug}`}>
-                <ServiceArt slug={s.slug} className="service-art about-service-art" />
-                <span>{s.name}</span>
-                <b aria-hidden="true">↗</b>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <ServiceShelf services={services} />
       </section>
 
       <section className="section two-col about-promises">
@@ -198,14 +179,7 @@ export default function About() {
             to every client.
           </h2>
         </div>
-        <ul>
-          {promises.map((p) => (
-            <li key={p}>
-              <Check aria-hidden="true" size={20} strokeWidth={2.25} />
-              {p}
-            </li>
-          ))}
-        </ul>
+        <Promises />
       </section>
 
       <section className="section">
