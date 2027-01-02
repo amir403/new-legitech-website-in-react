@@ -64,7 +64,8 @@ class CheckoutController extends Controller
             ...self::ITEM_RULES,
             'delivery_method' => ['nullable', Rule::in(['email', 'link'])],
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:254'],
+            // ascii: the account is found by this address, see AccountController::code().
+            'email' => ['required', 'email', 'ascii', 'max:254'],
             'company' => ['nullable', 'string', 'max:160'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'accept_terms' => ['accepted'],
@@ -104,8 +105,9 @@ class CheckoutController extends Controller
         try {
             $session = $this->stripe->createSession($order);
         } catch (ApiErrorException $e) {
-            report($e);
             $order->update(['status' => 'failed']);
+            StripeCheckout::rejectBadEmail($e);
+            report($e);
 
             return response()->json(['message' => 'We could not start the payment. Please try again in a moment.'], 502);
         }

@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Mockery\MockInterface;
+use Stripe\Exception\InvalidRequestException;
 use Tests\TestCase;
 
 class CheckoutTest extends TestCase
@@ -288,6 +289,17 @@ class CheckoutTest extends TestCase
         Product::where('slug', 'logo-design')->update(['is_active' => false]);
         $this->checkout(['items' => [$logo], ...$email])->assertUnprocessable()->assertJsonValidationErrors('items');
         $this->assertSame(0, Order::count());
+    }
+
+    public function test_an_email_stripe_refuses_is_shown_on_the_email_field(): void
+    {
+        $this->partialMock(StripeCheckout::class, function (MockInterface $mock) {
+            $mock->shouldReceive('enabled')->andReturn(true);
+            $mock->shouldReceive('createSession')->andThrow(InvalidRequestException::factory('Invalid email address', 400, null, null, null, 'email_invalid', 'customer_email'));
+        });
+
+        $this->checkout(['email' => 'name@gmail'])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertSame('failed', Order::sole()->status);
     }
 
     public function test_checkout_is_off_without_stripe_keys(): void

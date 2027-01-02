@@ -37,6 +37,26 @@ function lineFor(pricing: Pricing, products: Product[], ref: CartItem): Item | u
   }
 }
 
+/** What was typed at checkout, kept for this tab so coming back from Stripe (or the terms page) doesn't lose it. */
+const DRAFT = 'legitech-checkout'
+
+function readDraft(): Record<string, string> {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}')
+  } catch {
+    return {}
+  }
+}
+
+function saveDraft(form: HTMLFormElement) {
+  try {
+    // Merged, so the brief of an item taken out of the cart is still there if it is added again.
+    sessionStorage.setItem(DRAFT, JSON.stringify({ ...readDraft(), ...Object.fromEntries(new FormData(form)) }))
+  } catch {
+    // Storage blocked: nothing is kept.
+  }
+}
+
 const COLOURS_HINT = 'e.g. navy and gold, or #0A2540'
 
 /** Finds the item in the public pricing data, so the page shows exactly what the API will charge (its min_price). */
@@ -117,7 +137,8 @@ export default function Checkout() {
   const replacedRefs = (useLocation().state as { replaced?: CartItem[] } | null)?.replaced ?? []
   const replaced = replacedRefs.map((r) => lineFor(pricing, products, r)?.name).filter(Boolean)
   const mixed = replacedRefs.some((r) => (r.type === 'product') !== shop)
-  const [delivery, setDelivery] = useState<'email' | 'link' | ''>('')
+  const [draft] = useState(readDraft)
+  const [delivery, setDelivery] = useState((draft.delivery_method ?? '') as 'email' | 'link' | '')
   // The removed line's button disappears, so keep keyboard focus in the cart instead of dropping it to the page.
   const cartHeading = useRef<HTMLHeadingElement>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -163,6 +184,13 @@ export default function Checkout() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    // Otherwise they would pay the full price without noticing.
+    if (codeInput.trim() && !applied) {
+      setCodeMessage('Press Apply to use this code, or clear it to pay without a discount.')
+      setStatus('Your discount code is not applied yet.')
+      document.getElementById('discount_code')?.focus()
+      return
+    }
     const d = new FormData(event.currentTarget)
     const v = (k: string) => String(d.get(k) ?? '').trim()
     setSending(true)
@@ -317,7 +345,7 @@ export default function Checkout() {
             >
               <Label htmlFor="discount_code">Discount code</Label>
               <div>
-                <Input id="discount_code" value={codeInput} onChange={(e) => setCodeInput(e.target.value)} maxLength={40} autoComplete="off" aria-describedby="discount-status" />
+                <Input id="discount_code" value={codeInput} readOnly={!!applied} onChange={(e) => setCodeInput(e.target.value)} maxLength={40} autoComplete="off" aria-describedby="discount-status" />
                 {applied ? (
                   <Button type="button" variant="outline" onClick={() => (setApplied(null), setCodeInput(''), setCodeMessage('Code removed.'))}>
                     Remove
@@ -345,23 +373,23 @@ export default function Checkout() {
             {shop ? '+ Add more from the shop' : '+ Add extras from pricing'}
           </Link>
         </aside>
-        <form onSubmit={onSubmit}>
+        <form onSubmit={onSubmit} onChange={(e) => saveDraft(e.currentTarget)}>
           <h2 className="checkout-form-title">Your details</h2>
           <p className="small-copy checkout-form-note">We use these to send your receipt and to plan your project with you.</p>
           <div className="form-grid">
             <div>
               <Label htmlFor="name">Your name *</Label>
-              <Input id="name" name="name" required autoComplete="name" maxLength={120} {...invalid('name')} />
+              <Input id="name" name="name" defaultValue={draft.name} required autoComplete="name" maxLength={120} {...invalid('name')} />
               <FieldMessage id="name" error={errors.name} />
             </div>
             <div>
               <Label htmlFor="email">Email address *</Label>
-              <Input id="email" name="email" type="email" required autoComplete="email" maxLength={254} {...invalid('email')} />
+              <Input id="email" name="email" type="email" defaultValue={draft.email} required autoComplete="email" maxLength={254} {...invalid('email')} />
               <FieldMessage id="email" error={errors.email} />
             </div>
           </div>
           <Label htmlFor="company">Company</Label>
-          <Input id="company" name="company" autoComplete="organization" maxLength={160} {...invalid('company')} />
+          <Input id="company" name="company" defaultValue={draft.company} autoComplete="organization" maxLength={160} {...invalid('company')} />
           <FieldMessage id="company" error={errors.company} />
           {items.map((item, i) =>
             item.product && item.product.brief.length > 0 ? (
@@ -371,7 +399,7 @@ export default function Checkout() {
                   const id = `answer-${item.id}-${j}`
                   const key = `items.${i}.answers.${j}`
                   if (f.kind === 'upload_note') return <p key={id} className="small-copy">{f.label}</p>
-                  const props = { id, name: id, required: f.required, maxLength: 2000, ...(errors[key] ? { 'aria-invalid': true, 'aria-describedby': `${key}-error` } : {}) }
+                  const props = { id, name: id, defaultValue: draft[id], required: f.required, maxLength: 2000, ...(errors[key] ? { 'aria-invalid': true, 'aria-describedby': `${key}-error` } : {}) }
                   return (
                     <div key={id}>
                       <Label htmlFor={id}>
@@ -405,7 +433,7 @@ export default function Checkout() {
             </fieldset>
           )}
           <Label htmlFor="notes">Anything we should know?</Label>
-          <Textarea id="notes" name="notes" rows={2} maxLength={2000} placeholder="Optional: your website, deadline or a link to your brief." {...invalid('notes')} />
+          <Textarea id="notes" name="notes" defaultValue={draft.notes} rows={2} maxLength={2000} placeholder="Optional: your website, deadline or a link to your brief." {...invalid('notes')} />
           <FieldMessage id="notes" error={errors.notes} />
           {/* Honeypot: hidden from people and assistive tech; bots that fill it are rejected by the API. */}
           <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, minHeight: 0, opacity: 0 }} />
@@ -467,7 +495,14 @@ export function CheckoutSuccess() {
   }, [order.status, checks, revalidate])
   // The order exists now; keep the cart only if the payment failed, so it can be retried.
   useEffect(() => {
-    if (order.from_cart && (order.status === 'paid' || order.status === 'pending')) cart.clear()
+    if (order.from_cart && (order.status === 'paid' || order.status === 'pending')) {
+      cart.clear()
+      try {
+        sessionStorage.removeItem(DRAFT)
+      } catch {
+        // Storage blocked: there is nothing to remove.
+      }
+    }
   }, [order.status, order.from_cart])
   const [line1, line2, body] = copy[order.status]
   return (

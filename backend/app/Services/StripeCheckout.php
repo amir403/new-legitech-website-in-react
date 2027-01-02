@@ -7,7 +7,10 @@ use App\Models\Subscription;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Stripe\Event;
+use Stripe\Exception\ApiErrorException;
+use Stripe\Exception\InvalidRequestException;
 use Stripe\StripeClient;
 use Stripe\Webhook;
 
@@ -76,6 +79,14 @@ class StripeCheckout
             $session->status === 'complete' && ! in_array($session->payment_intent?->status, ['requires_payment_method', 'canceled'], true) => 'processing',
             default => 'closed',
         }];
+    }
+
+    /** Stripe is stricter about email addresses than our validation ("name@gmail"): show that on the email field. */
+    public static function rejectBadEmail(ApiErrorException $e): void
+    {
+        if ($e instanceof InvalidRequestException && $e->getStripeParam() === 'customer_email') {
+            throw ValidationException::withMessages(['email' => 'Please check your email address. It does not look complete.']);
+        }
     }
 
     /** Closes an open payment page, so nobody can pay on it any more. Stripe refuses if it was paid a moment ago. */

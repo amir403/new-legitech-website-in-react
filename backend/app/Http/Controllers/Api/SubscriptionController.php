@@ -43,8 +43,9 @@ class SubscriptionController extends Controller
         try {
             $session = $stripe->createSubscriptionSession($subscription);
         } catch (ApiErrorException $e) {
-            report($e);
             $subscription->update(['status' => 'expired']);
+            StripeCheckout::rejectBadEmail($e);
+            report($e);
 
             return response()->json(['message' => 'We could not start the payment. Please try again in a moment.'], 502);
         }
