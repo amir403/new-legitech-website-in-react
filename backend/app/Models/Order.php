@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\StripeCheckout;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -66,6 +67,12 @@ class Order extends Model
     public function canRequestCancellation(): bool
     {
         return $this->status === 'paid' && ! $this->cancel_requested_at && ! in_array($this->stage, ['delivered', 'support'], true);
+    }
+
+    /** Orders added by the team are paid from the customer's order page; website orders are paid at checkout. */
+    public function canPay(): bool
+    {
+        return $this->source === 'manual' && $this->status === 'pending' && (float) $this->amount >= DiscountCode::MIN_TOTAL && app(StripeCheckout::class)->enabled();
     }
 
     /** The customer's private order page. Whoever has this link can see the order, so it is only emailed to the customer. */

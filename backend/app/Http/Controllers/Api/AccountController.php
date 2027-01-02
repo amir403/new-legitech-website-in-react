@@ -41,6 +41,7 @@ class AccountController extends Controller
                 'due_date' => in_array($o->stage, ['delivered', 'support'], true) ? null : $o->due_date?->toDateString(),
                 'tracking_url' => $o->trackingUrl(),
                 'can_cancel' => $o->canRequestCancellation(),
+                'can_pay' => $o->canPay(),
             ])->values(),
             'subscriptions' => Subscription::ofCustomer($customer->email)->map(fn (Subscription $s) => [
                 ...$s->only('reference', 'plan_name', 'status', 'started_at', 'current_period_end', 'cancel_at', 'ended_at'),

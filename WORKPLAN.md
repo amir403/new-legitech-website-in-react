@@ -50,7 +50,7 @@ GET  /api/work-concepts
 GET  /api/industries
 GET  /api/team
 GET  /api/settings            public site settings only
-GET  /api/orders/{reference}?key=…   the customer's private order page   POST /api/orders/resend (throttled)
+GET  /api/orders/{reference}?key=…   the customer's private order page   POST /api/orders/resend (throttled)   POST /api/orders/{reference}/pay?key=… (orders added by the team)
 POST /api/enquiries           throttle 5/min per IP, returns 201
 POST /api/subscribe           buy a monthly plan; returns the Stripe Checkout URL
 

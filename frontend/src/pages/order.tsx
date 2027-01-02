@@ -4,7 +4,8 @@ import { Link, useLoaderData, useRevalidator, useSearchParams, type LoaderFuncti
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { deleteOrderFile, fileSize, get, gbp, orderFileUrl, resendOrderLinks, uploadOrderFile, whatsappLink, type CustomerOrder, type OrderFile } from '@/lib/api'
+import { deleteOrderFile, fileSize, get, gbp, orderFileUrl, payOrder, resendOrderLinks, uploadOrderFile, whatsappLink, type CustomerOrder, type OrderFile } from '@/lib/api'
+import { usePageRestored } from '@/hooks/use-page-restored'
 import { PAYMENT, day } from '@/lib/order-text'
 import { useSiteSettings } from '@/lib/site-settings'
 
@@ -40,6 +41,39 @@ export default function OrderPage() {
       <meta name="robots" content="noindex" />
       {order ? <OrderDetails order={order} /> : <LostLink />}
     </>
+  )
+}
+
+/** Payment of an order the team added, on Stripe's own page. */
+function PayOrder({ order }: { order: CustomerOrder }) {
+  const key = useSearchParams()[0].get('key') ?? ''
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  usePageRestored(() => setBusy(false))
+
+  async function pay() {
+    setBusy(true)
+    setError('')
+    try {
+      window.location.assign(await payOrder(order.reference, key))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'We could not start the payment. Please try again.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="order-pay">
+      <button type="button" className="pill" disabled={busy} onClick={() => void pay()}>
+        {busy ? 'Opening secure payment…' : `Pay ${gbp(order.amount)} securely`} <span aria-hidden="true">↗</span>
+      </button>
+      <p className="small-copy">
+        You pay on Stripe’s secure page. By paying you agree to our <Link to="/terms">terms</Link>.
+      </p>
+      <p role="status" className="small-copy is-error">
+        {error}
+      </p>
+    </div>
   )
 }
 
@@ -92,6 +126,7 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
             </div>
           ))}
         </dl>
+        {order.can_pay && <PayOrder order={order} />}
       </section>
 
       {working && (
@@ -120,7 +155,7 @@ function OrderDetails({ order }: { order: CustomerOrder }) {
                   {i < current && <span className="sr-only"> (done)</span>}
                   {i === current && <span className="sr-only"> (current)</span>}
                 </strong>
-                {STAGE_INFO[key] && <p>{STAGE_INFO[key][0]}</p>}
+                {STAGE_INFO[key] && <p>{key === 'received' && order.status === 'pending' ? 'We have your order. Payment is still to come.' : STAGE_INFO[key][0]}</p>}
               </li>
             ))}
           </ol>

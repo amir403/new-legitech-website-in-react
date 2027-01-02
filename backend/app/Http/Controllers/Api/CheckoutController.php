@@ -202,6 +202,7 @@ class CheckoutController extends Controller
             'item_name' => $order->item_name,
             'amount' => (float) $order->amount,
             'status' => $order->status,
+            'from_cart' => $order->source !== 'manual',
             // Whoever holds the Checkout Session id is the buyer, so they can go straight to the order page.
             'tracking_url' => $order->status === 'paid' ? $order->trackingUrl() : null,
         ]]);
@@ -232,12 +233,13 @@ class CheckoutController extends Controller
         }
 
         match ($event->type) {
+            // An order added by the team stays open when a payment fails or runs out of time: the customer can try again.
             // Cards and Klarna are usually paid at completion; slower methods report later via async_payment_*.
             'checkout.session.completed' => $object->payment_status === 'paid' ? $this->markPaid($object) : null,
             'checkout.session.async_payment_succeeded' => $this->markPaid($object),
-            'checkout.session.async_payment_failed' => $this->orderFor($object)->where('status', 'pending')->update(['status' => 'failed']),
+            'checkout.session.async_payment_failed' => $this->orderFor($object)->where('status', 'pending')->where('source', '!=', 'manual')->update(['status' => 'failed']),
             // One of the two: the session belongs to an order or to a monthly plan.
-            'checkout.session.expired' => $this->orderFor($object)->where('status', 'pending')->update(['status' => 'expired'])
+            'checkout.session.expired' => $this->orderFor($object)->where('status', 'pending')->where('source', '!=', 'manual')->update(['status' => 'expired'])
                 ?: Subscription::where('stripe_session_id', $object->id)->where('status', 'pending')->update(['status' => 'expired']),
             // Without a payment intent, where() would match every unpaid order.
             'charge.refunded' => $object->refunded && $object->payment_intent

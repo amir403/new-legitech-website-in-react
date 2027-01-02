@@ -558,6 +558,7 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .panel-title{display:flex;align-items:center;gap:8px;margin:0;font-size:1.12rem;line-height:1.3;letter-spacing:0}.panel-title svg{flex:none;color:var(--brand-text)}
 .order-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0}.order-facts div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center;align-content:center;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045)}
 .order-facts svg{grid-row:span 2;color:var(--brand-text)}.order-facts dt{color:var(--muted);font-size:.86rem}.order-facts dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+.order-pay{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px}.order-pay p{margin:0}.order-pay a{text-decoration:underline}.order-pay .is-error{flex-basis:100%;color:#ff8a80}.order-pay .is-error:empty{display:none}:root:not(.dark) & .order-pay .is-error{color:#b42318}
 .order-progress{padding:28px 0}.order-progress-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px}.order-progress-head>span{color:var(--muted);font-size:.92rem;font-weight:700}
 .order-bar{height:6px;margin:10px 0 0;border-radius:999px;overflow:hidden;background:var(--line)}.order-bar span{display:block;height:100%;border-radius:inherit;background:var(--brand-text)}
 .order-stages{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0;padding:0;list-style:none}

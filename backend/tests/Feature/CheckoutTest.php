@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Package;
 use App\Models\Product;
 use App\Models\User;
+use App\Notifications\OrderAdded;
 use App\Notifications\OrderPaid;
 use App\Services\StripeCheckout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,6 +69,118 @@ class CheckoutTest extends TestCase
         $this->checkout()->assertCreated();
 
         return Order::latest('id')->first();
+    }
+
+    /** An unpaid order added in the admin, and the path its customer pays it on. */
+    private function manualOrder(): array
+    {
+        $order = Order::create(['item_name' => 'Logo', 'amount' => 150, 'customer_name' => 'Ada', 'customer_email' => 'ada@example.com']);
+        $order->forceFill(['source' => 'manual'])->save();
+        $order->items()->create(['item_type' => 'package', 'item_id' => 1, 'name' => 'Logo', 'amount' => 150]);
+
+        return [$order->refresh(), "/api/orders/{$order->reference}/pay?key={$order->access_key}"];
+    }
+
+    public function test_the_customer_pays_an_order_added_by_the_team(): void
+    {
+        Notification::fake();
+        [$order, $pay] = $this->manualOrder();
+        $state = 'open';
+        $made = 0;
+        $this->partialMock(StripeCheckout::class, function (MockInterface $mock) use (&$state, &$made) {
+            $mock->shouldReceive('createSession')->andReturnUsing(function () use (&$made) {
+                return ['id' => 'cs_manual_'.++$made, 'url' => "https://stripe.test/$made"];
+            });
+            $mock->shouldReceive('session')->andReturnUsing(function (string $id) use (&$state) {
+                return ['state' => $state, 'url' => 'https://stripe.test/'.substr($id, -1)];
+            });
+        });
+
+        $this->postJson("/api/orders/{$order->reference}/pay?key=wrong")->assertNotFound();
+        $this->getJson("/api/orders/{$order->reference}?key={$order->access_key}")->assertJsonPath('data.can_pay', true);
+        $this->postJson($pay)->assertOk()->assertJsonPath('url', 'https://stripe.test/1');
+        // A second click goes back to the same page; a new one is only made once that page is closed.
+        $this->postJson($pay)->assertOk()->assertJsonPath('url', 'https://stripe.test/1');
+        $state = 'processing';
+        $this->postJson($pay)->assertConflict();
+        $this->webhook('checkout.session.expired', ['id' => 'cs_manual_1', 'object' => 'checkout.session'])->assertOk();
+        $this->webhook('checkout.session.async_payment_failed', ['id' => 'cs_manual_1', 'object' => 'checkout.session'])->assertOk();
+        $this->assertSame('pending', $order->refresh()->status);
+        $state = 'closed';
+        $this->postJson($pay)->assertOk()->assertJsonPath('url', 'https://stripe.test/2');
+
+        $this->webhook('checkout.session.completed', ['id' => 'cs_manual_2', 'object' => 'checkout.session', 'payment_status' => 'paid', 'payment_intent' => 'pi_manual'])->assertOk();
+        $this->assertSame('paid', $order->refresh()->status);
+        Notification::assertSentOnDemandTimes(OrderPaid::class, 2);
+        $this->postJson($pay)->assertConflict();
+        $this->getJson("/api/orders/{$order->reference}?key={$order->access_key}")->assertJsonPath('data.can_pay', false);
+    }
+
+    public function test_website_orders_are_not_paid_from_the_order_page(): void
+    {
+        $order = $this->pendingOrder();
+        $this->postJson("/api/orders/{$order->reference}/pay?key={$order->access_key}")->assertConflict();
+    }
+
+    public function test_changing_or_deleting_a_manual_order_closes_its_payment_page(): void
+    {
+        [$order] = $this->manualOrder();
+        $order->update(['stripe_session_id' => 'cs_manual_1']);
+        $this->actingAs(User::factory()->create(['role_id' => 0]));
+        $state = 'processing';
+        $this->partialMock(StripeCheckout::class, function (MockInterface $mock) use (&$state) {
+            $mock->shouldReceive('session')->andReturnUsing(function () use (&$state) {
+                return ['state' => $state, 'url' => null];
+            });
+            $mock->shouldReceive('expireSession')->twice()->with('cs_manual_1');
+        });
+
+        $this->deleteJson("/api/admin/orders/{$order->id}")->assertConflict();
+        $state = 'open';
+        $this->putJson("/api/admin/orders/{$order->id}", ['customer_name' => 'Ada', 'customer_email' => 'ada@example.com', 'items' => [['type' => 'package', 'id' => Package::value('id')]]])->assertOk();
+        $this->deleteJson("/api/admin/orders/{$order->id}")->assertNoContent();
+        $this->assertModelMissing($order);
+    }
+
+    public function test_a_manual_order_paid_by_bank_transfer_is_marked_paid_once(): void
+    {
+        Notification::fake();
+        [$order, $pay] = $this->manualOrder();
+        $order->update(['stripe_session_id' => 'cs_manual_1']);
+        $paid = "/api/admin/orders/{$order->id}/mark-paid";
+        $this->postJson($paid)->assertUnauthorized();
+        $this->partialMock(StripeCheckout::class, function (MockInterface $mock) {
+            $mock->shouldReceive('session')->andReturn(['state' => 'open', 'url' => null]);
+            $mock->shouldReceive('expireSession')->once()->with('cs_manual_1');
+        });
+
+        $this->actingAs(User::factory()->create(['role_id' => 0]));
+        $this->postJson($paid)->assertNoContent();
+        $this->assertSame('paid', $order->refresh()->status);
+        $this->assertNotNull($order->paid_at);
+        // Nothing left to pay online, no second email, and website orders are never marked by hand.
+        $this->postJson($pay)->assertConflict();
+        $this->postJson($paid)->assertConflict();
+        Notification::assertSentOnDemandTimes(OrderPaid::class, 1);
+        $website = Order::create(['item_name' => 'Logo', 'amount' => 150, 'customer_name' => 'Ada', 'customer_email' => 'ada@example.com']);
+        $this->postJson("/api/admin/orders/{$website->id}/mark-paid")->assertConflict();
+    }
+
+    public function test_the_customer_is_emailed_a_link_to_a_new_manual_order(): void
+    {
+        Notification::fake();
+        $this->actingAs(User::factory()->create(['role_id' => 0]));
+        $details = ['customer_name' => 'Ada', 'customer_email' => 'ada@example.com', 'items' => [['type' => 'package', 'id' => Package::value('id')]]];
+
+        $this->postJson('/api/admin/orders', [...$details, 'notify' => false])->assertCreated();
+        Notification::assertNothingSent();
+
+        $id = $this->postJson('/api/admin/orders', [...$details, 'notify' => true])->assertCreated()->json('data.id');
+        $this->putJson("/api/admin/orders/{$id}", $details)->assertOk();
+        Notification::assertSentOnDemandTimes(OrderAdded::class, 1);
+        $mail = (new OrderAdded(Order::findOrFail($id)))->toMail(new AnonymousNotifiable);
+        $this->assertSame('View and pay', $mail->actionText);
+        $this->assertSame(Order::find($id)->trackingUrl(), $mail->actionUrl);
     }
 
     public function test_checkout_charges_the_from_price_from_the_database(): void
@@ -262,7 +375,7 @@ class CheckoutTest extends TestCase
 
         $this->getJson("/api/checkout/{$order->stripe_session_id}")
             ->assertOk()
-            ->assertExactJson(['data' => ['reference' => $order->reference, 'item_name' => 'Standard package', 'amount' => 1200, 'status' => 'pending', 'tracking_url' => null]]);
+            ->assertExactJson(['data' => ['reference' => $order->reference, 'item_name' => 'Standard package', 'amount' => 1200, 'status' => 'pending', 'from_cart' => true, 'tracking_url' => null]]);
         $this->getJson('/api/checkout/cs_unknown')->assertNotFound();
     }
 

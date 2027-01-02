@@ -467,8 +467,8 @@ export function CheckoutSuccess() {
   }, [order.status, checks, revalidate])
   // The order exists now; keep the cart only if the payment failed, so it can be retried.
   useEffect(() => {
-    if (order.status === 'paid' || order.status === 'pending') cart.clear()
-  }, [order.status])
+    if (order.from_cart && (order.status === 'paid' || order.status === 'pending')) cart.clear()
+  }, [order.status, order.from_cart])
   const [line1, line2, body] = copy[order.status]
   return (
     <>

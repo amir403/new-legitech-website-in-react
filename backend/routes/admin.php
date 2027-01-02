@@ -76,6 +76,7 @@ Route::middleware(['auth', 'auth.session', LogAdminActivity::class])->group(func
         Route::get('order-options', [OrderController::class, 'options']);
         Route::post('orders', [OrderController::class, 'store']);
         Route::put('orders/{order}', [OrderController::class, 'update']);
+        Route::post('orders/{order}/mark-paid', [OrderController::class, 'markPaid']);
         Route::post('orders/{order}/progress', [OrderController::class, 'progress']);
         Route::post('orders/{order}/cancellation/close', [OrderController::class, 'closeCancellation']);
         Route::post('orders/{order}/files', [OrderController::class, 'upload'])->middleware('throttle:60,1,admin-order-files');

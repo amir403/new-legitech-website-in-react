@@ -119,12 +119,26 @@ export function Orders() {
     setPending(true)
     setFormError('')
     try {
-      await adminFetch(row ? 'PUT' : 'POST', row ? '/orders/' + row.id : '/orders', { ...Object.fromEntries(form), items })
+      await adminFetch(row ? 'PUT' : 'POST', row ? '/orders/' + row.id : '/orders', { ...Object.fromEntries(form), items, notify: form.has('notify') })
       edit(null)
-      toast.success('Manual order saved')
+      toast.success(form.has('notify') ? 'Manual order saved and emailed to the customer' : 'Manual order saved')
       revalidate()
     } catch (error) {
       setFormError(apiError(error))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function markPaid(order: Order) {
+    setPending(true)
+    try {
+      await adminFetch('POST', '/orders/' + order.id + '/mark-paid')
+      if (row?.id === order.id) edit(null)
+      toast.success('Order marked as paid')
+      revalidate()
+    } catch (error) {
+      toast.error(apiError(error))
     } finally {
       setPending(false)
     }
@@ -187,6 +201,7 @@ export function Orders() {
             </label>)}
           </div>
         </fieldset>
+        {!row && <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" className="mt-1 accent-[#0a5fc4]" name="notify" defaultChecked /><span>Email the customer a link to see this order and pay</span></label>}
         {formError && <p role="alert" className="text-sm text-destructive sm:col-span-2">{formError}</p>}
         <div className="flex gap-2 sm:col-span-2"><Button disabled={pending}>Save order</Button><Button type="button" variant="outline" disabled={pending} onClick={() => edit(null)}>Cancel</Button></div>
       </form>}
@@ -236,7 +251,7 @@ export function Orders() {
                 {open === o.id && (
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
                     <TableCell colSpan={6} className="whitespace-normal p-3 sm:p-4">
-                      <OrderDetails order={o} write={write} onSaved={revalidate} />
+                      <OrderDetails order={o} write={write} onSaved={revalidate} markPaid={write && o.source === 'manual' && o.status === 'pending' && <ConfirmButton variant="outline" size="sm" disabled={pending} title={`Has ${gbp(Number(o.amount))} arrived for ${o.reference}?`} description={`Use this for money received outside Stripe, such as a bank transfer. ${o.customer_name} is emailed that the payment was received, and can no longer pay online. This cannot be undone.`} confirmLabel="Mark as paid" onConfirm={() => void markPaid(o)}>Mark as paid</ConfirmButton>} />
                     </TableCell>
                   </TableRow>
                 )}
@@ -245,17 +260,17 @@ export function Orders() {
           </TableBody>
         </Table>
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">Stripe payments and refunds are managed in Stripe. Manual orders are saved here as unpaid records.</p>
+      <p className="mt-3 text-sm text-muted-foreground">Stripe payments and refunds are managed in Stripe. The customer can pay a manual order from their order page; if they pay another way, open the order and use “Mark as paid”.</p>
       <TablePagination page={page} />
     </>
   )
 }
 
 /** An open order: the key facts and stage on top, then what the customer gave us on the left and the team's work on the right. */
-function OrderDetails({ order: o, write, onSaved }: { order: Order; write: boolean; onSaved: () => void }) {
+function OrderDetails({ order: o, write, onSaved, markPaid }: { order: Order; write: boolean; onSaved: () => void; markPaid: ReactNode }) {
   const shop = o.status === 'paid' && !!o.delivery_method
   const progress = o.status === 'paid' || o.source === 'manual'
-  const about = [o.company, o.source === 'manual' ? 'Added in the admin' : 'Online checkout', o.delivery_method && (o.delivery_method === 'email' ? 'Files by email' : 'Files by download link')].filter(Boolean)
+  const about = [o.company, o.source === 'manual' ? 'Added in the admin' : 'Online checkout', o.source === 'manual' && o.status === 'paid' && !o.stripe_payment_intent && 'Paid outside Stripe', o.delivery_method && (o.delivery_method === 'email' ? 'Files by email' : 'Files by download link')].filter(Boolean)
 
   async function copyLink() {
     try {
@@ -279,6 +294,7 @@ function OrderDetails({ order: o, write, onSaved }: { order: Order; write: boole
             <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{about.join(' · ')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {markPaid}
             {o.stripe_payment_intent && (
               <Button asChild variant="outline" size="sm">
                 <a href={`https://dashboard.stripe.com/payments/${encodeURIComponent(o.stripe_payment_intent)}`} target="_blank" rel="noreferrer">

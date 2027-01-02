@@ -54,10 +54,34 @@ class StripeCheckout
             ])->all(),
             'discounts' => $discounts,
             'success_url' => $site.'/checkout/success?session_id={CHECKOUT_SESSION_ID}',
-            'cancel_url' => $site.'/checkout/cancelled',
-        ], ['idempotency_key' => 'order-'.$order->reference]);
+            'cancel_url' => $order->source === 'manual' ? $order->trackingUrl() : $site.'/checkout/cancelled',
+            // A manual order can need a second page after the first one expired; two clicks at once still get the same one.
+        ], ['idempotency_key' => 'order-'.$order->reference.($order->stripe_session_id ? '-'.$order->stripe_session_id : '')]);
 
         return ['id' => $session->id, 'url' => $session->url];
+    }
+
+    /**
+     * The payment page made earlier for an order. "processing" means money is on its way or already taken;
+     * "closed" means it expired or the payment failed, so a new page is safe.
+     *
+     * @return array{state: 'open'|'processing'|'closed', url: ?string}
+     */
+    public function session(string $id): array
+    {
+        $session = $this->client()->checkout->sessions->retrieve($id, ['expand' => ['payment_intent']]);
+
+        return ['url' => $session->url, 'state' => match (true) {
+            $session->status === 'open' => 'open',
+            $session->status === 'complete' && ! in_array($session->payment_intent?->status, ['requires_payment_method', 'canceled'], true) => 'processing',
+            default => 'closed',
+        }];
+    }
+
+    /** Closes an open payment page, so nobody can pay on it any more. Stripe refuses if it was paid a moment ago. */
+    public function expireSession(string $id): void
+    {
+        $this->client()->checkout->sessions->expire($id);
     }
 
     /**

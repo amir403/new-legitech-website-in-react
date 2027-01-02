@@ -303,8 +303,8 @@ function OrderCard({ order: o }: { order: AccountOrder }) {
       )}
       {!asking && (
         <div className="hero-actions">
-          <a className="outline-button" href={o.tracking_url}>
-            View order <span className="sr-only">{o.reference}</span>
+          <a className={o.can_pay ? 'pill' : 'outline-button'} href={o.tracking_url}>
+            {o.can_pay ? `View and pay ${gbp(o.amount)}` : 'View order'} <span className="sr-only">{o.reference}</span>
           </a>
           {o.can_cancel && (
             <button type="button" className="text-button" onClick={() => setAsking(true)}>

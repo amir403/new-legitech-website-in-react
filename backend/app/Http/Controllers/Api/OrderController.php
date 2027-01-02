@@ -7,9 +7,12 @@ use App\Models\Order;
 use App\Models\OrderFile;
 use App\Models\OrderUpdate;
 use App\Notifications\OrderLinks;
+use App\Services\StripeCheckout;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Stripe\Exception\ApiErrorException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -42,9 +45,40 @@ class OrderController extends Controller
             'files' => $order->files->filter(fn (OrderFile $f) => $f->visibleToCustomer($order))
                 ->map(fn (OrderFile $f) => $f->only(self::FILE_FIELDS))->values(),
             'can_upload' => $this->canUpload($order),
+            'can_pay' => $order->canPay(),
             'items' => $order->items->map(fn ($i) => ['name' => $i->name, 'type' => $i->item_type, 'quantity' => $i->quantity, 'amount' => (float) $i->amount, 'details' => $i->details]),
             'updates' => $order->updates->map(fn (OrderUpdate $u) => ['stage' => $u->stage, 'body' => $u->body, 'created_at' => $u->created_at]),
         ]]);
+    }
+
+    /** Starts (or returns to) the Stripe payment of an order the team added. The webhook marks it paid. */
+    public function pay(Request $request, StripeCheckout $stripe, string $reference): JsonResponse
+    {
+        $id = $this->order($request, $reference)->id;
+
+        try {
+            // Locked, so the team can't change the order between reading its price and making the payment page.
+            $url = DB::transaction(function () use ($stripe, $id) {
+                $order = Order::lockForUpdate()->findOrFail($id);
+                abort_unless($order->canPay(), 409, 'This order can no longer be paid here. Please reload the page.');
+                $earlier = $order->stripe_session_id ? $stripe->session($order->stripe_session_id) : null;
+                abort_if($earlier && $earlier['state'] === 'processing', 409, 'Your payment is being processed. This page will show it as paid soon.');
+                // One open payment page per order, so it can't be paid twice.
+                if ($earlier && $earlier['state'] === 'open') {
+                    return $earlier['url'];
+                }
+                $session = $stripe->createSession($order);
+                $order->update(['stripe_session_id' => $session['id']]);
+
+                return $session['url'];
+            });
+        } catch (ApiErrorException $e) {
+            report($e);
+
+            return response()->json(['message' => 'We could not start the payment. Please try again in a moment.'], 502);
+        }
+
+        return response()->json(['url' => $url]);
     }
 
     /** The customer's sketch, old logo or ideas, after payment (so strangers can't upload without paying). */

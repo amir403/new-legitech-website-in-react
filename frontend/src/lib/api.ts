@@ -156,7 +156,7 @@ export type CheckoutRequest = {
 /** Api\SubscriptionController. */
 export type SubscribeRequest = { plan_id: number; name: string; email: string; company: string; accept_terms: boolean; website: string }
 
-export type OrderStatus = { reference: string; item_name: string; amount: number; status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded'; tracking_url: string | null }
+export type OrderStatus = { reference: string; item_name: string; amount: number; status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded'; tracking_url: string | null; /** False for an order the team added, paid from its own page. */ from_cart: boolean }
 
 /** Api\OrderController@show: the customer's private order page. details is what an item included when it was bought (empty on older orders). */
 export type CustomerOrder = {
@@ -178,6 +178,8 @@ export type CustomerOrder = {
   /** The customer's brief uploads, and the team's files once delivered. */
   files: OrderFile[]
   can_upload: boolean
+  /** An order added by the team, still to be paid online. */
+  can_pay: boolean
   items: {
     name: string
     type: ItemType
@@ -220,13 +222,21 @@ export async function deleteOrderFile(reference: string, key: string, id: number
   if (!res.ok && res.status !== 404) throw new Error((await res.json().catch(() => ({}))).message || 'The file could not be deleted. Please try again.')
 }
 
+/** Returns the Stripe Checkout URL for an order the team added. */
+export async function payOrder(reference: string, key: string): Promise<string> {
+  const res = await fetch(`${base}/orders/${encodeURIComponent(reference)}/pay?${new URLSearchParams({ key })}`, { method: 'POST', headers: { Accept: 'application/json' } })
+  const json = await res.json().catch(() => ({}))
+  if (res.status === 429) throw new Error('Too many attempts from this connection. Please try again in a minute.')
+  if (!res.ok) throw new Error(json.message || 'We could not start the payment. Please try again.')
+  return json.url
+}
+
 /** "2.4 MB", "820 KB". */
 export const fileSize = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 
 /** £1,200 or £3.50: pence only when there are some. */
 export const gbp = (n: number) => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })
 
-/** Returns the Stripe Checkout URL to send the visitor to. */
 const ORDER_EMAIL = 'legitech-order-email'
 
 /** The address just used at checkout (this tab only), to fill in the account sign-in. It is a convenience, never proof: the emailed code is. */
@@ -238,6 +248,7 @@ export function orderEmail() {
   }
 }
 
+/** Returns the Stripe Checkout URL to send the visitor to. */
 export async function startCheckout(request: CheckoutRequest | SubscribeRequest, path: '/checkout' | '/subscribe' = '/checkout'): Promise<string> {
   const res = await fetch(base + path, {
     method: 'POST',
@@ -295,6 +306,7 @@ export type AccountOrder = Pick<CustomerOrder, 'reference' | 'status' | 'created
   steps: number
   tracking_url: string
   can_cancel: boolean
+  can_pay: boolean
   cancel_requested_at: string | null
   cancel_closed_at: string | null
 }

@@ -43,6 +43,7 @@ Route::post('enquiries', [EnquiryController::class, 'store'])->middleware('throt
 
 // The customer's private order page (key from the emailed link) and "email me my links".
 Route::get('orders/{reference}', [OrderController::class, 'show'])->middleware('throttle:30,1,order-page');
+Route::post('orders/{reference}/pay', [OrderController::class, 'pay'])->middleware('throttle:10,1,order-pay');
 Route::post('orders/{reference}/files', [OrderController::class, 'upload'])->middleware('throttle:10,1,order-upload');
 Route::get('orders/{reference}/files/{file}', [OrderController::class, 'file'])->whereNumber('file')->middleware('throttle:60,1,order-file');
 Route::delete('orders/{reference}/files/{file}', [OrderController::class, 'deleteFile'])->whereNumber('file')->middleware('throttle:20,1,order-file-delete');

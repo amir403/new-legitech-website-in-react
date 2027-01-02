@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderFile;
 use App\Models\OrderItem;
+use App\Notifications\OrderAdded;
 use App\Notifications\OrderDelivered;
+use App\Notifications\OrderPaid;
 use App\Notifications\OrderProgress;
+use App\Services\StripeCheckout;
 use App\Support\Csv;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +19,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Stripe\Exception\ApiErrorException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -58,6 +62,21 @@ class OrderController extends Controller
         }
 
         return response()->json(['data' => $order->load(['items', 'files', 'updates.user:id,name'])]);
+    }
+
+    /** A manual order paid outside Stripe, such as by bank transfer. The customer gets the same confirmation as after an online payment. */
+    public function markPaid(Order $order): JsonResponse
+    {
+        $order = DB::transaction(function () use ($order) {
+            $order = Order::with('items')->lockForUpdate()->findOrFail($order->id);
+            $this->authorizeManualOrder($order);
+            $order->update(['status' => 'paid', 'paid_at' => now(), 'due_date' => $order->due_date ?? $order->estimateDueDate(now())]);
+
+            return $order;
+        });
+        rescue(fn () => Notification::route('mail', [$order->customer_email => $order->customer_name])->notify(new OrderPaid($order, forCustomer: true)));
+
+        return response()->json(null, 204);
     }
 
     /** The team has dealt with a cancellation request (the refund itself is made in Stripe). */
@@ -176,7 +195,14 @@ class OrderController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        return response()->json(['data' => $this->save($request)], 201);
+        $request->validate(['notify' => ['boolean']]);
+        $order = $this->save($request);
+        if ($request->boolean('notify', true)) {
+            // The order is saved either way; the team can also copy its link for the customer.
+            rescue(fn () => Notification::route('mail', [$order->customer_email => $order->customer_name])->notify(new OrderAdded($order)));
+        }
+
+        return response()->json(['data' => $order], 201);
     }
 
     public function update(Request $request, Order $order): JsonResponse
@@ -198,6 +224,21 @@ class OrderController extends Controller
     private function authorizeManualOrder(Order $order): void
     {
         abort_unless($order->source === 'manual' && $order->status === 'pending', 409, 'Only unpaid manual orders can be changed here.');
+        if (! $order->stripe_session_id) {
+            return;
+        }
+        // The customer may have a payment page open: close it, or they could pay the old price, or for a deleted order.
+        try {
+            $stripe = app(StripeCheckout::class);
+            $state = $stripe->session($order->stripe_session_id)['state'];
+            abort_if($state === 'processing', 409, 'The customer is paying for this order right now, so it cannot be changed.');
+            if ($state === 'open') {
+                $stripe->expireSession($order->stripe_session_id);
+            }
+        } catch (ApiErrorException $e) {
+            report($e);
+            abort(502, 'Could not close the customer\'s payment page at Stripe. Please try again in a moment.');
+        }
     }
 
     private function save(Request $request, ?Order $order = null): Order
