@@ -8,9 +8,10 @@ const TARGETS = [
   'main .featured-insight',
   'main .pricing-teaser',
   'main .service-guide',
+  'main .delivery-route',
   ...[
     'expanded-services', 'project-grid', 'industry-grid', 'article-grid', 'process-grid', 'principles', 'stack-grid',
-    'feature-grid', 'deliverables', 'related-links', 'ways-grid', 'order-steps', 'team-grid',
+    'feature-grid', 'related-links', 'ways-grid', 'order-steps', 'team-grid',
     'values-grid', 'reading-path', 'about-services', 'lost-links', 'bundle-list', 'cart-picks',
   ].map((grid) => `main .${grid} > *`),
 ].join(',')

@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 
 /**
- * The work concepts' small interfaces, keyed by concept slug. They respond to clicks on Work and the service
+ * The work concepts' small interfaces, keyed by concept slug, plus two made for service pages only. They respond to clicks on Work and the service
  * pages; the home cards show the same ones switched off (ProjectVisual). Everything in them is made up.
  */
 
@@ -226,6 +226,70 @@ function Assistant() {
   )
 }
 
+const proto = ['Sketch', 'Design', 'Test']
+
+function Prototype() {
+  const [stage, setStage] = useState(0)
+  const [found, setFound] = useState(false)
+  const note = ['Boxes first: is everything in the right place?', 'The same layout, now with colour, type and real words.', found ? 'Found it. One more thing we know works.' : 'Your turn: book the table for two.'][stage]
+  return (
+    <>
+      <div className="learning-app">
+        <div className="mini-nav">DESIGN / <span>Booking screen</span></div>
+        <h4>From sketch<br />to screen.</h4>
+        <div className="slot-grid">
+          {proto.map((name, i) => (
+            <button key={name} type="button" className={i === stage ? 'is-on' : undefined} aria-pressed={i === stage} onClick={() => (setStage(i), setFound(false))}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className={stage ? 'proto-screen' : 'proto-screen is-sketch'}>
+          <span className="proto-image" aria-hidden="true" />
+          <div>
+            <b>Table for two</b>
+            <small>Friday, 19:30</small>
+            <button type="button" disabled={stage !== 2} onClick={() => setFound(true)}>{found ? 'Booked ✓' : 'Book now'}</button>
+          </div>
+        </div>
+        <p className="demo-note" aria-live="polite">{note}</p>
+      </div>
+      <Toast value={found ? '✓' : `${stage + 1}/3`} label={found ? 'Task completed' : 'Stages to a screen'} />
+    </>
+  )
+}
+
+/** A release that goes wrong and is put right. Each click moves to the next moment. */
+const moments = [
+  { title: <>All calm.<br />Update ready.</>, payments: 'Online', action: 'Release version 2.4', value: '2.3', label: 'Version live' },
+  { title: <>Alert: payments<br />are slow.</>, payments: 'Slow', action: 'Go back to version 2.3', value: '2.4', label: 'Needs attention' },
+  { title: <>Back to normal,<br />in one click.</>, payments: 'Online', action: 'Fix it and release again', value: '2.3', label: 'Safe again' },
+  { title: <>Fixed, live<br />and steady.</>, payments: 'Online', action: 'Start again', value: '2.4', label: 'Version live' },
+]
+
+function Release() {
+  const [at, setAt] = useState(0)
+  const now = moments[at]
+  return (
+    <>
+      <div className="learning-app">
+        <div className="mini-nav">MONITOR / <span>Live systems</span></div>
+        <h4 aria-live="polite">{now.title}</h4>
+        {[['Website', 'Online'], ['Payments', now.payments], ['CRM sync', 'Online']].map(([name, status]) => (
+          <div key={name} className={status === 'Slow' ? 'mini-row is-alert' : 'mini-row'}>
+            <span>{name}</span>
+            <b>{status}</b>
+          </div>
+        ))}
+        <button type="button" className="shop-line" onClick={() => setAt((at + 1) % moments.length)}>
+          {now.action} <span aria-hidden="true">{at === 1 || at === 3 ? '↺' : '↗'}</span>
+        </button>
+      </div>
+      <Toast value={now.value} label={now.label} />
+    </>
+  )
+}
+
 /** Each demo, and what to try in it. */
 export const demos: Record<string, { Demo: () => ReactNode; hint: string }> = {
   operations: { Demo: Operations, hint: 'Click a task to move it along.' },
@@ -234,4 +298,6 @@ export const demos: Record<string, { Demo: () => ReactNode; hint: string }> = {
   booking: { Demo: Booking, hint: 'Choose a day and a time, then confirm.' },
   field: { Demo: Field, hint: 'Sign off the jobs one by one.' },
   assistant: { Demo: Assistant, hint: 'Ask the assistant something else.' },
+  prototype: { Demo: Prototype, hint: 'Take the screen from sketch to test.' },
+  release: { Demo: Release, hint: 'Release the update and see what happens.' },
 }

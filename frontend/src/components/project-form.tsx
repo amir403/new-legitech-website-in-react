@@ -77,7 +77,7 @@ function SelectField({ id, label, options, error, required, defaultValue, placeh
 }
 
 /** The project enquiry form, used on the contact page and on the home page. Only one may be on a page (fixed field ids). */
-export function ProjectForm({ options, presetService, interest, ideaRows = 6 }: { options: EnquiryOptions; presetService?: string; interest?: string | null; ideaRows?: number }) {
+export function ProjectForm({ options, presetService, interest, needs = [], ideaRows = 6 }: { options: EnquiryOptions; presetService?: string; interest?: string | null; needs?: string[]; ideaRows?: number }) {
   const formRef = useRef<HTMLFormElement>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [status, setStatus] = useState('')
@@ -153,7 +153,7 @@ export function ProjectForm({ options, presetService, interest, ideaRows = 6 }: 
         required
         minLength={10}
         maxLength={5000}
-        defaultValue={interest ? `I'm interested in the ${interest.slice(0, 200)}.\n\n` : undefined}
+        defaultValue={interest ? `I'm interested in the ${interest.slice(0, 200)}.\n\n` : needs.length ? `What I need:\n${needs.map((n) => `- ${n.slice(0, 120)}\n`).join('')}\n` : undefined}
         placeholder="What would you like to build, who is it for, and what needs to work better?"
         {...invalid('idea')}
       />

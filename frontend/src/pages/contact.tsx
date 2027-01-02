@@ -15,6 +15,8 @@ export default function Contact() {
   const [params] = useSearchParams()
   const presetService = options.services.find((s) => s === params.get('service'))
   const interest = params.get('interest')
+  // What the visitor ticked on a service page.
+  const needs = params.getAll('need').slice(0, 12)
 
   return (
     <>
@@ -46,7 +48,7 @@ export default function Contact() {
           </div>
           <p className="small-copy">Please leave out passwords, payment information and other sensitive details.</p>
         </aside>
-        <ProjectForm options={options} presetService={presetService} interest={interest} />
+        <ProjectForm options={options} presetService={presetService} interest={interest} needs={needs} />
         {/* After the form on phones; beside it (under the intro) on wide screens. */}
         <div className="contact-extras">
             {(site.contact_email || site.phone || site.whatsapp) && (

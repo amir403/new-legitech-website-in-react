@@ -1,8 +1,7 @@
 import { Code, MousePointerClick, PenTool, RefreshCw, Rocket, Search, type LucideIcon } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import type { Industry, Insight, Service, Tile, WorkConcept } from '@/lib/api'
-import { tileIcons } from '@/lib/tile-icons'
+import type { Industry, Insight, Service, WorkConcept } from '@/lib/api'
 import { demos } from '@/components/demos'
 import { countUp } from '@/components/live'
 
@@ -319,30 +318,5 @@ export function RevealWords({ lines }: { lines: string[] }) {
         </Fragment>
       ))}
     </span>
-  )
-}
-
-/** Numbered tiles without body text: service features and deliverables. */
-export function NumberedTiles({ className, items }: { className: string; items: Tile[] }) {
-  return (
-    <div className={className}>
-      {items.map((item, i) => {
-        const Icon = item.icon ? tileIcons[item.icon] : undefined
-        return (
-          <article key={item.heading}>
-            <div className="tile-top">
-              <span>{pad(i + 1)}</span>
-              {Icon && (
-                <span className="tile-icon" aria-hidden="true">
-                  <Icon size={22} strokeWidth={1.75} />
-                </span>
-              )}
-            </div>
-            <h3>{item.heading}</h3>
-            {item.body && <p>{item.body}</p>}
-          </article>
-        )
-      })}
-    </div>
   )
 }
