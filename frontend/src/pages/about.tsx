@@ -1,5 +1,6 @@
 import { Check, ExternalLink, MessagesSquare, RefreshCw, Search, Users } from 'lucide-react'
 import { Link, useLoaderData } from 'react-router'
+import peoplePhoto from '@/assets/about-people.webp'
 import { ProcessGrid, ServiceArt } from '@/components/blocks'
 import { get, type Industry, type Service, type TeamMember } from '@/lib/api'
 import { HeroRotator, Marquee } from '@/components/live'
@@ -69,7 +70,8 @@ export default function About() {
       <section className="section detail-intro about-statement">
         <div>
           <p className="eyebrow">OUR POINT OF VIEW</p>
-          <ServiceArt slug="partnership" set="home" className="service-art service-art-large" />
+          {/* Photo: Diva Plavalaguna, pexels.com/photo/6147022 (Pexels licence: free to use, no credit needed). */}
+          <img className="about-photo" src={peoplePhoto} alt="Three people talking through a project around a laptop" width={1200} height={790} loading="lazy" />
         </div>
         <div>
           <h2>

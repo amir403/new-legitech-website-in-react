@@ -1,4 +1,5 @@
-import { Compass, LifeBuoy, Package } from 'lucide-react'
+import { Check, ChevronRight, Compass, LifeBuoy, Package } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useLoaderData } from 'react-router'
 import { ProcessGrid, ServiceArt, ServiceCards } from '@/components/blocks'
 import { gbp, get, type Pricing, type Service } from '@/lib/api'
@@ -16,21 +17,76 @@ export async function loader({ request }: { request: Request }) {
   return { services, from: prices.length ? Math.min(...prices) : null }
 }
 
-/** "Not sure where to start?": everyday problems mapped to the service that usually solves them. */
-const guide = [
-  ['I need a new website, or mine is not bringing in enquiries.', 'web-development'],
-  ['I want to sell products online.', 'ecommerce'],
-  ['My team runs on spreadsheets and disconnected tools.', 'custom-software'],
-  ['I want an app for customers, or for my team on the move.', 'mobile-apps'],
-  ['I have an idea for a subscription product.', 'saas-products'],
-  ['We lose hours every week to repetitive admin.', 'ai-automation'],
-  ['People find our product confusing to use.', 'product-design'],
-  ['Our systems need to talk to each other, and stay up.', 'cloud-support'],
-] as const
+/** "Not sure where to start?": everyday problems, the service that usually solves them and what that can include. */
+const guide: [problem: string, slug: string, includes: string[]][] = [
+  ['I need a new website, or mine is not bringing in enquiries.', 'web-development', ['Corporate and marketing websites', 'Customer and partner portals', 'A content system you can edit yourself']],
+  ['I want to sell products online.', 'ecommerce', ['Online stores and custom storefronts', 'Payment and checkout integrations', 'Inventory and order management']],
+  ['My team runs on spreadsheets and disconnected tools.', 'custom-software', ['Business portals and internal tools', 'CRM and ERP systems', 'Reporting and workflow management']],
+  ['I want an app for customers, or for my team on the move.', 'mobile-apps', ['iOS and Android applications', 'API and device integrations', 'Notifications and offline workflows']],
+  ['I have an idea for a subscription product.', 'saas-products', ['A first version (MVP) to test the idea', 'Subscription and billing integration', 'User onboarding and admin tools']],
+  ['We lose hours every week to repetitive admin.', 'ai-automation', ['Document processing', 'Workflow and approval automation', 'Tool-to-tool integrations']],
+  ['People find our product confusing to use.', 'product-design', ['UX research and journey mapping', 'Wireframes and interactive prototypes', 'Interface and interaction design']],
+  ['Our systems need to talk to each other, and stay up.', 'cloud-support', ['Third-party APIs and integrations', 'Cloud deployment and configuration', 'Monitoring and maintenance']],
+]
+
+/** Pick a problem, see the suggested service: beside the list on wide screens, under the chosen line on small ones. */
+function ServiceGuide({ services }: { services: Service[] }) {
+  const items = guide.flatMap(([problem, slug, includes]) => {
+    const service = services.find((s) => s.slug === slug)
+    return service ? [{ problem, service, includes }] : []
+  })
+  const [open, setOpen] = useState(items[0]?.service.slug)
+
+  return (
+    <ul className="service-guide">
+      {items.map(({ problem, service: s, includes }) => (
+        <li key={s.slug}>
+          <button
+            type="button"
+            aria-expanded={open === s.slug}
+            aria-controls={`guide-${s.slug}`}
+            onClick={(e) => {
+              const button = e.currentTarget
+              setOpen(s.slug)
+              // On phones the answer above closes and pulls the page up; keep the chosen line in view.
+              requestAnimationFrame(() => button.scrollIntoView({ block: 'nearest' }))
+            }}
+          >
+            “{problem}”
+            <ChevronRight aria-hidden="true" size={20} />
+          </button>
+          <div id={`guide-${s.slug}`} className="guide-answer" hidden={open !== s.slug}>
+            <ServiceArt slug={s.slug} />
+            <div>
+              <p className="ways-meta">We would suggest</p>
+              <h3>{s.name}</h3>
+              <p>{s.summary}</p>
+              <ul>
+                {includes.map((text) => (
+                  <li key={text}>
+                    <Check aria-hidden="true" size={18} strokeWidth={2.5} />
+                    {text}
+                  </li>
+                ))}
+              </ul>
+              <div className="guide-actions">
+                <Link className="pill" to={`/services/${s.slug}`}>
+                  Explore this service <span aria-hidden="true">↗</span>
+                </Link>
+                <Link className="under-link" to={`/contact?${new URLSearchParams({ service: s.name })}`}>
+                  Ask us about it
+                </Link>
+              </div>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export default function Services() {
   const { services, from } = useLoaderData<typeof loader>()
-  const bySlug = new Map(services.map((s) => [s.slug, s]))
   const ways = [
     {
       icon: Package,
@@ -88,27 +144,10 @@ export default function Services() {
               <br />
               the problem.
             </h2>
-            <p>Pick the sentence that sounds most like you. We will point you to the service that usually solves it.</p>
+            <p>Pick the sentence that sounds most like you and see what usually solves it.</p>
           </div>
         </div>
-        <ul className="service-guide">
-          {guide.flatMap(([problem, slug]) => {
-            const s = bySlug.get(slug)
-            return s
-              ? [
-                  <li key={slug}>
-                    <Link to={`/services/${slug}`}>
-                      <ServiceArt slug={slug} className="service-art guide-art" />
-                      <span className="guide-problem">“{problem}”</span>
-                      <span className="guide-answer">
-                        {s.name} <span aria-hidden="true">↗</span>
-                      </span>
-                    </Link>
-                  </li>,
-                ]
-              : []
-          })}
-        </ul>
+        <ServiceGuide services={services} />
       </section>
 
       <section className="section">

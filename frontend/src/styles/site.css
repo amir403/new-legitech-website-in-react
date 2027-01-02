@@ -328,24 +328,44 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .hero ~ .section .stack-grid article{padding:18px}
 }
 /* Services page: problem-to-service guide and ways of working. */
-.service-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
-.service-guide a{height:100%;display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:1fr auto;column-gap:20px;row-gap:10px;align-items:center;padding:18px 22px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);transition:border-color .18s ease,transform .18s ease}
-.service-guide a:hover{border-color:rgba(var(--brand-rgb),.65);transform:translateY(-3px)}
-.service-guide .guide-art{grid-row:span 2;margin:0}
-.guide-problem{color:var(--ink);font-size:1.08rem;font-weight:700;line-height:1.35}
-.guide-answer{color:var(--brand-text);font-size:.9rem;font-weight:800}
+.service-guide{position:relative;display:flex;flex-direction:column;gap:6px;min-height:560px;margin:0;padding:0;list-style:none}
+.service-guide>li{flex:1;display:flex;width:calc(46% - 12px)}
+.service-guide button{width:100%;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px;border:1px solid transparent;border-radius:var(--radius);background:none;color:var(--soft);font-size:1.05rem;font-weight:600;line-height:1.35;text-align:left;cursor:pointer;scroll-margin:110px 0 24px;transition:background-color .18s ease,border-color .18s ease,color .18s ease}
+.service-guide button svg{flex:none;color:var(--muted);transition:transform 200ms var(--ease-out),color .18s ease}
+.service-guide button:hover{background:rgba(var(--brand-rgb),.08);color:var(--ink)}
+.service-guide button[aria-expanded=true]{border-color:rgba(var(--brand-rgb),.65);background:rgba(var(--brand-rgb),.14);color:var(--ink);font-weight:700}
+.service-guide button[aria-expanded=true] svg{color:var(--brand-text);transform:translateX(4px)}
+.guide-answer{position:absolute;inset:0 0 0 calc(46% + 12px);display:flex;flex-direction:column;justify-content:center;gap:24px;padding:32px 36px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);animation:guide-in 240ms var(--ease-out)}
+.guide-answer[hidden]{display:none}
+.guide-answer .service-art{margin:0}
+.guide-answer .service-art svg{height:170px;max-height:none}
+.guide-answer h3{margin:0 0 8px;font-size:clamp(1.35rem,2vw,1.75rem);line-height:1.2}
+.guide-answer p:not(.ways-meta){margin:0;color:var(--muted)}
+.guide-answer ul{display:grid;gap:8px;margin:18px 0 22px;padding:0;list-style:none}
+.guide-answer li{display:flex;align-items:center;gap:10px;font-weight:600}
+.guide-answer li svg{flex:none;color:var(--brand-text)}
+.guide-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px}
+@keyframes guide-in{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.guide-answer{animation:none}}
 .ways-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .ways-grid article{display:flex;flex-direction:column;align-items:flex-start;padding:24px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045)}
 .ways-grid .tile-icon{margin-bottom:28px}
 .ways-meta{margin:0 0 6px;color:var(--brand-text);font-size:.82rem;font-weight:800;text-transform:uppercase}
 .ways-grid p:not(.ways-meta){color:var(--muted)}
 .ways-grid .under-link{margin-top:auto;min-height:44px;justify-content:flex-start}
-:root:not(.dark) & .service-guide a,:root:not(.dark) & .ways-grid article{background:rgba(255,255,255,.66)}
+:root:not(.dark) & .guide-answer,:root:not(.dark) & .ways-grid article{background:rgba(255,255,255,.66)}
 .page-hero .hero-actions{margin-top:28px}
-@media (max-width:900px){.service-guide,.ways-grid{grid-template-columns:1fr}}
+@media (max-width:900px){
+.ways-grid{grid-template-columns:1fr}
+.service-guide{min-height:0}
+.service-guide>li{width:auto;flex-direction:column}
+.guide-answer{position:static;margin-top:6px}
+.service-guide button[aria-expanded=true] svg{transform:rotate(90deg)}
+}
 @media (max-width:680px){
-.service-guide a{grid-template-columns:64px minmax(0,1fr);column-gap:14px;padding:14px 16px}
-.guide-problem{font-size:.98rem}
+.service-guide button{padding:12px 14px;font-size:1rem}
+.guide-answer{gap:18px;padding:20px 18px}
+.guide-answer .service-art svg{height:120px}
 .feature-grid article,.deliverables article{min-height:0}
 .feature-grid h3,.deliverables h3{padding-top:20px}
 .service-art-large{max-width:240px;margin-top:20px}
@@ -447,6 +467,8 @@ h2.pricing-subhead{margin:0 0 24px;font-size:clamp(1.6rem,2.6vw,2.4rem)}
 .about-sectors a:hover{border-color:var(--brand-text);color:var(--ink)}
 .about-statement>div>p:not(.eyebrow){margin-bottom:18px}
 .about-statement p.eyebrow{color:var(--muted);font-size:.82rem;line-height:1.35}
+.about-photo{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:60% 50%;margin-top:20px;border:1px solid var(--line);border-radius:var(--radius)}
+@media (max-width:900px){.about-photo{aspect-ratio:3/2}}
 :root:not(.dark) & .about-services a,:root:not(.dark) & .about-promises li{background:rgba(255,255,255,.66)}
 @media (max-width:1180px){.about-services{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:680px){.about-services{grid-template-columns:1fr}.about-services a{flex-direction:row;align-items:center}.about-services span{min-width:0}.about-services .about-service-art{width:64px;flex:none}.about-services b{margin:0 0 0 auto}.about-promises ul{grid-template-columns:1fr}.values-grid article{min-height:0}.values-grid h3{padding-top:18px}}
@@ -777,14 +799,14 @@ section.order-hero>.order-lookup{margin-bottom:56px}
 
 /* Press feedback: anything you click gives a small physical press. */
 .pill,.outline-button,.nav-cta,.footer-cta,.cart-link,.theme-toggle,.topic-filter button,.round-cta{transition:transform 160ms var(--ease-out),background-color .18s ease,border-color .18s ease,color .18s ease}
-.service-card,.article-card,.project-card,.industry-grid a,.related-links a,.service-guide a,.reading-path a,.about-services a,.lost-links a,.featured-insight{transition:transform 200ms var(--ease-out),border-color .18s ease}
+.service-card,.article-card,.project-card,.industry-grid a,.related-links a,.reading-path a,.about-services a,.lost-links a,.featured-insight{transition:transform 200ms var(--ease-out),border-color .18s ease}
 /* Touch screens fire hover on tap; keep the lift for mouse users only. */
 @media (hover:none){
-.pill:hover,.outline-button:hover,.nav-cta:hover,.theme-toggle:hover,.service-card:hover,.article-card:hover,.project-card:hover,.industry-grid a:hover,.related-links a:hover,.service-guide a:hover,.reading-path a:hover,.about-services a:hover,.lost-links a:hover,.featured-insight:hover,.team-grid article:hover,.whatsapp-button:hover{transform:none}
+.pill:hover,.outline-button:hover,.nav-cta:hover,.theme-toggle:hover,.service-card:hover,.article-card:hover,.project-card:hover,.industry-grid a:hover,.related-links a:hover,.reading-path a:hover,.about-services a:hover,.lost-links a:hover,.featured-insight:hover,.team-grid article:hover,.whatsapp-button:hover{transform:none}
 }
 .pill:active,.outline-button:active,.nav-cta:active,.footer-cta:active,.cart-link:active,.theme-toggle:active,.topic-filter button:active,.whatsapp-button:active{transform:scale(.97)}
 .round-cta:active{transform:scale(.95)}
-.service-card:active,.article-card:active,.project-card:active,.industry-grid a:active,.related-links a:active,.service-guide a:active,.reading-path a:active,.about-services a:active,.lost-links a:active,.featured-insight:active{transform:scale(.985)}
+.service-card:active,.article-card:active,.project-card:active,.industry-grid a:active,.related-links a:active,.reading-path a:active,.about-services a:active,.lost-links a:active,.featured-insight:active{transform:scale(.985)}
 
 /* Mobile menu: fades and drops in from the header, and leaves the same way. */
 @media (max-width:900px){
